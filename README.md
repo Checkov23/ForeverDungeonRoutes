@@ -104,8 +104,9 @@ replace them.
   pulsing). Between named rooms the map follows your run: after a boss kill it shows the level of
   the next open boss, and when a boss fight starts the level of that boss.
 - Your position in dungeons (experimental, since 1.4.0; since 1.4.1 off at first, gear button: "My position in
-  dungeons (experimental)"): inside dungeons the map shows where you stand, as a dot with a ring (no arrow: the
-  game does not tell which way you face). The game gives addons no position there, so the addon works it out from
+  dungeons (experimental)"): inside dungeons the map shows where you stand, since 1.4.2 as an arrow pointing the way
+  you last walked (the game does not tell which way you face; before your first walk a dot with a ring). The game
+  gives addons no position there, so the addon works it out from
   the distances the game reports to a few flight masters: when you stop for a moment after moving, it has the game
   track each of them for an instant and puts back what you track yourself (a quest, a map pin) right after; where
   the game answers at once, this takes a single frame, and the game's navigation marker is hidden meanwhile. Only

@@ -18,7 +18,8 @@ local _, DR = ...
 -- player has stood still for a moment after moving (or has no place yet), never while moving, in combat, as a ghost or
 -- while a tooltip is shown. Where the game answers within the call, a whole round, the player's own tracking put back
 -- included, runs within one frame, before the game draws anything. While the player moves or fights, the last place
--- stays on the map, faint (Held), until the next fix.
+-- stays on the map, faint (Held), until the next fix. Since 1.4.2 the map shows the place as an arrow pointing the way
+-- the player last walked (Heading): the game gives no facing inside dungeons.
 --
 -- Limits, on purpose: only the player's own position; only while one of the addon's maps is shown and the setting is
 -- on; never where the game gives a position anyway. The player's own tracking (quest, map pin, waypoint) is noted
@@ -40,12 +41,14 @@ local RETRY = 5          -- seconds before the next try where a round gave no fi
 local WAIT_FRAMES = 5    -- frames to wait for the game's distance to one flight master where the call gave none
 local SAME_READING = 3   -- yards: a distance that changed less within the call may still be the one to the last target
 local MAX_RESIDUAL = 4   -- yards: distances that disagree more than this give no fix
+local MIN_STEP = 3       -- yards between two fixes for a new heading (since 1.4.2)
 local GIVE_UP = 6        -- rounds in a row without a single distance: the game no longer answers
 local BACK_OFF = 5       -- seconds without rounds after the player (or another addon) changed the tracking
 -- the game's alphas of its navigation marker per state (SuperTrackedFrame.lua of 1.60.1.71091), back after a round
 local NAV_ALPHA = { Occluded = 0.6, InRange = 1.0 }
 
 local fix          -- { x, y, z, instance, t, residual, n }
+local heading      -- { x, y }: the way the player last walked, a unit vector in world coordinates (since 1.4.2)
 local stale = false    -- moved or fought since the fix: the map draws it faint (Held) until the next one
 local moving = false   -- the player moves (PLAYER_STARTED_MOVING, PLAYER_STOPPED_MOVING, IsPlayerMoving)
 local stillSince = 0   -- since when the player stands still
@@ -396,7 +399,16 @@ local function finish(why)
 	local x, y, z, residual = Locator.Solve(r.readings, r.mx, r.my)
 	local good = x and residual <= MAX_RESIDUAL
 	if good then
+		local before = fix
 		fix = { x = x, y = y, z = z, instance = r.instance, t = now(), residual = residual, n = n }
+		-- the way from the fix before to this one; a step of less than MIN_STEP yards keeps the heading
+		if before and before.instance == r.instance then
+			local dx, dy = x - before.x, y - before.y
+			local d = math.sqrt(dx * dx + dy * dy)
+			if d >= MIN_STEP then heading = { x = dx / d, y = dy / d } end
+		else
+			heading = nil
+		end
 		stale = moving or inCombat()
 	elseif not why and r.inCall > 0 then
 		trustCall = false
@@ -491,7 +503,7 @@ frame:SetScript("OnEvent", function(_, event)
 		-- the last place stays on the map, faint (MapView), until the first fix after the fight
 		if fix then stale = true end
 	else
-		fix, stale = nil, false
+		fix, stale, heading = nil, false, nil
 	end
 end)
 local IDLE_CHECK = 0.25 -- seconds between two looks whether a round is due
@@ -530,6 +542,14 @@ function Locator:Get()
 	return fix.x, fix.y, fix.instance
 end
 
+-- The way the player last walked (since 1.4.2): x and y of a unit vector in world coordinates (x north, y west), from
+-- the place of the fix before to the place of the last one; nil before the first walk. The game gives no facing inside
+-- dungeons, so the map's arrow points this way (MapView); it does not turn while the player stands and turns.
+function Locator:Heading()
+	if not heading or not self:Get() then return nil end
+	return heading.x, heading.y
+end
+
 -- For /fdr pos: a short line about the locator.
 function Locator:Describe()
 	if not supported() then return "locator: not available in this client" end
@@ -560,7 +580,7 @@ Locator.PickAnchors = pickAnchors
 -- For the tests: forget everything (fix, refusals, stop) as after a reload.
 function Locator:Reset()
 	if round then finish("reset") end
-	fix, blocked, silent, waitUntil, last = nil, nil, 0, 0, nil
+	fix, heading, blocked, silent, waitUntil, last = nil, nil, nil, 0, 0, nil
 	stale, moving, stillSince, trustCall = false, false, 0, true
 	anchorsFor, refused = {}, {}
 	showMarker(true)

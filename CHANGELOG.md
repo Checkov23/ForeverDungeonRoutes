@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.2
+
+Your position in dungeons as an arrow.
+
+- The position in dungeons (switched on behind the gear button) now shows as an arrow, like on the minimap,
+  pointing the way you last walked. The game does not tell addons which way you face inside dungeons, so the arrow
+  does not turn while you stand and turn; before your first walk it is a dot with a ring.
+- No new files: /reload is enough. Coming from 1.3.16 or older: quit and restart the game once (1.4.0 added two
+  files).
+
 ## 1.4.1
 
 The position in dungeons is off at first now, and much calmer when you switch it on.

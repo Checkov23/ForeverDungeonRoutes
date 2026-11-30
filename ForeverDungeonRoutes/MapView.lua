@@ -824,6 +824,23 @@ function View:ToCanvas(u, v)
 	return u * MAP_W, v * MAP_H
 end
 
+-- The way the player last walked (Locator:Heading, since 1.4.2) as the turn of the arrow at u, v on the shown floor:
+-- a point ten yards along that way goes through the floor's own mapping and onto the canvas, so the arrow points the
+-- right way on turned picture floors and in the minimap view too; nil without a heading.
+function View:HeadingAngle(u, v)
+	if not DR.Locator then return nil end
+	local hx, hy = DR.Locator:Heading()
+	local x, y = DR:GetUnitWorldPosition("player")
+	if not hx or not x then return nil end
+	local u2, v2 = DR:WorldToFloor(self.floor, x + hx * 10, y + hy * 10)
+	if not u2 then return nil end
+	local x1, y1 = self:ToCanvas(u, v)
+	local x2, y2 = self:ToCanvas(u2, v2)
+	local dx, dy = x2 - x1, y2 - y1
+	if dx * dx + dy * dy < 1e-12 then return nil end
+	return math.atan2(-dx, -dy) -- up is 0, turning against the clock like the game's facing
+end
+
 -- And back: the drawn map's coordinates of a point on the canvas.
 function View:FromCanvas(x, y)
 	local t = self.turn
@@ -2140,12 +2157,14 @@ function View:UpdateGroup()
 		self.player:Hide()
 	else
 		local player = self.player
-		local facing = DR:GetPlayerFacing()
-		player.Arrow:SetShown(facing ~= nil)
-		player.Dot:SetShown(facing == nil)
-		player.Ring:SetShown(facing == nil)
-		if facing then
-			player.Arrow:SetRotation(facing)
+		-- the facing the game gives; inside dungeons it gives none, there the way the player last walked turns the arrow
+		-- (since 1.4.2, Locator.lua); without either a dot with a ring
+		local angle = DR:GetPlayerFacing() or self:HeadingAngle(u, v)
+		player.Arrow:SetShown(angle ~= nil)
+		player.Dot:SetShown(angle == nil)
+		player.Ring:SetShown(angle == nil)
+		if angle then
+			player.Arrow:SetRotation(angle)
 		end
 		-- the place the locator kept from before a fight (since 1.4.0) or from before moving (since 1.4.1) is drawn
 		-- faint (Locator.lua)
