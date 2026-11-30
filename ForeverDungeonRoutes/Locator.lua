@@ -15,8 +15,8 @@ local _, DR = ...
 --
 -- Since 1.4.1 the locator is off at first and calm. Players of 1.4.0, which measured all the time, saw the arrows at
 -- the minimap flicker, the game stutter and tooltips vanish (CurseForge, 29.11.2026). Now it measures once when the
--- player has stood still for a moment after moving (or has no place yet), never while moving, in combat, as a ghost or
--- while a tooltip is shown. Where the game answers within the call, a whole round, the player's own tracking put back
+-- player has stood still for a moment after moving (or has no place yet), never while moving, in combat, as a ghost,
+-- while a tooltip is shown or (since 1.4.3) while the world map with the quest log is open. Where the game answers within the call, a whole round, the player's own tracking put back
 -- included, runs within one frame, before the game draws anything. While the player moves or fights, the last place
 -- stays on the map, faint (Held), until the next fix. Since 1.4.2 the map shows the place as an arrow pointing the way
 -- the player last walked (Heading): the game gives no facing inside dungeons.
@@ -293,6 +293,13 @@ local function tooltipShown()
 	return GameTooltip ~= nil and GameTooltip:IsShown() == true
 end
 
+-- The game's world map with its quest log (QuestMapFrame): every change of the tracking closes the quest details there
+-- when the quest shown is not the tracked one (QuestMapFrame_UpdateSuperTrackedQuest), so no round while it is open
+-- (since 1.4.3, GitHub issue 3 by tryptotran).
+local function worldMapShown()
+	return WorldMapFrame ~= nil and WorldMapFrame:IsShown() == true
+end
+
 -- The game's navigation marker (the sign that points to what is tracked) is hidden while a round runs, so that it
 -- does not jump from flight master to flight master; the game's own alphas come back after the round.
 local function showMarker(shown)
@@ -324,9 +331,9 @@ local function movingNow()
 end
 
 -- Whether there is something to find: no place yet (in this instance), or one from before moving or fighting; and the
--- player has stood still for SETTLE seconds and looks at no tooltip.
+-- player has stood still for SETTLE seconds and looks at no tooltip and no world map.
 local function due()
-	if moving or tooltipShown() or now() - stillSince < SETTLE then return false end
+	if moving or tooltipShown() or worldMapShown() or now() - stillSince < SETTLE then return false end
 	return not fix or fix.instance ~= DR.currentInstanceID or stale
 end
 
@@ -517,6 +524,8 @@ frame:SetScript("OnUpdate", function()
 			abort("moved")
 		elseif tooltipShown() then
 			abort("tooltip")
+		elseif worldMapShown() then
+			abort("world map")
 		else
 			step()
 		end

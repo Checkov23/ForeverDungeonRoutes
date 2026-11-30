@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.3
+
+No measuring while the world map is open.
+
+- The position in dungeons (if you switched it on) no longer measures while the world map with the quest log is
+  open, and stops a measurement when you open it: every change of the tracked target made the game close the
+  quest details you were reading (thanks for the report on GitHub).
+- No new files: /reload is enough. Coming from 1.3.16 or older: quit and restart the game once (1.4.0 added two
+  files).
+
 ## 1.4.2
 
 Your position in dungeons as an arrow.

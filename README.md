@@ -110,8 +110,9 @@ replace them.
   the distances the game reports to a few flight masters: when you stop for a moment after moving, it has the game
   track each of them for an instant and puts back what you track yourself (a quest, a map pin) right after; where
   the game answers at once, this takes a single frame, and the game's navigation marker is hidden meanwhile. Only
-  your own position, only while the map or the small map is open, never while you move, in combat or while a
-  tooltip is shown: then the dot stays faint where it was. The technique comes from Dungeon Maps Navigation by
+  your own position, only while the map or the small map is open, never while you move, in combat, while a
+  tooltip is shown or while the world map with the quest log is open (since 1.4.3): then the marker stays faint
+  where it was. The technique comes from Dungeon Maps Navigation by
   Stiven_RS (see Credits). A patch of the game may stop this; the addon then switches it off by itself, and the map
   shows your room as before.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
