@@ -8,11 +8,23 @@ local _, DR = ...
 -- straight distance between the two points in world coordinates, also from inside an instance; a fix whose distances
 -- do not fit one place (MAX_RESIDUAL) is dropped, so a wrong assumption shows nothing instead of a wrong place.
 --
--- Limits, on purpose: only the player's own position; only while one of the addon's maps is shown and the setting
--- is on; never in combat, as a ghost or where the game gives a position anyway. In combat the last place stays on the
--- map, faint (Held), until the first fix after the fight (at most FRESH seconds). The player's own tracking (quest,
--- map pin, waypoint) is noted before each round and put back after it. Should the game stop answering (a patch can
--- close this), the locator stops for the session, without errors.
+-- The technique is the one of the addon Dungeon Maps Navigation by Stiven_RS (CurseForge), used with his permission
+-- (Oliver, 30.11.2026). Since 1.4.1 this file also follows it in three ways: it reads a distance within the call that
+-- switches the pin, it hides the game's navigation marker while it measures, and it takes moving and standing from
+-- the game's events. Written anew for this addon, no code of Dungeon Maps Navigation taken over.
+-- Dungeon Maps Navigation © Stiven_RS.
+--
+-- Since 1.4.1 the locator is off at first and calm. Players of 1.4.0, which measured all the time, saw the arrows at
+-- the minimap flicker, the game stutter and tooltips vanish (CurseForge, 29.11.2026). Now it measures once when the
+-- player has stood still for a moment after moving (or has no place yet), never while moving, in combat, as a ghost or
+-- while a tooltip is shown. Where the game answers within the call, a whole round, the player's own tracking put back
+-- included, runs within one frame, before the game draws anything. While the player moves or fights, the last place
+-- stays on the map, faint (Held), until the next fix.
+--
+-- Limits, on purpose: only the player's own position; only while one of the addon's maps is shown and the setting is
+-- on; never where the game gives a position anyway. The player's own tracking (quest, map pin, waypoint) is noted
+-- before each round and put back after it. Should the game stop answering (a patch can close this), the locator stops
+-- for the session, without errors.
 
 local Locator = {}
 DR.Locator = Locator
@@ -23,23 +35,32 @@ local TYPE = Enum and Enum.SuperTrackingType
 	or { Quest = 0, UserWaypoint = 1, Corpse = 2, Scenario = 3, Content = 4, PartyMember = 5, MapPin = 6, Vignette = 7 }
 local ANCHORS = 6        -- flight masters per round
 local MIN_READINGS = 4   -- distances needed for a fix
-local PAUSE = 0.5        -- seconds between two rounds
-local FRESH = 2.5        -- seconds a fix counts
-local WAIT_FRAMES = 5    -- frames to wait for the game's distance to one flight master
+local PAUSE = 0.5        -- seconds after a round before the locator looks again
+local SETTLE = 0.3       -- seconds the player stands still before a round
+local RETRY = 5          -- seconds before the next try where a round gave no fix
+local WAIT_FRAMES = 5    -- frames to wait for the game's distance to one flight master where the call gave none
+local SAME_READING = 3   -- yards: a distance that changed less within the call may still be the one to the last target
 local MAX_RESIDUAL = 4   -- yards: distances that disagree more than this give no fix
 local GIVE_UP = 6        -- rounds in a row without a single distance: the game no longer answers
 local BACK_OFF = 5       -- seconds without rounds after the player (or another addon) changed the tracking
+-- the game's alphas of its navigation marker per state (SuperTrackedFrame.lua of 1.60.1.71091), back after a round
+local NAV_ALPHA = { Occluded = 0.6, InRange = 1.0 }
 
-local fix         -- { x, y, z, instance, t, residual, n }
-local holding = false -- the last fix is kept while the locator pauses in combat (Oliver 28.11.2026: "blass lassen")
-local holdUntil = 0   -- after the fight it stays until the next fix, at most FRESH seconds
-local round       -- the round under way
-local blocked     -- why the locator stopped for the session ("no answer"), or nil
-local silent = 0  -- rounds in a row without a single distance
+local fix          -- { x, y, z, instance, t, residual, n }
+local stale = false    -- moved or fought since the fix: the map draws it faint (Held) until the next one
+local moving = false   -- the player moves (PLAYER_STARTED_MOVING, PLAYER_STOPPED_MOVING, IsPlayerMoving)
+local stillSince = 0   -- since when the player stands still
+local round        -- the round under way
+local blocked      -- why the locator stopped for the session ("no answer"), or nil
+local silent = 0   -- rounds in a row without a single distance
 local waitUntil = 0
+local markerHidden = false
+-- distances within the call are taken until a round with them gives no fix; then, for the session, only distances in
+-- the frames after the switch count (the way of 1.4.0, which a game test confirmed on 28.11.2026)
+local trustCall = true
 local anchorsFor = {} -- [instanceID .. faction] = { nodeID, ... }
 local refused = {}    -- [nodeID] = true: the game did not track this flight master
-local last            -- the last round, for /fdr pos: { readings = n, residual, anchors = n, refused = n, why }
+local last            -- the last round, for /fdr pos: { readings, frames, residual, anchors, refused, why }
 
 local function now()
 	return GetTime and GetTime() or time()
@@ -254,7 +275,7 @@ local function inCombat()
 		or DR.Safe(UnitAffectingCombat and UnitAffectingCombat("player")) == true
 end
 
--- Whether a round makes sense now.
+-- Whether a round may run now at all.
 function Locator:Wanted()
 	if blocked or not supported() or not DR.db or DR.db.locate == false or not DR.db.showPlayer then return false end
 	if not DR.currentKey or not DR.currentInstanceID or not DR.Window or not DR.Window:IsShown() then return false end
@@ -264,6 +285,47 @@ function Locator:Wanted()
 	if type(DR.Safe(x)) == "number" and type(DR.Safe(y)) == "number" then return false end -- the game tells it
 	if inCombat() or DR.Safe(UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) == true then return false end
 	return true
+end
+
+local function tooltipShown()
+	return GameTooltip ~= nil and GameTooltip:IsShown() == true
+end
+
+-- The game's navigation marker (the sign that points to what is tracked) is hidden while a round runs, so that it
+-- does not jump from flight master to flight master; the game's own alphas come back after the round.
+local function showMarker(shown)
+	if markerHidden == not shown then return end
+	local states, marker = Enum and Enum.NavigationState, SuperTrackedFrame
+	if not states or not marker or type(marker.SetTargetAlphaForState) ~= "function" then return end
+	for name, alpha in pairs(NAV_ALPHA) do
+		if states[name] then call(marker.SetTargetAlphaForState, marker, states[name], shown and alpha or 0) end
+	end
+	markerHidden = not shown
+end
+
+-- Moving makes the place a stale one; standing still starts the wait for the next round.
+local function setMoving(on)
+	if on == moving then return end
+	moving = on
+	if on then
+		if fix then stale = true end
+	else
+		stillSince = now()
+	end
+end
+
+-- true or false; nil where the game does not say.
+local function movingNow()
+	local m = DR.Safe(call(IsPlayerMoving))
+	if type(m) == "boolean" then return m end
+	return nil
+end
+
+-- Whether there is something to find: no place yet (in this instance), or one from before moving or fighting; and the
+-- player has stood still for SETTLE seconds and looks at no tooltip.
+local function due()
+	if moving or tooltipShown() or now() - stillSince < SETTLE then return false end
+	return not fix or fix.instance ~= DR.currentInstanceID or stale
 end
 
 local function distanceNow()
@@ -277,78 +339,110 @@ local function trackedIs(id)
 	return DR.Safe(kind) == TAXI and DR.Safe(typeID) == id
 end
 
-local function track(id)
-	round.expect = id
-	round.frames = 0
-	call(C_SuperTrack.SetSuperTrackedMapPin, TAXI, id)
+local function addReading(r, id, d)
+	local node = DR.TaxiNodes[id]
+	table.insert(r.readings, { x = node[3], y = node[4], z = node[5], d = d, id = id })
+	r.previous = d
 end
 
-local function nextAnchor()
-	round.i = round.i + 1
-	while round.anchors[round.i] and refused[round.anchors[round.i]] do
-		round.i = round.i + 1
+-- Has the game track a flight master; returns its distance where the game answers within the call (the distance
+-- jumps away from the one before), else nil: step() waits for it in the next frames.
+local function track(r, id)
+	r.expect, r.frames, r.switched = id, 0, true
+	local before = distanceNow()
+	call(C_SuperTrack.SetSuperTrackedMapPin, TAXI, id)
+	local after = distanceNow()
+	r.previous = before
+	if trustCall and after and trackedIs(id) and (not before or math.abs(after - before) > SAME_READING) then
+		r.inCall = r.inCall + 1
+		return after
 	end
-	local id = round.anchors[round.i]
-	if id and #round.readings < ANCHORS then
-		track(id)
-		return true
+	return nil
+end
+
+-- On to the next flight master; distances the game gives within the call are taken at once, so that a round can run
+-- within one frame. true while waiting for the game; false when the round has its readings, no flight master is left
+-- or the round was dropped meanwhile (SUPER_TRACKING_CHANGED).
+local function nextAnchor(r)
+	while #r.readings < ANCHORS do
+		r.i = r.i + 1
+		while r.anchors[r.i] and refused[r.anchors[r.i]] do
+			r.i = r.i + 1
+		end
+		local id = r.anchors[r.i]
+		if not id then return false end
+		local d = track(r, id)
+		if round ~= r then return false end
+		if not d then return true end
+		addReading(r, id, d)
 	end
 	return false
 end
 
--- The round is over: the player's tracking comes back, the distances give a fix or none.
+-- The round is over: the player's tracking and the game's marker come back, the distances give a fix or none.
 local function finish(why)
 	local r = round
 	round = nil
-	restoreTracking(r.saved)
-	waitUntil = now() + PAUSE
+	if r.switched then restoreTracking(r.saved) end
+	showMarker(true)
 	local n = #r.readings
-	if n == 0 then
-		silent = silent + 1
-		if silent >= GIVE_UP then blocked = "no answer" end
-	else
-		silent = 0
+	if not why then -- a round that ran to its end
+		if n == 0 then
+			silent = silent + 1
+			if silent >= GIVE_UP then blocked = "no answer" end
+		else
+			silent = 0
+		end
 	end
 	local x, y, z, residual = Locator.Solve(r.readings, r.mx, r.my)
 	local good = x and residual <= MAX_RESIDUAL
 	if good then
 		fix = { x = x, y = y, z = z, instance = r.instance, t = now(), residual = residual, n = n }
-		holding = false
+		stale = moving or inCombat()
+	elseif not why and r.inCall > 0 then
+		trustCall = false
 	end
+	waitUntil = now() + ((good or why) and PAUSE or RETRY)
 	local refusedCount = 0
 	for _ in pairs(refused) do refusedCount = refusedCount + 1 end
-	last = { readings = n, residual = residual, anchors = #r.anchors, refused = refusedCount,
+	last = { readings = n, frames = r.used, residual = residual, anchors = #r.anchors, refused = refusedCount,
 		why = why or (good and "fix") or (x and "misfit") or "too few" }
 end
 
--- Stop a round now: in combat, on leaving or when the setting goes off (the player's tracking comes back).
+-- Stop a round now: in combat, on moving, for a tooltip, on leaving or when the setting goes off (the player's
+-- tracking comes back).
 local function abort(why)
 	if round then finish(why) end
+end
+
+local function advance(r)
+	if not nextAnchor(r) and round == r then finish() end
 end
 
 -- A frame: the game's distance to the flight master tracked since the last frame, or wait for it.
 local function step()
 	local r = round
-	r.frames = r.frames + 1
+	r.frames, r.used = r.frames + 1, r.used + 1
 	local id = r.anchors[r.i]
 	local d = distanceNow()
 	if trackedIs(id) and d and d ~= r.previous then
-		local node = DR.TaxiNodes[id]
-		table.insert(r.readings, { x = node[3], y = node[4], z = node[5], d = d, id = id })
-		r.previous = d
-		if not nextAnchor() then finish() end
+		addReading(r, id, d)
+		advance(r)
 		return
 	end
 	if r.frames >= WAIT_FRAMES then
 		if not trackedIs(id) then refused[id] = true end
-		if not nextAnchor() then finish() end
+		advance(r)
 	end
 end
 
 local function start()
 	local instanceID = DR.currentInstanceID
 	local anchors = pickAnchors(instanceID)
-	if not anchors or #anchors < MIN_READINGS then return end
+	if not anchors or #anchors < MIN_READINGS then
+		waitUntil = now() + RETRY
+		return
+	end
 	local saved = noteTracking()
 	if not saved then
 		waitUntil = now() + BACK_OFF
@@ -356,18 +450,18 @@ local function start()
 	end
 	local mx, my = instanceMiddle(instanceID)
 	round = { anchors = anchors, i = 0, readings = {}, saved = saved, instance = instanceID, mx = mx, my = my,
-		previous = distanceNow() }
-	if not nextAnchor() then
-		round = nil
-	end
+		frames = 0, used = 1, inCall = 0 }
+	showMarker(false)
+	advance(round)
 end
 
 local frame = CreateFrame("Frame")
 Locator.frame = frame
 frame:RegisterEvent("PLAYER_REGEN_DISABLED")
-frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 frame:RegisterEvent("PLAYER_LEAVING_WORLD")
 frame:RegisterEvent("SUPER_TRACKING_CHANGED")
+frame:RegisterEvent("PLAYER_STARTED_MOVING")
+frame:RegisterEvent("PLAYER_STOPPED_MOVING")
 frame:SetScript("OnEvent", function(_, event)
 	if event == "SUPER_TRACKING_CHANGED" then
 		-- while a round runs, only its own flight masters may be tracked: anything else is the player's (or another
@@ -383,34 +477,40 @@ frame:SetScript("OnEvent", function(_, event)
 			end
 			if not ours then
 				round = nil
+				showMarker(true)
 				waitUntil = now() + BACK_OFF
 			end
 		end
 		return
 	end
-	if event == "PLAYER_REGEN_ENABLED" then
-		-- the fight is over: the kept place stays until the next fix, at most FRESH seconds
-		holdUntil = now() + FRESH
+	if event == "PLAYER_STARTED_MOVING" or event == "PLAYER_STOPPED_MOVING" then
+		setMoving(event == "PLAYER_STARTED_MOVING")
 		return
 	end
 	abort(event == "PLAYER_REGEN_DISABLED" and "combat" or "left")
 	if event == "PLAYER_REGEN_DISABLED" then
-		-- the last place stays on the map, faint (MapView), as long as the fight lasts
-		holding, holdUntil = fix ~= nil, math.huge
+		-- the last place stays on the map, faint (MapView), until the first fix after the fight
+		if fix then stale = true end
 	else
-		fix, holding = nil, false
+		fix, stale = nil, false
 	end
 end)
-local IDLE_CHECK = 0.25 -- seconds between two looks whether a round is wanted
+local IDLE_CHECK = 0.25 -- seconds between two looks whether a round is due
 frame:SetScript("OnUpdate", function()
+	local m = movingNow()
+	if m ~= nil then setMoving(m) end
 	if round then
 		if not Locator:Wanted() then
 			abort("paused")
-			return
+		elseif moving then
+			abort("moved")
+		elseif tooltipShown() then
+			abort("tooltip")
+		else
+			step()
 		end
-		step()
 	elseif now() >= waitUntil then
-		if Locator:Wanted() then
+		if Locator:Wanted() and due() then
 			start()
 		else
 			waitUntil = now() + IDLE_CHECK
@@ -418,17 +518,16 @@ frame:SetScript("OnUpdate", function()
 	end
 end)
 
--- Whether the place shown is the one kept from before a fight (no rounds in combat): the map draws it faint.
+-- Whether the place shown is one from before moving or fighting (no rounds then): the map draws it faint.
 function Locator:Held()
-	return holding and fix ~= nil and (inCombat() or now() <= holdUntil)
+	return fix ~= nil and stale
 end
 
--- The position found, if it is fresh (or kept through a fight) and in the instance the player is in: x (north),
--- y (west), instanceID.
+-- The last position found in the instance the player is in (Held tells whether it is from before moving or
+-- fighting): x (north), y (west), instanceID.
 function Locator:Get()
 	if not fix or blocked or not DR.db or DR.db.locate == false then return nil end
 	if fix.instance ~= DR.currentInstanceID then return nil end
-	if now() - fix.t > FRESH and not self:Held() then return nil end
 	return fix.x, fix.y, fix.instance
 end
 
@@ -440,12 +539,16 @@ function Locator:Describe()
 	local text = "locator: " .. state
 	if fix then
 		text = text .. (", fix %.1fs old, misfit %.1f yd from %d distances"):format(now() - fix.t, fix.residual, fix.n)
-		if self:Held() then text = text .. ", kept through the fight" end
+		if self:Held() then
+			text = text .. (inCombat() and ", kept through the fight" or ", kept until you stand still")
+		end
 	end
 	if last then
-		text = text .. (", last round %s: %d distances, %d flight masters, %d refused"):format(tostring(last.why),
-			last.readings, last.anchors, last.refused)
+		local frames = last.frames or 0
+		text = text .. (", last round %s: %d distances in %d frame%s, %d flight masters, %d refused"):format(
+			tostring(last.why), last.readings, frames, frames == 1 and "" or "s", last.anchors, last.refused)
 	end
+	if not trustCall then text = text .. ", waits for the game's distances" end
 	return text
 end
 
@@ -459,6 +562,7 @@ Locator.PickAnchors = pickAnchors
 function Locator:Reset()
 	if round then finish("reset") end
 	fix, blocked, silent, waitUntil, last = nil, nil, 0, 0, nil
-	holding, holdUntil = false, 0
+	stale, moving, stillSince, trustCall = false, false, 0, true
 	anchorsFor, refused = {}, {}
+	showMarker(true)
 end

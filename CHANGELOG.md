@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.1
+
+The position in dungeons is off at first now, and much calmer when you switch it on.
+
+- The experimental position in dungeons from 1.4.0 is now off unless you switch it on: gear button, "My position in
+  dungeons (experimental)". This update switches it off once for everyone, as 1.4.0 had it on for all; switched on
+  again, it stays on.
+- Switched on, it no longer measures all the time: only once when you stop for a moment after moving, never while you
+  move, in combat or while a tooltip is shown. While you move, the dot stays faint where you stood. Where the game
+  answers at once, a measurement takes a single frame, and the game's navigation marker is hidden while it runs. With
+  1.4.0 players saw the arrows at the minimap flicker, the game stutter and tooltips vanish (thanks for the reports);
+  this should stop that.
+- The technique comes from the addon Dungeon Maps Navigation by Stiven_RS, used with his permission, and 1.4.1 follows
+  it also in reading the distances at once, hiding the navigation marker and noticing when you start and stop moving.
+  Dungeon Maps Navigation © Stiven_RS.
+- No new files: /reload is enough. Coming from 1.3.16 or older: quit and restart the game once (1.4.0 added two
+  files).
+
 ## 1.4.0
 
 Your own position in dungeons, and the way to the Vault in Blackrock Depths.

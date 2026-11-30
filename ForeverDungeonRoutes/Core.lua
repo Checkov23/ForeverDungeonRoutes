@@ -9,8 +9,8 @@ local DB_DEFAULTS = {
 	showArrows = true,
 	gameMinimap = true, -- the game's minimap pictures instead of the map art (Data/Minimaps.lua); since 1.3.7 the default
 	showPlayer = true,  -- own position and group on the map, where the game reveals it (not in dungeons)
-	locate = true,      -- the own position inside dungeons from the game's distances to flight masters (since 1.4.0,
-	                    -- Locator.lua; gear button "My position in dungeons")
+	locate = false,     -- the own position inside dungeons from the game's distances to flight masters (since 1.4.0,
+	                    -- Locator.lua; gear button "My position in dungeons"); since 1.4.1 off at first
 	showStops = true,   -- stop list beside the map
 	showRoom = false,   -- rooms glow on the map: the player's own (gold) and, with showGroup, the group's (blue);
 	                    -- since 1.0.13 off at first, since 1.0.14 for the group too; the map follows the rooms either way,
@@ -94,6 +94,13 @@ function DR.UpgradeSettings(db)
 	if not db.lineWidthThin then
 		if db.lineWidth == 4 then db.lineWidth = 3 end
 		db.lineWidthThin = true
+	end
+	-- Since 1.4.1 the own position in dungeons (Locator.lua) is off at first: 1.4.0 had it on for everyone and measured
+	-- all the time, and players saw the arrows at the minimap flicker, the game stutter and tooltips vanish (CurseForge,
+	-- 29.11.2026). Off once for everyone; on again (gear button) stays on.
+	if not db.locateOptIn then
+		db.locate = false
+		db.locateOptIn = true
 	end
 end
 

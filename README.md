@@ -103,13 +103,16 @@ replace them.
   group's)", off at first; big rooms such as the Chapel Gardens glow faint and still instead of
   pulsing). Between named rooms the map follows your run: after a boss kill it shows the level of
   the next open boss, and when a boss fight starts the level of that boss.
-- Your position in dungeons (experimental, since 1.4.0): inside dungeons the map shows where you stand, as a
-  dot with a ring that follows you as you walk (no arrow: the game does not tell which way you face). The game
-  gives addons no position there, so the addon works it out from the distances the game reports to a few flight
-  masters: it has the game track each of them for a moment and puts back what you track yourself (a quest, a map
-  pin) right after. Only your own position, only while the map or the small map is open, and not in combat: then
-  the dot stays faint where it was. Gear button: "My position in dungeons (experimental)". A patch of the game
-  may stop this; the addon then switches it off by itself, and the map shows your room as before.
+- Your position in dungeons (experimental, since 1.4.0; since 1.4.1 off at first, gear button: "My position in
+  dungeons (experimental)"): inside dungeons the map shows where you stand, as a dot with a ring (no arrow: the
+  game does not tell which way you face). The game gives addons no position there, so the addon works it out from
+  the distances the game reports to a few flight masters: when you stop for a moment after moving, it has the game
+  track each of them for an instant and puts back what you track yourself (a quest, a map pin) right after; where
+  the game answers at once, this takes a single frame, and the game's navigation marker is hidden meanwhile. Only
+  your own position, only while the map or the small map is open, never while you move, in combat or while a
+  tooltip is shown: then the dot stays faint where it was. The technique comes from Dungeon Maps Navigation by
+  Stiven_RS, used with his permission (see Credits). A patch of the game may stop this; the addon then switches it
+  off by itself, and the map shows your room as before.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
   grey when they are on another level or the game names no room), so nothing else covers the map. On
@@ -375,6 +378,13 @@ The maps of all nine new Forever dungeons, of the Underbelly of Dalaran, of Ataa
 City, both levels of Alcaz Prison and all six levels of Blackmaw Hold are by Santiago Reyes,
 from his [Atlas de Azeroth: Forever](https://asguevara433.wixsite.com/srmaps), used with his permission in the
 versions with his watermark.
+
+The position in dungeons uses the technique of the addon
+[Dungeon Maps Navigation](https://www.curseforge.com/wow/addons/dungeon-maps-navigation) by Stiven_RS, used with his
+permission: the game tracks flight masters, and the position follows from the distances it reports. Since 1.4.1
+this addon also follows it in reading the distances at once, in hiding the game's navigation marker while it
+measures and in noticing when you start and stop moving. The code is this addon's own. Dungeon Maps Navigation
+© Stiven_RS.
 
 The rough routes of the four new dungeons place the bosses after the boss sections of the Icy Veins
 guides ([The Hall of Thanes](https://www.icy-veins.com/wow-forever/hall-of-thanes-guide),
