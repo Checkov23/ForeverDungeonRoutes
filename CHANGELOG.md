@@ -12,9 +12,9 @@ The position in dungeons is off at first now, and much calmer when you switch it
   answers at once, a measurement takes a single frame, and the game's navigation marker is hidden while it runs. With
   1.4.0 players saw the arrows at the minimap flicker, the game stutter and tooltips vanish (thanks for the reports);
   this should stop that.
-- The technique comes from the addon Dungeon Maps Navigation by Stiven_RS, used with his permission, and 1.4.1 follows
-  it also in reading the distances at once, hiding the navigation marker and noticing when you start and stop moving.
-  Dungeon Maps Navigation © Stiven_RS.
+- The technique comes from the addon Dungeon Maps Navigation by Stiven_RS, and 1.4.1 follows it also in reading the
+  distances at once, hiding the navigation marker and noticing when you start and stop moving. Dungeon Maps
+  Navigation © Stiven_RS.
 - No new files: /reload is enough. Coming from 1.3.16 or older: quit and restart the game once (1.4.0 added two
   files).
 

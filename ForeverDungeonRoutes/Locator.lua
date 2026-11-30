@@ -8,11 +8,10 @@ local _, DR = ...
 -- straight distance between the two points in world coordinates, also from inside an instance; a fix whose distances
 -- do not fit one place (MAX_RESIDUAL) is dropped, so a wrong assumption shows nothing instead of a wrong place.
 --
--- The technique is the one of the addon Dungeon Maps Navigation by Stiven_RS (CurseForge), used with his permission
--- (Oliver, 30.11.2026). Since 1.4.1 this file also follows it in three ways: it reads a distance within the call that
--- switches the pin, it hides the game's navigation marker while it measures, and it takes moving and standing from
--- the game's events. Written anew for this addon, no code of Dungeon Maps Navigation taken over.
--- Dungeon Maps Navigation © Stiven_RS.
+-- The technique is the one of the addon Dungeon Maps Navigation by Stiven_RS (CurseForge). Since 1.4.1 this file also
+-- follows it in three ways: it reads a distance within the call that switches the pin, it hides the game's navigation
+-- marker while it measures, and it takes moving and standing from the game's events. Written anew for this addon, no
+-- code of Dungeon Maps Navigation taken over. Dungeon Maps Navigation © Stiven_RS.
 --
 -- Since 1.4.1 the locator is off at first and calm. Players of 1.4.0, which measured all the time, saw the arrows at
 -- the minimap flicker, the game stutter and tooltips vanish (CurseForge, 29.11.2026). Now it measures once when the

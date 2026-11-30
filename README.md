@@ -111,8 +111,8 @@ replace them.
   the game answers at once, this takes a single frame, and the game's navigation marker is hidden meanwhile. Only
   your own position, only while the map or the small map is open, never while you move, in combat or while a
   tooltip is shown: then the dot stays faint where it was. The technique comes from Dungeon Maps Navigation by
-  Stiven_RS, used with his permission (see Credits). A patch of the game may stop this; the addon then switches it
-  off by itself, and the map shows your room as before.
+  Stiven_RS (see Credits). A patch of the game may stop this; the addon then switches it off by itself, and the map
+  shows your room as before.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
   grey when they are on another level or the game names no room), so nothing else covers the map. On
@@ -380,11 +380,10 @@ from his [Atlas de Azeroth: Forever](https://asguevara433.wixsite.com/srmaps), u
 versions with his watermark.
 
 The position in dungeons uses the technique of the addon
-[Dungeon Maps Navigation](https://www.curseforge.com/wow/addons/dungeon-maps-navigation) by Stiven_RS, used with his
-permission: the game tracks flight masters, and the position follows from the distances it reports. Since 1.4.1
-this addon also follows it in reading the distances at once, in hiding the game's navigation marker while it
-measures and in noticing when you start and stop moving. The code is this addon's own. Dungeon Maps Navigation
-© Stiven_RS.
+[Dungeon Maps Navigation](https://www.curseforge.com/wow/addons/dungeon-maps-navigation) by Stiven_RS: the game
+tracks flight masters, and the position follows from the distances it reports. Since 1.4.1 this addon also follows
+it in reading the distances at once, in hiding the game's navigation marker while it measures and in noticing when
+you start and stop moving. The code is this addon's own. Dungeon Maps Navigation © Stiven_RS.
 
 The rough routes of the four new dungeons place the bosses after the boss sections of the Icy Veins
 guides ([The Hall of Thanes](https://www.icy-veins.com/wow-forever/hall-of-thanes-guide),
