@@ -62,7 +62,8 @@ local CHAR_DEFAULTS = {
 	markers = {},       -- the own marker (since 1.3.2): [dungeonKey] = { floor = uiMapID, x = 0..1, y = 0..1 }
 	-- weeklyDone (since 1.3.14): the weekly quest turned in, week = its start, quest = questID
 	-- weeklyHidden: the week in which the X hid the weekly quest, true where the game did not tell the week
-	-- kraulRoogugMoved (since 1.5.1): old ticks of the Razorfen Kraul standard route cleared once (DR.UpgradeCharacter)
+	-- kraulStops (since 1.5.2, in 1.5.1 kraulRoogugMoved): changes of the Razorfen Kraul standard route whose old ticks
+	--   were cleared once (DR.UpgradeCharacter)
 }
 
 -- Settings of 0.3.0 that are gone since the addon draws its own map, and of the minimap ping
@@ -106,18 +107,22 @@ function DR.UpgradeSettings(db)
 	end
 end
 
--- Since 1.5.1 Razorfen Kraul has Roogug after Overlord Ramtusk, where WoW: Forever moved him, instead of first (CurseForge,
--- 01.12.2026): the stops of its standard route changed places, and progress is kept by the place of a stop. Ticks of a
--- run there saved by an older version are cleared once per character, so they do not tick the wrong stops; own copies
--- of the route keep their stops and their ticks.
+-- The stops of Razorfen Kraul's standard route changed places: in 1.5.1 Roogug moved from first to after Overlord Ramtusk,
+-- where WoW: Forever moved him (CurseForge, 01.12.2026), and in 1.5.2 Death Speaker Jargba came before Aggem Thorncurse,
+-- the way groups go there. Progress is kept by the place of a stop, so ticks of a run there saved by an older version
+-- are cleared once per character and change (kraulStops counts the changes, kraulRoogugMoved was 1.5.1's mark for the
+-- first); own copies of the route keep their stops and their ticks.
+local KRAUL_STOPS = 2
 function DR.UpgradeCharacter(cdb)
-	if not cdb.kraulRoogugMoved then
+	local stand = cdb.kraulStops or (cdb.kraulRoogugMoved and 1) or 0
+	if stand < KRAUL_STOPS then
 		local kraul = cdb.progress and cdb.progress.razorfenkraul
 		if kraul and kraul.routeId == "default" then
 			cdb.progress.razorfenkraul = nil
 		end
-		cdb.kraulRoogugMoved = true
+		cdb.kraulStops = KRAUL_STOPS
 	end
+	cdb.kraulRoogugMoved = nil
 end
 
 -- Progress older than this is considered a finished run and is cleared on the next visit.
