@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.5.2
+
+Blackrock Spire without mix-ups; Razorfen Kraul in the order groups go.
+
+- Upper Blackrock Spire: the map no longer jumps to the lower part in the middle of a run. The game names the entrance
+  hall "Blackrock Spire" and the bridge from the Furnace to the Spire Throne "Hordemar City", names of the lower part,
+  and the addon took them for a sign of the lower part. Now such a place switches only until a room of the part itself
+  or one of its bosses has shown where you are, so a run of the lower part after one of the upper part still switches
+  at the entrance. A boss fight of the other part switches over at the pull already, not only at the kill. The idea of
+  telling sure from unsure signs comes from OneForAll by Smoergi; the code is this addon's own. OneForAll © Smoergi.
+- Upper Blackrock Spire: its first two levels (Dragonspire Hall, Hall of Binding) always show the game's minimap
+  pictures. The game's drawn map there is the one of the lower part, with its title and bosses, so "Map" is not
+  offered on these two levels.
+- Upper Blackrock Spire: the change markers A and B sit where the levels meet.
+- Lower Blackrock Spire: change markers on the way down into Hordemar City, the change to the Chamber of Battle at the
+  foot of the ramp, Gizrul the Slavener at his spot in the game's journal, Bijou's pin off War Master Voone's.
+- Razorfen Kraul: Death Speaker Jargba first, then Aggem Thorncurse, as groups go in WoW: Forever: the low path north
+  past Aggem's room to Jargba, over the ledges back to Aggem, then on to Overlord Ramtusk. Ticks of a run there saved
+  by an older version are cleared once more, as the stops changed places.
+- After a change of part in the same visit, the run's clock runs for the part you are in, from the moment you entered.
+- No new files: /reload is enough. Coming from 1.3.16 or older: quit and restart the game once (1.4.0 added two
+  files).
+
 ## 1.5.1
 
 Razorfen Kraul after the change in WoW: Forever.
