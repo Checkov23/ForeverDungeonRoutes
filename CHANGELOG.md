@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.1
+
+Razorfen Kraul after the change in WoW: Forever.
+
+- Razorfen Kraul: in WoW: Forever a gate blocks the first passage to the left after the entrance, and Roogug was moved
+  (thanks for the reports on CurseForge). The route now keeps right to Aggem Thorncurse, and Roogug is boss 4: past
+  Overlord Ramtusk, over the small bridge, on the left before the long bridge. A note in the closed passage says so.
+  His new place comes from players' reports and videos, not checked in the game.
+- As the stops of that route changed places, ticks of a Razorfen Kraul run saved by an older version are cleared once.
+  Your own copies of the route keep the old way: copy the standard route again.
+- No new files: /reload is enough. Coming from 1.3.16 or older: quit and restart the game once (1.4.0 added two
+  files).
+
 ## 1.5.0
 
 Your position in dungeons live, with the arrow of the minimap; the other levels faint below; pictures of the bosses.

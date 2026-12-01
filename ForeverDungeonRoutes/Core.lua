@@ -62,6 +62,7 @@ local CHAR_DEFAULTS = {
 	markers = {},       -- the own marker (since 1.3.2): [dungeonKey] = { floor = uiMapID, x = 0..1, y = 0..1 }
 	-- weeklyDone (since 1.3.14): the weekly quest turned in, week = its start, quest = questID
 	-- weeklyHidden: the week in which the X hid the weekly quest, true where the game did not tell the week
+	-- kraulRoogugMoved (since 1.5.1): old ticks of the Razorfen Kraul standard route cleared once (DR.UpgradeCharacter)
 }
 
 -- Settings of 0.3.0 that are gone since the addon draws its own map, and of the minimap ping
@@ -102,6 +103,20 @@ function DR.UpgradeSettings(db)
 	if not db.locateOptIn then
 		db.locate = false
 		db.locateOptIn = true
+	end
+end
+
+-- Since 1.5.1 Razorfen Kraul has Roogug after Overlord Ramtusk, where WoW: Forever moved him, instead of first (CurseForge,
+-- 01.12.2026): the stops of its standard route changed places, and progress is kept by the place of a stop. Ticks of a
+-- run there saved by an older version are cleared once per character, so they do not tick the wrong stops; own copies
+-- of the route keep their stops and their ticks.
+function DR.UpgradeCharacter(cdb)
+	if not cdb.kraulRoogugMoved then
+		local kraul = cdb.progress and cdb.progress.razorfenkraul
+		if kraul and kraul.routeId == "default" then
+			cdb.progress.razorfenkraul = nil
+		end
+		cdb.kraulRoogugMoved = true
 	end
 end
 
@@ -215,6 +230,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, arg5)
 		DR.UpgradeSettings(ForeverDungeonRoutesDB)
 		applyDefaults(ForeverDungeonRoutesDB, DB_DEFAULTS)
 		applyDefaults(ForeverDungeonRoutesCharDB, CHAR_DEFAULTS)
+		DR.UpgradeCharacter(ForeverDungeonRoutesCharDB)
 		for _, key in ipairs(OBSOLETE) do
 			ForeverDungeonRoutesDB[key] = nil
 		end
