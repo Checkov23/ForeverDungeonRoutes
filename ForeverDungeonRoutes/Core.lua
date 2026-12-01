@@ -114,7 +114,8 @@ end
 -- first); own copies of the route keep their stops and their ticks.
 local KRAUL_STOPS = 2
 function DR.UpgradeCharacter(cdb)
-	local stand = cdb.kraulStops or (cdb.kraulRoogugMoved and 1) or 0
+	-- the mark of 1.5.1 first: 1.5.2 removes it on every load, so it is only there when 1.5.1 ran last (back and forth)
+	local stand = (cdb.kraulRoogugMoved and 1) or cdb.kraulStops or 0
 	if stand < KRAUL_STOPS then
 		local kraul = cdb.progress and cdb.progress.razorfenkraul
 		if kraul and kraul.routeId == "default" then
@@ -288,7 +289,16 @@ function DR:OnZoneChanged()
 	DR.currentKey = key
 	DR.currentInstanceID = key and DR:GetDungeon(key).instanceID or nil
 	if key ~= previous then
+		-- the visit begins before anyone hears of it (since 1.5.2: Room.lua counts the signs of the wing per visit, by
+		-- this number, as two visits can begin in the same second)
+		if key then
+			DR.enteredAt = time()
+			DR.visit = (DR.visit or 0) + 1
+		end
 		DR:Fire("DUNGEON_CHANGED", key)
+		-- a room the game names right away can show another wing of the instance (Room.lua; a /reload in the other
+		-- wing): go on with that one (since 1.5.2; until then the map opened on the remembered wing and stayed there)
+		key = DR.currentKey
 	end
 	if not key then return end
 	local progress = DR.cdb.progress[key]
@@ -297,8 +307,7 @@ function DR:OnZoneChanged()
 		DR:Fire("PROGRESS_CHANGED", key)
 	end
 	if key == previous then return end
-	DR.enteredAt = time()
-	DR:StartRun(key)
+	DR:StartRun(key, DR.enteredAt)
 	if DR.db.onEnter == "window" then
 		DR.Window:Open(key)
 	elseif DR.db.onEnter == "mini" then

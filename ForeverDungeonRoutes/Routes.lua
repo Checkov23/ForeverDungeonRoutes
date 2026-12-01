@@ -470,13 +470,13 @@ function DR:MatchRouteToEncounter(key, encounterID, encounterName)
 	return route and switchPart(key, active, route)
 end
 
--- A boss of the current dungeon died: tick its stop off. In instances with several wings
--- (Scarlet Monastery, Dire Maul) a kill that belongs to another wing shows where the player
--- is, since the game gives no position there: the current dungeon switches to that wing.
-function DR:MarkEncounterKilled(encounterID, encounterName)
+-- In instances with several wings (Scarlet Monastery, Dire Maul, Blackrock Spire) a boss that belongs to another wing
+-- shows where the player is, since the game gives no position there: the current dungeon switches to that wing. At the
+-- kill, and since 1.5.2 already at the pull (the map of the upper Blackrock Spire showed the lower part until its boss
+-- died). Returns the current dungeon.
+function DR:SwitchToWingOfEncounter(encounterID, encounterName)
 	local key = self.currentKey
-	if not key then return 0 end
-	if not hasEncounter(self:GetActiveRoute(key), encounterID, encounterName) then
+	if key and not hasEncounter(self:GetActiveRoute(key), encounterID, encounterName) then
 		for _, wing in ipairs(self:GetDungeonsForInstance(self.currentInstanceID)) do
 			if wing.key ~= key and hasEncounter(self:GetActiveRoute(wing.key), encounterID, encounterName) then
 				key = wing.key
@@ -487,6 +487,35 @@ function DR:MarkEncounterKilled(encounterID, encounterName)
 			end
 		end
 	end
+	-- a boss is a surer sign of the wing than a room both wings pass through (Room.lua, NO_WING)
+	if key and self.Room and hasEncounter(self:GetActiveRoute(key), encounterID, encounterName) then
+		self.Room:Confirm(key)
+	end
+	return key
+end
+
+-- A switch of wings during a visit (a room, a boss or the position showed the other wing): the clock of the wing the
+-- player is in runs from the entering, and the one of the wing left is dropped where nothing was done there yet (since
+-- 1.5.2; until then the new wing's clock never started and the old one ran on).
+local lastKey
+DR:On("DUNGEON_CHANGED", function(key)
+	local old = lastKey
+	lastKey = key
+	if not (key and old and old ~= key and DR.enteredAt) then return end
+	local was, now = DR:GetDungeon(old), DR:GetDungeon(key)
+	if not (was and now and was.instanceID == now.instanceID) then return end
+	local progress = DR.cdb.progress[old]
+	if progress and progress.started == DR.enteredAt and not progress.finished and next(progress.done or {}) == nil then
+		DR.cdb.progress[old] = nil
+		DR:Fire("PROGRESS_CHANGED", old)
+	end
+	DR:StartRun(key, DR.enteredAt)
+end)
+
+-- A boss of the current dungeon died: tick its stop off (in the wing it belongs to, SwitchToWingOfEncounter).
+function DR:MarkEncounterKilled(encounterID, encounterName)
+	if not self.currentKey then return 0 end
+	local key = self:SwitchToWingOfEncounter(encounterID, encounterName)
 	self:MatchRouteToEncounter(key, encounterID, encounterName)
 	local route = self:GetActiveRoute(key)
 	if not route then return 0 end
@@ -512,6 +541,7 @@ function DR:OnEncounterStart(encounterID, encounterName)
 	encounterID, encounterName = DR.Safe(encounterID), DR.Safe(encounterName)
 	if type(encounterID) ~= "number" or not self.currentKey then return end
 	if type(encounterName) ~= "string" then encounterName = nil end
+	self:SwitchToWingOfEncounter(encounterID, encounterName)
 	self:MatchRouteToEncounter(self.currentKey, encounterID, encounterName)
 	local keys = { self.currentKey }
 	for _, wing in ipairs(self:GetDungeonsForInstance(self.currentInstanceID)) do

@@ -8,7 +8,9 @@ local _, DR = ...
 --   name, nameDE, nameFR, ...   floor name (other languages where they differ from English)
 --   world          { minX, minY, maxX, maxY } in game coordinates (x points north, y west),
 --                  missing where the game has no position for the floor
---   tiles          the 12 texture files of the map art, 4 across and 3 down, 256 pixels each
+--   tiles          the 12 texture files of the map art, 4 across and 3 down, 256 pixels each; missing where
+--                  the addon shows only the game's minimap pictures (since 1.5.2 the first two levels of Upper
+--                  Blackrock Spire: the game's art there is the lower part's)
 -- }
 DR.Floors = {
 	[213] = { name = "Ragefire Chasm", nameDE = "Ragefireabgrund", nameFR = "Gouffre de Ragefeu", nameES = "Sima Ígnea", namePT = "Cavernas Ígneas", nameRU = "Огненная пропасть", nameKO = "성난불길 협곡", nameCN = "怒焰裂谷", nameTW = "怒焰裂谷", world = { -452.95, -285.99, 39.62, 452.87 },
@@ -93,10 +95,8 @@ DR.Floors = {
 		tiles = { 447710, 447714, 447715, 447716, 447717, 447718, 447719, 447720, 447721, 447711, 447712, 447713 } },
 	[255] = { name = "Chamber of Battle", nameDE = "Kammer der Schlachten", nameFR = "Chambre de guerre", nameES = "Sala de la Batalla", namePT = "Câmara de Batalha", nameRU = "Чертог Битвы", nameKO = "전투의 방", nameCN = "战斗之厅", nameTW = "戰鬥之廳", world = { -286.83, -876.25, 304.4, 10.59 },
 		tiles = { 447722, 447726, 447727, 447728, 447729, 447730, 447731, 447732, 447733, 447723, 447724, 447725 } },
-	[1002295] = { name = "Dragonspire Hall", nameDE = "Die Dragonspirehalle", nameFR = "Hall de la Flèche des dragons", nameES = "Sala Dracopico", namePT = "Salão do Pináculo do Dragão", nameRU = "Зал Драконов", nameKO = "용첨탑 전당", nameCN = "龙塔大厅", nameTW = "龍塔大廳", world = { -286.83, -876.25, 304.4, 10.59 },
-		tiles = { 447710, 447714, 447715, 447716, 447717, 447718, 447719, 447720, 447721, 447711, 447712, 447713 } },
-	[1002296] = { name = "Hall of Binding", nameDE = "Die Halle der Bindung", nameFR = "Hall des liens", nameES = "Sala de Vínculos", namePT = "Salão da Vinculação", nameRU = "Зал Оков", nameKO = "속박의 전당", nameCN = "禁锢之厅", nameTW = "禁錮大廳", world = { -286.83, -876.25, 304.4, 10.59 },
-		tiles = { 447722, 447726, 447727, 447728, 447729, 447730, 447731, 447732, 447733, 447723, 447724, 447725 } },
+	[1002295] = { name = "Dragonspire Hall", nameDE = "Die Dragonspirehalle", nameFR = "Hall de la Flèche des dragons", nameES = "Sala Dracopico", namePT = "Salão do Pináculo do Dragão", nameRU = "Зал Драконов", nameKO = "용첨탑 전당", nameCN = "龙塔大厅", nameTW = "龍塔大廳", world = { -286.83, -876.25, 304.4, 10.59 } },
+	[1002296] = { name = "Hall of Binding", nameDE = "Die Halle der Bindung", nameFR = "Hall des liens", nameES = "Sala de Vínculos", namePT = "Salão da Vinculação", nameRU = "Зал Оков", nameKO = "속박의 전당", nameCN = "禁锢之厅", nameTW = "禁錮大廳", world = { -286.83, -876.25, 304.4, 10.59 } },
 	[1002297] = { name = "Blackrock Stadium", nameDE = "Das Stadion von Blackrock", nameFR = "Stade Rochenoire", nameES = "Estadio de Roca Negra", namePT = "Estádio Rocha Negra", nameRU = "Стадион Черной горы", nameKO = "검은바위 투기장", nameCN = "黑石竞技场", nameTW = "黑石競技場", world = { -286.83, -876.25, 304.4, 10.59 },
 		tiles = { 447734, 447738, 447739, 447740, 447741, 447742, 447743, 447744, 447745, 447735, 447736, 447737 } },
 	[236] = { name = "Capital Gardens", nameDE = "Hauptstadtgärten", nameFR = "Grands jardins", nameES = "Jardines de la Capital", namePT = "Jardins Capitais", nameRU = "Центральный сад", nameKO = "수도 정원", nameCN = "中心花园", nameTW = "中心花園", world = { -150, 125, 200, 650 },

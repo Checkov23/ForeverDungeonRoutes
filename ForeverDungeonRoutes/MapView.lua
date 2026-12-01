@@ -1475,13 +1475,14 @@ end
 
 -- The art of the shown floor: the map tiles of the classic maps (since 1.3.3 from the addon folder) or a drawn
 -- picture (floor.image), or, where the player chose so (since 1.3.7 the default), the game's minimap pictures of the
--- floor instead.
+-- floor instead. A floor without drawn art shows its minimap pictures whatever the setting (since 1.5.2 the first two
+-- levels of Upper Blackrock Spire, whose art in the game is the lower part's).
 function View:UpdateArt()
 	local floor = self.floor
 	local info = DR.Floors[floor]
 	local hasArt = floor ~= nil and DR.FloorHasArt(floor)
 	local minimapArt = floor ~= nil and DR.MinimapArt and DR.MinimapArt[floor]
-	local minimap = DR.db.gameMinimap and minimapArt
+	local minimap = minimapArt and (DR.db.gameMinimap or not hasArt) and minimapArt or nil
 	local picture = hasArt and not minimap and info.image
 	local tiles = hasArt and not minimap and not info.image
 	-- What the game answers for each file the map draws (since 1.3.3, for the report in the gear menu, after green
@@ -1677,7 +1678,9 @@ function View:UpdateArtToggle()
 	local switch = self.artSwitch
 	if not switch then return end
 	local floor = self.floor
-	local available = floor ~= nil and DR.MinimapArt ~= nil and DR.MinimapArt[floor] ~= nil and not self.artMissing
+	-- and only where there is drawn art to switch to (since 1.5.2, see UpdateArt)
+	local available = floor ~= nil and DR.MinimapArt ~= nil and DR.MinimapArt[floor] ~= nil and DR.FloorHasArt(floor)
+		and not self.artMissing
 	switch:SetShown(available)
 	local minimap = self.artSource == "minimap"
 	for _, b in ipairs(switch.segments) do

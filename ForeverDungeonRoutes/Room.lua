@@ -10,6 +10,30 @@ DR.Room = Room
 
 local current, currentKey -- room of Data/Rooms.lua the player is in, and its dungeon
 
+-- Rooms that tell no wing (since 1.5.2), by their English name in Data/Rooms.lua: Blackrock Spire's entrance hall
+-- bears the name of the instance and lies on the way into both parts, and in the upper part the bridge from the Furnace
+-- to the Spire Throne belongs to the game's building part Hordemar City of the lower one. Named by the game there, they
+-- made the map jump to the lower part in the middle of a run of the upper one (Oliver, 30.11.2026: "in ubrs war etwas
+-- durcheinander"). Such a room lights up in its own wing, and it switches to it only as long as no surer sign has shown
+-- the wing on this visit: a room of the wing that is not one of these, or a boss of it (Room:Confirm). So a run of the
+-- lower part after one of the upper part still switches at the entrance hall, and in the middle of a run nothing jumps.
+local NO_WING = { [229] = { ["Blackrock Spire"] = true, ["Hordemar City"] = true } }
+
+local sure = {} -- the wing a surer sign showed, and on which visit (DR.visit, counted by Core.lua on entering)
+
+function Room:Confirm(key)
+	sure.visit, sure.key = DR.visit, key
+end
+
+local function confirmed()
+	return sure.visit ~= nil and sure.visit == DR.visit and sure.key == DR.currentKey
+end
+
+local function passage(room)
+	local names = DR.currentInstanceID and NO_WING[DR.currentInstanceID]
+	return names ~= nil and names[room.name] == true
+end
+
 -- The room of the current instance with this name: in the current wing, else in the one other
 -- wing that has it. A name that several other wings share tells nothing.
 local function roomNamed(text)
@@ -19,13 +43,26 @@ local function roomNamed(text)
 		for _, room in ipairs(DR.Rooms[dungeon.key] or {}) do
 			if room.name == text or DR.LocText(room, "name") == text then
 				if dungeon.key == DR.currentKey then return room, dungeon.key end
-				found, foundKey, count = room, dungeon.key, count + 1
+				if not (passage(room) and confirmed()) then
+					found, foundKey, count = room, dungeon.key, count + 1
+				end
 				break
 			end
 		end
 	end
 	if count == 1 then return found, foundKey end
 	return nil
+end
+
+-- The game's map tells the wing only where every wing has maps of the game (since 1.5.2): Blackrock Spire's upper part
+-- has none, its floors are the addon's own, so there a map of the lower part tells nothing.
+local function mapTellsWing(instanceID)
+	for _, dungeon in ipairs(DR:GetDungeonsForInstance(instanceID)) do
+		for _, floor in ipairs(dungeon.floors) do
+			if floor >= 1000000 then return false end
+		end
+	end
+	return true
 end
 
 -- The room the player is in, while it belongs to the current dungeon.
@@ -85,31 +122,47 @@ function Room:At(key, floor, x, y)
 end
 
 -- Reads the subzone. A room of another wing of the instance tells the wing. Before that the game's
--- map, which can come a moment after entering (Scarlet Monastery: each wing has its own map).
-function Room:Update()
+-- map, which can come a moment after entering (Scarlet Monastery: each wing has its own map), unless the room the game
+-- names belongs to the wing shown: since 1.5.2 the room is the surer sign (a map that said one wing and a room that said
+-- another switched back and forth without end). A switch fires DUNGEON_CHANGED, which comes back here: that call is left
+-- out, this one goes on with the new wing.
+local updating
+
+local function update()
 	local id = DR.currentInstanceID
-	if DR.currentKey and id and #DR:GetDungeonsForInstance(id) > 1 then
+	local text = DR.currentKey and DR.Safe(GetSubZoneText()) or nil
+	if DR.currentKey and id and #DR:GetDungeonsForInstance(id) > 1 and mapTellsWing(id) then
 		local wing = DR:WingFromMap(id)
-		if wing and wing ~= DR.currentKey then
+		local _, hereKey = roomNamed(text)
+		if wing and wing ~= DR.currentKey and hereKey ~= DR.currentKey then
 			DR.currentKey = wing
 			DR.db.wings[id] = wing
-			DR:Fire("DUNGEON_CHANGED", wing) -- calls Room:Update again, now for the right wing
-			return
+			DR:Fire("DUNGEON_CHANGED", wing)
 		end
 	end
 	local room, key
 	if DR.currentKey then
-		room, key = roomNamed(DR.Safe(GetSubZoneText()))
+		room, key = roomNamed(text)
 	end
 	if room and key ~= DR.currentKey then
 		DR.currentKey = key
 		DR.db.wings[DR.currentInstanceID] = key
 		DR:Fire("DUNGEON_CHANGED", key)
 	end
+	if room and not passage(room) then
+		Room:Confirm(key)
+	end
 	if room ~= current or key ~= currentKey then
 		current, currentKey = room, key
 		DR:Fire("ROOM_CHANGED", room)
 	end
+end
+
+function Room:Update()
+	if updating then return end
+	updating = true
+	xpcall(update, geterrorhandler())
+	updating = false
 end
 
 local frame = CreateFrame("Frame")
