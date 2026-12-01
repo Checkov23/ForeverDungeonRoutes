@@ -20,6 +20,7 @@ local DB_DEFAULTS = {
 	onEnter = "mini",   -- on entering a dungeon: "mini" (small map), "window" (the route map) or "none"
 	mini = {},          -- point, relativePoint, x, y, width, height of the small map
 	autoCheck = true,   -- tick bosses off when the game reports the kill
+	bossPictures = true, -- since 1.5.0 the picture of the boss in its ring on the map, where the game's journal has it
 	minimapButton = true, -- round button at the minimap
 	minimapAngle = 225, -- where the button sits around the minimap, degrees
 	showTracker = false, -- small display of the run inside dungeons

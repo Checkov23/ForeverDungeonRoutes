@@ -8,8 +8,10 @@ Mythic Dungeon Tools, and a route list where players put up their routes for eve
 
 ![Inside the Deadmines: the mouse on the next boss shows how to beat it, the first boss ticked itself off, the room you are in is named below the map, the run time counts](docs/screenshots/dungeon.png)
 
-| Browsing Blackrock Depths: level and entrance | Editing a copy of a standard route |
+| New in 1.5.0: your position live, the arrow points where you look | New in 1.5.0: the other levels grey below |
 |---|---|
+| ![Gnomeregan, Launch Bay, on the game's minimap pictures: your position as the arrow of the minimap on the route, the other levels of Gnomeregan grey around the level shown](docs/screenshots/live-position.png) | ![Shadowfang Keep, Dining Hall, on the game's minimap pictures: the rest of the keep grey and faint around the level shown, your position on the route](docs/screenshots/other-levels.png) |
+| **Browsing Blackrock Depths: level and entrance** | **Editing a copy of a standard route** |
 | ![Blackrock Depths, first map level, with the stop list and the entrance in Searing Gorge](docs/screenshots/browse.png) | ![Stratholme in the route editor](docs/screenshots/editor.png) |
 | **Inside Blackrock Depths: the room lights up, above the small display** | **A group member sends a route** |
 | ![Blackrock Depths, Shadowforge City, The Grim Guzzler lit up, the small display above the window](docs/screenshots/room.png) | ![Scholomance with the question whether to take over a route](docs/screenshots/share.png) |
@@ -87,7 +89,10 @@ replace them.
   of the map, or "Map from the game's minimap" behind the gear button): every dungeon and raid put together
   from the pictures the minimap shows there, one map per level, with the same routes, rooms and notes, north
   at the top like the minimap. Where the minimap shows too little of the way (Ironclad Cove, the Wall Walk of
-  Shadowfang Keep, the Temple Gates of Ahn'Qiraj) the drawn map stays.
+  Shadowfang Keep, the Temple Gates of Ahn'Qiraj) the drawn map stays. Since 1.5.0 the other levels of the dungeon
+  lie grey and faint under the level shown, so you see where the rooms above and below are.
+- Since 1.5.0 a boss shows its picture inside its ring where the game's dungeon journal has one, the number of the
+  route small at the upper left (gear button, "Boss pictures on the map", on at first).
 - Numbered bosses in route order, rares (`R`), optional bosses (`+`) and notes (`!`) with keys,
   events and quest items. Blue squares switch to the next map level. The round `?` beside the
   crosshair on the map explains these signs. Where the drawn map of a dungeon
@@ -104,17 +109,22 @@ replace them.
   pulsing). Between named rooms the map follows your run: after a boss kill it shows the level of
   the next open boss, and when a boss fight starts the level of that boss.
 - Your position in dungeons (experimental, since 1.4.0; since 1.4.1 off at first, gear button: "My position in
-  dungeons (experimental)"): inside dungeons the map shows where you stand, since 1.4.2 as an arrow pointing the way
-  you last walked (the game does not tell which way you face; before your first walk a dot with a ring). The game
-  gives addons no position there, so the addon works it out from
-  the distances the game reports to a few flight masters: when you stop for a moment after moving, it has the game
-  track each of them for an instant and puts back what you track yourself (a quest, a map pin) right after; where
-  the game answers at once, this takes a single frame, and the game's navigation marker is hidden meanwhile. Only
-  your own position, only while the map or the small map is open, never while you move, in combat, while a
-  tooltip is shown or while the world map with the quest log is open (since 1.4.3): then the marker stays faint
-  where it was. The technique comes from Dungeon Maps Navigation by
-  Stiven_RS (see Credits). A patch of the game may stop this; the addon then switches it off by itself, and the map
-  shows your room as before.
+  dungeons (experimental)"): inside dungeons the map shows where you stand, since 1.5.0 live while you walk, as the
+  arrow of the game's minimap pointing where you look (before the first look or walk a dot with a ring). The game
+  gives addons no position there, so the addon works it out from the distances the game reports to a few flight
+  masters: while the map or the small map is open, it has the game track them in turn, every quarter of a second
+  while you walk and once more when you stop; where the game answers at once, a whole round takes a single frame.
+  Meanwhile the game's navigation marker is hidden and the game tracks a flight master instead of your quest or
+  waypoint; both come back when you close the map or a fight starts. With the world map open nothing changes until
+  it closes, so quest details opened there stay open; a quest turned in or untracked meanwhile does not come back, one
+  accepted is tracked as the game would do. Which way you look follows from where the game puts its (hidden)
+  navigation marker on the screen (the width of your view it learns from two markers while you stand); where no
+  flight master is in front of you, the arrow points the way you walk. Without a place it rests a few seconds after
+  each round while you stand, and where too few flight masters answer it stops for that dungeon. Only your own
+  position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it was. The technique comes from Dungeon Maps
+  Navigation by Stiven_RS, the live position and the view direction from the dungeon map of OneForAll by Smoergi
+  (see Credits). A patch of the game may stop this; the addon then switches it off by itself, and the map shows your
+  room as before.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
   grey when they are on another level or the game names no room), so nothing else covers the map. On
@@ -158,7 +168,9 @@ replace them.
   the map levels as tabs, gold-framed buttons and a footer), dark, parchment (light like the map art)
   and classic (the game's gold frame).
 - Button at the minimap (right-click for a few switches), an entry in broker bars (Titan Panel, ChocolateBar,
-  ElvUI datatexts and the like), slash command and key binding.
+  ElvUI datatexts and the like), slash command and key binding. Since 1.5.0 the button keeps to the edge of a
+  square minimap, and where another addon brought LibDBIcon it is one of its buttons, so collectors of minimap
+  buttons (EllesmereUI and others) take it.
 - English, German, French, Spanish, Portuguese, Russian, Korean and Chinese (simplified and
   traditional). Names of bosses, dungeons, map levels and rooms come from the game in the language
   of your client; the translations of the addon's own texts are welcome to be corrected (issues).
@@ -241,7 +253,8 @@ By hand:
   best time (the mouse on them shows your last ten runs), and outside the dungeon its entrance. A
   click on the entrance sets the map pin.
 - The gear button holds the settings: stop list, rooms glow on the map, your group on the map,
-  map from the game's minimap, tick off bosses automatically, what shows on entering a dungeon (small map, route map or
+  map from the game's minimap, boss pictures on the map (since 1.5.0), tick off bosses automatically, what shows on
+  entering a dungeon (small map, route map or
   nothing), button at the minimap, small display in dungeons, weekly quest on the screen, route list over the server
   channel,
   route line (width, colour, arrows, since 1.3.12 fading up to the last stop ticked off), text size of
@@ -386,6 +399,12 @@ The position in dungeons uses the technique of the addon
 tracks flight masters, and the position follows from the distances it reports. Since 1.4.1 this addon also follows
 it in reading the distances at once, in hiding the game's navigation marker while it measures and in noticing when
 you start and stop moving. The code is this addon's own. Dungeon Maps Navigation © Stiven_RS.
+
+The ideas of 1.5.0 come from the dungeon map of the addon OneForAll by Smoergi: the position measured live while the
+map is open, the view direction read from where the game puts its navigation marker on the screen, the arrow of the
+game's minimap, the other levels grey under the one shown and the pictures of the bosses. Only the ideas were taken,
+no code and no data: this addon's code is its own, the levels come from its own map data, the pictures from the
+game's dungeon journal. OneForAll © Smoergi.
 
 The rough routes of the four new dungeons place the bosses after the boss sections of the Icy Veins
 guides ([The Hall of Thanes](https://www.icy-veins.com/wow-forever/hall-of-thanes-guide),

@@ -14,6 +14,11 @@ local ZOOM_STEP = 1.25
 local DRAG_START = 5        -- pixels the mouse moves before a press becomes a pan
 local UPDATE_INTERVAL = 0.1 -- seconds between position updates
 local HELD_ALPHA = 0.45     -- the own place kept through a fight or, since 1.4.1, while moving (Locator.lua): faint
+local PLAYER_ARROW = "Interface\\Minimap\\MinimapArrow" -- since 1.5.0 the arrow of the game's minimap for the player
+local PLAYER_ARROW_SIZE = 38                          -- its size (the marker of the player is 28)
+local PLAYER_GLOW = { 0.55, 0.85, 1.00, 0.65 }        -- and the soft glow under it
+local OTHER_LEVELS = { grey = 0.55, alpha = 0.5 }      -- since 1.5.0 the minimap pictures of the other levels, under
+local BOSS_PICTURE = 30     -- since 1.5.0 the size of a stop with the picture of its boss (else 24)
 local ROOM_ALPHA = 0.45     -- the room the player is in: lowest opacity of its pulsing glow
 local ROOM_PULSE = 0.3      -- ... and how much brighter it gets
 local ROOM_COLOR = { 1.00, 0.80, 0.30 }
@@ -180,6 +185,97 @@ local function stopOnClick(pin, button)
 	end
 end
 
+-- Boss pictures (since 1.5.0; the idea from the dungeon map of OneForAll by Smoergi, written anew): the boss of a stop as
+-- a round picture inside its ring, the number of the route in a small sign at its upper left. The picture is the game's
+-- own: its dungeon journal names the creatures of each boss fight with their models (C_EncounterJournal
+-- .GetInstanceForGameMap, EJ_GetEncounterInfoByIndex, EJ_GetCreatureInfo), and the game draws the round picture of a
+-- model (SetPortraitTextureFromCreatureDisplayID). The journal's fights of a dungeon are read once per game session,
+-- without selecting anything in it; until the journal names the dungeon it is only asked for that, at each drawing of
+-- the stops. Where it knows nothing (a fight it does not list, a rare without a fight, a client without these
+-- functions) the stop keeps its number in the ring.
+local journal = {} -- [instanceID] = { [dungeonEncounterID] = { { name, display }, ... } }
+
+local function journalOf(instanceID)
+	local known = journal[instanceID]
+	if known then return known end
+	local forMap = C_EncounterJournal and C_EncounterJournal.GetInstanceForGameMap
+	if type(forMap) ~= "function" or type(EJ_GetEncounterInfoByIndex) ~= "function"
+		or type(EJ_GetCreatureInfo) ~= "function" then return nil end
+	local ok, journalInstance = pcall(forMap, instanceID)
+	if not ok or type(journalInstance) ~= "number" or journalInstance <= 0 then return nil end
+	known = {}
+	for i = 1, 60 do
+		local okE, name, _, encounter, _, _, _, dungeonEncounter = pcall(EJ_GetEncounterInfoByIndex, i, journalInstance)
+		if not okE or not name then break end
+		if type(encounter) == "number" and type(dungeonEncounter) == "number" then
+			local creatures = {}
+			for k = 1, 8 do
+				local okC, id, creature, _, display = pcall(EJ_GetCreatureInfo, k, encounter)
+				if not okC or not id then break end
+				if type(display) == "number" and display > 0 then
+					creatures[#creatures + 1] = { name = creature, display = display }
+				end
+			end
+			if #creatures > 0 then known[dungeonEncounter] = creatures end
+		end
+	end
+	journal[instanceID] = known
+	return known
+end
+DR.ForgetJournal = function() journal = {} end -- for the checks in tools/szenario.lua
+
+-- The model of the boss of a stop: of the creatures the journal names for its fight the one of the boss's name, else
+-- the first; nil without one or with the setting off.
+local function bossDisplay(instanceID, stop)
+	if DR.db.bossPictures == false or not instanceID or type(stop.encounters) ~= "table" then return nil end
+	local known = journalOf(instanceID)
+	if not known then return nil end
+	for _, id in ipairs(stop.encounters) do
+		local creatures = known[id]
+		if creatures then
+			local name = DR.LocText(stop, "name")
+			for _, c in ipairs(creatures) do
+				if c.name == name or c.name == stop.name then return c.display end
+			end
+			return creatures[1].display
+		end
+	end
+	return nil
+end
+DR.BossDisplay = bossDisplay -- for the checks in tools/szenario.lua
+
+-- Set at every drawing of the stops (not only when the boss changes): a model the game had not loaded yet the first
+-- time shows on the next one.
+local function showBossPicture(pin, display)
+	pin.display = nil
+	if not display or type(SetPortraitTextureFromCreatureDisplayID) ~= "function" then return false end
+	if not pcall(SetPortraitTextureFromCreatureDisplayID, pin.Portrait, display) then return false end
+	pin.display = display
+	return true
+end
+
+-- A stop with the picture of its boss is larger, its number in the small sign at the upper left; without, as before.
+local function layoutStopPin(pin, picture)
+	if pin.picture == picture then return end
+	pin.picture = picture
+	local size = picture and BOSS_PICTURE or 24
+	pin:SetSize(size, size)
+	pin.Portrait:SetShown(picture)
+	pin.Badge:SetShown(picture)
+	pin.BadgeRing:SetShown(picture)
+	pin.Label:ClearAllPoints()
+	if picture then
+		pin.Label:SetFontObject(GameFontNormalSmall)
+		pin.Label:SetPoint("CENTER", pin, "TOPLEFT", 4, -4)
+	else
+		pin.Label:SetFontObject(GameFontNormal)
+		pin.Label:SetPoint("CENTER", 0, 0)
+	end
+	local off = picture and 10 or 8
+	pin.Check:ClearAllPoints()
+	pin.Check:SetPoint("CENTER", off, -off)
+end
+
 local function createStopPin(view)
 	local pin = CreateFrame("Button", nil, view.canvas)
 	pin:SetSize(24, 24)
@@ -193,16 +289,32 @@ local function createStopPin(view)
 	pin.Fill = pin:CreateTexture(nil, "ARTWORK")
 	pin.Fill:SetTexture(MEDIA .. "circle")
 	pin.Fill:SetAllPoints()
+	pin.Portrait = pin:CreateTexture(nil, "ARTWORK", nil, 1) -- since 1.5.0 the picture of the boss (above)
+	pin.Portrait:SetPoint("TOPLEFT", 2, -2)
+	pin.Portrait:SetPoint("BOTTOMRIGHT", -2, 2)
+	pin.Portrait:Hide()
 	pin.Ring = pin:CreateTexture(nil, "OVERLAY", nil, 1)
 	pin.Ring:SetTexture(MEDIA .. "ring")
 	pin.Ring:SetAllPoints()
+	pin.Badge = pin:CreateTexture(nil, "OVERLAY", nil, 2) -- the sign with the number beside a picture
+	pin.Badge:SetTexture(MEDIA .. "circle")
+	pin.Badge:SetSize(15, 15)
+	pin.Badge:SetPoint("CENTER", pin, "TOPLEFT", 4, -4)
+	pin.Badge:SetVertexColor(0.06, 0.05, 0.04, 0.95)
+	pin.Badge:Hide()
+	pin.BadgeRing = pin:CreateTexture(nil, "OVERLAY", nil, 3)
+	pin.BadgeRing:SetTexture(MEDIA .. "ring")
+	pin.BadgeRing:SetSize(15, 15)
+	pin.BadgeRing:SetPoint("CENTER", pin.Badge)
+	pin.BadgeRing:Hide()
 	pin.Label = pin:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	pin.Label:SetDrawLayer("OVERLAY", 2)
+	pin.Label:SetDrawLayer("OVERLAY", 4)
 	pin.Label:SetPoint("CENTER", 0, 0)
-	pin.Check = pin:CreateTexture(nil, "OVERLAY", nil, 3)
+	pin.Check = pin:CreateTexture(nil, "OVERLAY", nil, 5)
 	pin.Check:SetTexture(MEDIA .. "check")
 	pin.Check:SetSize(18, 18)
 	pin.Check:SetPoint("CENTER", 8, -8)
+	pin.picture = false
 	pin:SetScript("OnEnter", stopOnEnter)
 	pin:SetScript("OnLeave", stopOnLeave)
 	pin:SetScript("OnMouseDown", pinMouseDown)
@@ -393,6 +505,14 @@ local function switchOnEnter(button)
 	GameTooltip:Show()
 end
 
+-- The arrow of the player (since 1.5.0): the game's minimap arrow, the addon's own arrow where the game lacks the file.
+local function setPlayerArrow(texture)
+	if texture:SetTexture(PLAYER_ARROW) == false then
+		texture:SetTexture(MEDIA .. "player")
+	end
+end
+DR.SetPlayerArrow = setPlayerArrow -- for the checks in tools/szenario.lua
+
 local function createMarker(view, size, level)
 	local marker = CreateFrame("Frame", nil, view.canvas)
 	marker:SetSize(size, size)
@@ -495,6 +615,7 @@ function View:Create(parent)
 	self.picture:Hide()
 	-- or, where the player chose so, the game's own minimap pictures of the floor (Data/Minimaps.lua)
 	self.minimapTiles = {}
+	self.otherTiles = {} -- since 1.5.0 the minimap pictures of the other levels (View:UpdateOtherLevels)
 	self:UpdateMapAlpha()
 
 	self.layer = CreateFrame("Frame", nil, canvas)
@@ -507,9 +628,19 @@ function View:Create(parent)
 
 	self.player = createMarker(self, 28, 20)
 	self.player.Dot:SetVertexColor(1, 0.84, 0.36, 1)
+	-- since 1.5.0 the arrow of the game's minimap over a soft glow (the idea from the dungeon map of OneForAll by
+	-- Smoergi); the arrow is the game's own file, the addon's own arrow (media/player) stands in where it is missing
+	self.player.Glow = self.player:CreateTexture(nil, "BACKGROUND")
+	self.player.Glow:SetTexture(MEDIA .. "glow")
+	self.player.Glow:SetBlendMode("ADD")
+	self.player.Glow:SetSize(54, 54)
+	self.player.Glow:SetPoint("CENTER")
+	self.player.Glow:SetVertexColor(PLAYER_GLOW[1], PLAYER_GLOW[2], PLAYER_GLOW[3], PLAYER_GLOW[4])
 	self.player.Arrow = self.player:CreateTexture(nil, "OVERLAY", nil, 1)
-	self.player.Arrow:SetTexture(MEDIA .. "player")
-	self.player.Arrow:SetAllPoints()
+	setPlayerArrow(self.player.Arrow)
+	-- the game's arrow fills a little more than half of its picture: drawn larger than the marker
+	self.player.Arrow:SetSize(PLAYER_ARROW_SIZE, PLAYER_ARROW_SIZE)
+	self.player.Arrow:SetPoint("CENTER")
 	self.party = {}
 	-- the own marker (since 1.3.2): Shift-click puts it on the map (OnMouseUp), the mouse drags it (OnUpdate), a
 	-- right-click takes it away; green dot with the arrow of the player's own position outside
@@ -1268,6 +1399,80 @@ function View:PlacePicture(picture, turn)
 	texture:SetTexCoord(ulx, uly, llx, lly, urx, ury, lrx, lry)
 end
 
+-- The other levels under the one shown (since 1.5.0; the idea from the dungeon map of OneForAll by Smoergi, written
+-- anew with the addon's own data): in the view of the game's minimap pictures, the pictures of the dungeon's other
+-- levels lie grey and faint under those of the level shown, where they are in the world, so the rooms above and below
+-- show around it. Both levels need their pictures over a rectangle of the world, { north min, west min, north max,
+-- west max }: the floor's own (Data/Floors.lua) or, on the turned picture floors, the north-up one of Data/Minimaps.lua;
+-- the pictures laid on a turned drawn map are left out. A picture of another level at the very place of one of the
+-- level shown, or one more time at the same place, is drawn once; pictures far off the canvas not at all.
+local OTHER_REACH = 100 -- canvas pixels beyond the canvas where pictures of other levels still count
+local function minimapWorld(floor, list)
+	if not list then return nil end
+	if DR.MinimapArtNorth and list == DR.MinimapArtNorth[floor] then return list.world end
+	local info = DR.Floors[floor]
+	if info and info.world and not info.frame and DR.MinimapArt and list == DR.MinimapArt[floor] then return info.world end
+	return nil
+end
+local function levelArt(floor)
+	local north = northTurn(floor) and DR.MinimapArtNorth[floor]
+	local list = north or (DR.MinimapArt and DR.MinimapArt[floor])
+	local world = minimapWorld(floor, list)
+	if world then return list, world end
+	return nil
+end
+DR.LevelArt = levelArt -- for the checks in tools/szenario.lua
+
+function View:UpdateOtherLevels(floor, shown)
+	local to = minimapWorld(floor, shown)
+	local dungeon = to and DR:GetDungeonForFloor(floor)
+	local count = 0
+	if dungeon and #dungeon.floors > 1 and to[3] > to[1] and to[4] > to[2] then
+		local seen = {}
+		for _, part in ipairs(shown) do
+			seen[part[1] .. ":" .. math.floor(part[2] + 0.5) .. ":" .. math.floor(part[3] + 0.5)] = true
+		end
+		for _, other in ipairs(dungeon.floors) do
+			local list, from = nil, nil
+			if other ~= floor then list, from = levelArt(other) end
+			if list then
+				local sw, sn = (from[4] - from[2]) / (to[4] - to[2]), (from[3] - from[1]) / (to[3] - to[1])
+				for _, part in ipairs(list) do
+					local west = from[4] - part[2] / MAP_W * (from[4] - from[2])
+					local north = from[3] - part[3] / MAP_H * (from[3] - from[1])
+					local x = (to[4] - west) / (to[4] - to[2]) * MAP_W
+					local y = (to[3] - north) / (to[3] - to[1]) * MAP_H
+					local w, h = part[4] * sw, part[5] * sn
+					local key = part[1] .. ":" .. math.floor(x + 0.5) .. ":" .. math.floor(y + 0.5)
+					if not seen[key] and x < MAP_W + OTHER_REACH and y < MAP_H + OTHER_REACH and x + w > -OTHER_REACH
+						and y + h > -OTHER_REACH then
+						seen[key] = true
+						count = count + 1
+						local tile = self.otherTiles[count]
+						if not tile then
+							tile = self.canvas:CreateTexture(nil, "BACKGROUND")
+							self.otherTiles[count] = tile
+						end
+						tile:SetTexture(part[1], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE", "TRILINEAR")
+						tile:SetTexCoord(part[6], part[7], part[8], part[9], part[10], part[11], part[12], part[13])
+						tile:SetDrawLayer("BACKGROUND", -7) -- under the level shown (sublevels 0 to 6)
+						tile:SetDesaturated(true)
+						tile:SetVertexColor(OTHER_LEVELS.grey, OTHER_LEVELS.grey, OTHER_LEVELS.grey, 1)
+						tile:SetSize(w, h)
+						tile:ClearAllPoints()
+						tile:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", x, -y)
+						tile:Show()
+					end
+				end
+			end
+		end
+	end
+	for i = count + 1, #self.otherTiles do
+		self.otherTiles[i]:Hide()
+	end
+	self.otherLevels = count
+end
+
 -- The art of the shown floor: the map tiles of the classic maps (since 1.3.3 from the addon folder) or a drawn
 -- picture (floor.image), or, where the player chose so (since 1.3.7 the default), the game's minimap pictures of the
 -- floor instead.
@@ -1357,6 +1562,7 @@ function View:UpdateArt()
 	for i = count + 1, #self.minimapTiles do
 		self.minimapTiles[i]:Hide()
 	end
+	self:UpdateOtherLevels(floor, count > 0 and minimap or nil)
 	local credit = hasArt and not minimap and not missing and info.credit
 	if credit then
 		self.credit:SetText(L["Map: %s"]:format(credit))
@@ -1461,6 +1667,9 @@ function View:UpdateMapAlpha()
 	end
 	for _, tile in ipairs(self.minimapTiles) do
 		tile:SetAlpha(a)
+	end
+	for _, tile in ipairs(self.otherTiles) do -- since 1.5.0 the other levels, fainter (View:UpdateOtherLevels)
+		tile:SetAlpha(a * OTHER_LEVELS.alpha)
 	end
 end
 
@@ -2052,15 +2261,21 @@ function View:AddPins()
 	local key, route, floor = self.key, self.route, self.floor
 	local labels = DR:GetStopLabels(route)
 	local nextIndex = DR:GetNextStopIndex(key, route)
+	local dungeon = DR:GetDungeon(key)
+	local instanceID = dungeon and dungeon.instanceID
 	for i, stop in ipairs(route.stops) do
 		if DR.OnFloor(stop, floor) then
 			local pin = acquire(self, self.stopPins, "numStops", createStopPin)
 			pin.route, pin.index, pin.stop = route, i, stop
 			local style = KIND_STYLE[stop.kind] or KIND_STYLE.boss
 			local done = DR:IsStopDone(key, route, i)
+			local picture = showBossPicture(pin, bossDisplay(instanceID, stop))
+			layoutStopPin(pin, picture)
+			pin.Portrait:SetDesaturated(done)
 			pin.Label:SetText(labels[i])
 			pin.Label:SetTextColor(style.text[1], style.text[2], style.text[3])
 			pin.Ring:SetVertexColor(style.ring[1], style.ring[2], style.ring[3])
+			pin.BadgeRing:SetVertexColor(style.ring[1], style.ring[2], style.ring[3])
 			pin.Fill:SetVertexColor(0.06, 0.05, 0.04, 0.92)
 			pin.Check:SetShown(done)
 			pin:SetAlpha(done and 0.55 or 1)

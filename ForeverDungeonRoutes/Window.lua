@@ -381,6 +381,8 @@ local function openSettingsMenu(owner)
 		end
 		root:CreateCheckbox(L["Map from the game's minimap"], function() return DR.db.gameMinimap end,
 			function() setting("gameMinimap", not DR.db.gameMinimap) end)
+		root:CreateCheckbox(L["Boss pictures on the map"], function() return DR.db.bossPictures ~= false end,
+			function() setting("bossPictures", DR.db.bossPictures == false) end)
 		root:CreateCheckbox(L["Tick off bosses automatically"], function() return DR.db.autoCheck end,
 			function() setting("autoCheck", not DR.db.autoCheck) end)
 		local enter = root:CreateButton(L["On entering a dungeon"])

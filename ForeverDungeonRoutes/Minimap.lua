@@ -5,19 +5,57 @@ local L = DR.L
 -- around the minimap. It can be switched off behind the gear button. Ring, background and
 -- highlight are the game's own minimap button art (file IDs, present in the Forever client).
 -- With a broker display (Titan Panel, ChocolateBar, ElvUI datatexts and the like) the same
--- clicks work from its bar too (LibDataBroker launcher, since 1.2.6).
+-- clicks work from its bar too (LibDataBroker launcher, since 1.2.6). Since 1.5.0 the button keeps to the edge of a
+-- square minimap, and where another addon brought LibDBIcon it is one of that library's buttons (below).
 
 local ICON = "Interface\\AddOns\\ForeverDungeonRoutes\\media\\icon"
 local RING, BACKGROUND, HIGHLIGHT = 136430, 136467, 136477
 local OUTSIDE = 5 -- pixels the button center sits outside the minimap edge
+local ICON_LIBRARY = "LibDBIcon-1.0" -- since 1.5.0: where another addon brought it, the button is one of its buttons
 
 local button
 
+-- The shape of the minimap as minimap addons tell it (GetMinimapShape, the names LibDBIcon reads too): which quarters
+-- are round (tl, tr, bl, br = top left ... bottom right; the others square). Since 1.5.0 the button sits at the edge of
+-- a square quarter as at the edge of a square (the square minimap of EllesmereUI and others, Aurelia_Willow on
+-- CurseForge), not on a circle through its corners; an unknown shape counts as round, as before.
+local ROUND_QUARTERS = {
+	ROUND = { tl = true, tr = true, bl = true, br = true },
+	SQUARE = {},
+	["CORNER-TOPLEFT"] = { tl = true },
+	["CORNER-TOPRIGHT"] = { tr = true },
+	["CORNER-BOTTOMLEFT"] = { bl = true },
+	["CORNER-BOTTOMRIGHT"] = { br = true },
+	["SIDE-LEFT"] = { tl = true, bl = true },
+	["SIDE-RIGHT"] = { tr = true, br = true },
+	["SIDE-TOP"] = { tl = true, tr = true },
+	["SIDE-BOTTOM"] = { bl = true, br = true },
+	["TRICORNER-TOPLEFT"] = { tl = true, tr = true, bl = true },
+	["TRICORNER-TOPRIGHT"] = { tl = true, tr = true, br = true },
+	["TRICORNER-BOTTOMLEFT"] = { tl = true, bl = true, br = true },
+	["TRICORNER-BOTTOMRIGHT"] = { tr = true, bl = true, br = true },
+}
+
+local function roundAt(x, y)
+	local shape = "ROUND"
+	if type(GetMinimapShape) == "function" then
+		local ok, s = pcall(GetMinimapShape)
+		if ok and type(s) == "string" and ROUND_QUARTERS[s] then shape = s end
+	end
+	local quarter = (y > 0 and "t" or "b") .. (x < 0 and "l" or "r")
+	return ROUND_QUARTERS[shape][quarter] == true
+end
+
 local function place()
 	local angle = math.rad(DR.db.minimapAngle)
-	local radius = Minimap:GetWidth() / 2 + OUTSIDE
+	local x, y = math.cos(angle), math.sin(angle)
+	if not roundAt(x, y) then
+		local edge = math.max(math.abs(x), math.abs(y))
+		x, y = x / edge, y / edge
+	end
+	local reach = Minimap:GetWidth() / 2 + OUTSIDE
 	button:ClearAllPoints()
-	button:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
+	button:SetPoint("CENTER", Minimap, "CENTER", x * reach, y * reach)
 end
 
 local function followCursor()
@@ -95,9 +133,17 @@ local function build()
 	DR.MinimapButton = button
 end
 
--- Shows or hides the button as set; called after loading and when the setting changes.
+-- Shows or hides the button as set; called after loading and when the setting changes. Where the button is one of
+-- LibDBIcon's (since 1.5.0, below), the library shows or hides it and the addon's own stays away.
 function DR:UpdateMinimapButton()
 	if not Minimap then return end
+	local icons = DR.MinimapIcons
+	if icons then
+		if button then button:Hide() end
+		DR.db.minimapIcon.hide = not DR.db.minimapButton
+		pcall(DR.db.minimapButton and icons.Show or icons.Hide, icons, ADDON)
+		return
+	end
 	if not DR.db.minimapButton then
 		if button then button:Hide() end
 		return
@@ -117,20 +163,41 @@ end)
 -- only uses it when it is there. PLAYER_LOGIN comes after all addons are loaded, also those listed later.
 local function addBroker()
 	local ldb = DR.Broker == nil and LibStub and LibStub("LibDataBroker-1.1", true)
-	if not ldb then return end
-	DR.Broker = ldb:NewDataObject(ADDON, {
-		type = "launcher",
-		label = L["Forever Dungeon Routes"],
-		icon = ICON,
-		iconCoords = { 0.1, 0.9, 0.1, 0.9 },
-		OnClick = click,
-		OnTooltipShow = function(tooltip)
-			tooltip:AddLine(L["Forever Dungeon Routes"], 1, 1, 1)
-			tooltip:AddLine(L["Click: show or hide the map\nRight-click: options"], 0.4, 0.8, 1)
-		end,
-	})
+	if ldb then
+		DR.Broker = ldb:NewDataObject(ADDON, {
+			type = "launcher",
+			label = L["Forever Dungeon Routes"],
+			icon = ICON,
+			iconCoords = { 0.1, 0.9, 0.1, 0.9 },
+			OnClick = click,
+			OnTooltipShow = function(tooltip)
+				tooltip:AddLine(L["Forever Dungeon Routes"], 1, 1, 1)
+				tooltip:AddLine(L["Click: show or hide the map\nRight-click: options"], 0.4, 0.8, 1)
+			end,
+		})
+	end
+	-- Since 1.5.0: where another addon brought LibDBIcon (many do), the minimap button is one of its buttons, so that
+	-- the collectors of minimap buttons take it (EllesmereUI's grouping, Aurelia_Willow on CurseForge, and others); it
+	-- starts where the addon's own button sat, the library keeps its place and "Button at the minimap" still shows or
+	-- hides it. The addon does not ship the library.
+	local icons = DR.Broker and not DR.MinimapIcons and LibStub and LibStub(ICON_LIBRARY, true)
+	if not icons then return end
+	local saved = type(DR.db.minimapIcon) == "table" and DR.db.minimapIcon or {}
+	DR.db.minimapIcon = saved
+	if type(saved.minimapPos) ~= "number" then saved.minimapPos = DR.db.minimapAngle end
+	saved.hide = not DR.db.minimapButton
+	if pcall(icons.Register, icons, ADDON, DR.Broker, saved) then
+		DR.MinimapIcons = icons
+		DR:UpdateMinimapButton()
+	end
 end
 
 local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_LOGIN")
-login:SetScript("OnEvent", addBroker)
+login:RegisterEvent("PLAYER_ENTERING_WORLD")
+login:SetScript("OnEvent", function(_, event)
+	if event == "PLAYER_LOGIN" then addBroker() end
+	-- since 1.5.0: minimap addons loaded after this one tell their shape (and set their size) only now; the button
+	-- takes its place again
+	if DR.db and button and not DR.MinimapIcons and DR.db.minimapButton then DR:UpdateMinimapButton() end
+end)

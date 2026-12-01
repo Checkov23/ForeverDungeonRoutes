@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.5.0
+
+Your position in dungeons live, with the arrow of the minimap; the other levels faint below; pictures of the bosses.
+
+- The position in dungeons (if you switched it on: gear button, "My position in dungeons (experimental)") now follows
+  you live while the map or the small map is open, also while you walk. Its arrow is the arrow of the game's minimap
+  and points where you look: the addon reads that from where the game puts its (hidden) navigation marker on the
+  screen, and learns the width of your view from it while you stand; where it cannot, the arrow points the way you
+  walk.
+- While the map is open in a dungeon with the position on, the game tracks flight masters for it: your own quest or
+  waypoint and the game's navigation marker come back as soon as you close the map or a fight starts. With the world
+  map open nothing changes until you close it, so quest details opened there stay open. A quest you turn in or
+  untrack meanwhile does not come back, and one you accept is tracked as the game would do. In combat, as a ghost and
+  while a tooltip is shown it does not measure, and the arrow stays faint where it was.
+- Where the game answers slowly and no place comes out, it rests a few seconds after each round while you stand, and
+  where too few flight masters answer, it stops for that dungeon, instead of switching on and on.
+- On the game's minimap pictures (the view shown first), the other levels of the dungeon lie grey and faint under the
+  level shown, so you see where the rooms above and below are.
+- Bosses show their picture inside their ring, the number of the route small at the upper left (gear button: "Boss
+  pictures on the map", on at first). The pictures come from the game's own dungeon journal; where it has none, the
+  number stays in the ring.
+- The button at the minimap keeps to the edge of a square minimap (EllesmereUI and others), and where another addon
+  brought LibDBIcon, it is one of its buttons, so collectors of minimap buttons take it (thanks for the question on
+  CurseForge).
+- The ideas for the live position, the view direction, the arrow and the grey levels come from the dungeon map of the
+  addon OneForAll by Smoergi; the code is this addon's own. OneForAll © Smoergi. The way the position is measured is
+  still the one of Dungeon Maps Navigation © Stiven_RS.
+- No new files: /reload is enough. Coming from 1.3.16 or older: quit and restart the game once (1.4.0 added two
+  files).
+
 ## 1.4.3
 
 No measuring while the world map is open.
