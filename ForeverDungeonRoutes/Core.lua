@@ -13,8 +13,10 @@ local DB_DEFAULTS = {
 	                    -- Locator.lua; gear button "My position in dungeons"); since 1.4.1 off at first
 	showStops = true,   -- stop list beside the map
 	showRoom = false,   -- rooms glow on the map: the player's own (gold) and, with showGroup, the group's (blue);
-	                    -- since 1.0.13 off at first, since 1.0.14 for the group too; the map follows the rooms either way,
-	                    -- and since 1.3.0 the name of the player's room stands on the map either way
+	                    -- since 1.0.13 off at first, since 1.0.14 for the group too; the map follows the rooms either way
+	showRoomName = false, -- the name of the player's room in the lower left of the map ("You are in: ...") always: from
+	                    -- 1.3.0 always, since 1.5.3 at first only while the map shows no arrow of the player (Oliver,
+	                    -- 02.12.2026: the arrow shows where one is, and the map is less full); this setting shows it always
 	showGroup = true,   -- the others in the group with this addon (since 1.2.4): a small number in their room and a
 	                    -- legend in the corner of the map with name and room
 	onEnter = "mini",   -- on entering a dungeon: "mini" (small map), "window" (the route map) or "none"

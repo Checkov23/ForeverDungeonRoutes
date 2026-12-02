@@ -14,7 +14,14 @@ local _, DR = ...
 -- Since 1.5.0 it follows the dungeon map of the addon OneForAll by Smoergi: it measures all the time while the map is
 -- open, also while the player walks, gives the player's own tracking back only when it stops, takes the view
 -- direction from where the game puts its navigation marker on the screen, and else the way the player walks over a
--- few yards. OneForAll © Smoergi. Both written anew for this addon, no code of either taken over.
+-- few yards. OneForAll © Smoergi. Written anew for this addon; of Dungeon Maps Navigation only its ideas, while some
+-- lines and numbers follow OneForAll closely (marked there).
+-- Since 1.5.3 (Oliver, 02.12.2026: "bei oneforall läuft es deutlich smoother") it follows OneForAll's map more closely
+-- (OneForAll © Smoergi): walking, four distances make a place (a new place after nearly every distance; such a place
+-- only near the last one, as far as the player can have walked), only six flight masters take turns, and the place
+-- turns faint only after three seconds without a new one. Standing, the flight master whose marker is in view stays
+-- tracked (the view every frame), else the next ones are tried on and on, nearest to the view first. The map's arrow
+-- glides to each new place and turn (MapView.lua, the addon's own).
 --
 -- How it runs (since 1.5.0). While one of the addon's maps is shown inside a dungeon and the setting is on (gear
 -- button; off at first since 1.4.1, as 1.4.0 made the minimap arrows flicker, the game stutter and tooltips vanish for
@@ -44,6 +51,9 @@ local TYPE = Enum and Enum.SuperTrackingType
 local ANCHORS = 6          -- flight masters per round
 local MIN_READINGS = 4     -- distances the calculation needs at least
 local FIX_READINGS = 5     -- distances for a fix: with four, noisy ones fitted a wrong place within a few yards
+-- Since 1.5.3 four while the player walks, as in OneForAll (OneForAll © Smoergi): a new place after nearly every
+-- distance; the arrow on the map glides over the few yards of noise (MapView.lua).
+local MOVE_READINGS = 4
 local BURST = 0.25         -- seconds between two rounds while the player walks
 local SETTLE = 0.3         -- seconds the player stands still before the last round
 local STEP_SETTLE = 0.1    -- seconds after a switch before the game's distance (and its marker) shows the new pin
@@ -53,11 +63,20 @@ local SAME_READING = 3     -- yards: a distance that changed less within the cal
 local MAX_RESIDUAL = 4     -- yards: distances of one moment that disagree more than this give no fix
 local MAX_RESIDUAL_MOVING = 12 -- yards: one after the other while walking (the distances are a moment apart)
 local SILENT_SWITCHES = 36 -- switches in a row without a single distance: the game no longer answers
+local BENCH = 10           -- since 1.5.3: seconds a flight master whose distance came late sits out of the round
 local BACK_OFF = 5         -- seconds without a session after the player (or another addon) changed the tracking
 local MIN_STEP = 5         -- yards walked before the way the player walks turns the arrow
 local VIEW_FRESH = 2       -- seconds a view direction counts
-local VIEW_SEARCH = 0.5    -- seconds without a view while the place holds, then the next flight master is tried
-local MOVING_FRESH = 1     -- seconds a fix counts as the place while the player walks
+-- seconds without a view while the place holds, then the next flight master is tried; since 1.5.3 about as fast as a
+-- distance comes (before half a second, and one round of tries per stand only: turning the camera while standing froze
+-- the arrow, which OneForAll avoids by switching on all the time; OneForAll © Smoergi)
+local VIEW_SEARCH = 0.12
+-- since 1.5.3: how far the player can have walked (yards, yards a second; sprint, travel form), for places from fewer
+-- than FIX_READINGS distances and for the distances of a stand at the start of a walk
+local WALK_SLACK, WALK_SPEED = 3, 14
+-- seconds a fix counts as the place while the player walks; since 1.5.3 three, as in OneForAll (OneForAll © Smoergi):
+-- with one the arrow turned faint and bright again between two places
+local MOVING_FRESH = 3
 local IDLE_CHECK = 0.25    -- seconds between two looks whether a session may run
 local REST = 5             -- one after the other: seconds without switching after a whole round gave no place (standing)
 local CALIBRATE = 3        -- switches per stand to learn the camera's field of view, as long as it is not known
@@ -74,6 +93,7 @@ local view = {}    -- yaw (like the game's facing: 0 north, turning left), at (w
 local stale = false    -- moved or fought since the fix while no session ran: the map draws it faint (Held)
 local moving = false   -- the player moves (PLAYER_STARTED_MOVING, PLAYER_STOPPED_MOVING, IsPlayerMoving)
 local stillSince = 0   -- since when the player stands still
+local movingSince = 0  -- since when the player walks (since 1.5.3: the place of the stand counts until MOVING_FRESH)
 local running      -- the session: { anchors, saved, instance, mx, my }
 local readings = {}    -- one after the other: [nodeID] = { d, t }
 local cur = 0          -- one after the other: index in running.anchors of the flight master tracked
@@ -81,7 +101,8 @@ local switchedAt = 0
 local lastValue        -- the distance before the last switch (a new pin shows another one)
 local lastBurst = 0
 local lastSwitch = 0   -- any switch: the game's marker needs a moment before it stands at the new flight master
-local searches = 0     -- flight masters tried for the view since the place holds
+local tried = {}       -- flight masters tried for the view since the last view: [nodeID] = true (search)
+local standMoved = false -- since 1.5.3: a distance at the start of a walk did not fit the place of the stand
 local silent = 0       -- switches in a row without a distance
 local blocked          -- why the locator stopped for the game session ("no answer"), or nil
 local waitUntil = 0
@@ -91,6 +112,7 @@ local markerHidden = false
 local trustCall = true
 local anchorsFor = {} -- [instanceID .. faction] = { nodeID, ... }
 local refused = {}    -- [nodeID] = true: the game did not track this flight master
+local bench = {}      -- since 1.5.3: [nodeID] = it sits out of the round until then (BENCH, its distance came late)
 local last            -- the last fix or try, for /fdr pos: { readings, frames, residual, anchors, refused, why }
 local pending         -- the player's tracking to give back once the world map closes: { saved, anchors }
 local tries = 0       -- one after the other: distances and timeouts since the last fix
@@ -409,7 +431,9 @@ local function setMoving(on)
 	if on == moving then return end
 	moving = on
 	if on then
-		searches, calibrations, restUntil, calibrating = 0, 0, 0, nil
+		calibrations, restUntil, calibrating, standMoved = 0, 0, nil, false
+		if next(tried) then tried = {} end
+		movingSince = now()
 		if fix and not running then stale = true end
 	else
 		stillSince, tries = now(), 0
@@ -459,7 +483,8 @@ local function setFix(x, y, z, residual, n, instance)
 end
 
 -- Where the game's navigation marker of the tracked flight master stands across the screen: -1 the left edge, 1 the
--- right one; nil when it is off the screen (behind the player or beside the view) or the game does not say.
+-- right one; nil when it is off the screen (behind the player or beside the view) or the game does not say. As in
+-- OneForAll (OneForAll © Smoergi).
 local function screenOffset()
 	local nav = call(C_Navigation.GetFrame)
 	if not nav or not WorldFrame then return nil end
@@ -487,7 +512,7 @@ local function fovKey()
 end
 
 -- tan of half the camera's field of view across the screen: as learned for this setting and window, else from the
--- setting cameraFov (90 at first) as if it were the view across
+-- setting cameraFov (90 at first) as if it were the view across (the bounds as in OneForAll, OneForAll © Smoergi)
 local function fovK()
 	local key = fovKey()
 	if fovLearned.key ~= key then fovLearned = { ks = {}, key = key } end
@@ -498,7 +523,7 @@ local function fovK()
 end
 
 -- The factor from two markers read one right after the other while the player stands (the idea of OneForAll, solved
--- anew): both give the same view, b1 + atan(o1 k) = b2 + atan(o2 k), with d = b2 - b1 that is the quadratic
+-- anew; the limits and the middle of the last nine as in OneForAll, OneForAll © Smoergi): both give the same view, b1 + atan(o1 k) = b2 + atan(o2 k), with d = b2 - b1 that is the quadratic
 -- tan(d) o1 o2 k^2 - (o1 - o2) k + tan(d) = 0. Only markers on both sides of the middle (o1 o2 <= 0) count: on one side
 -- both roots fit exactly (their product is 1 / (o1 o2)), on both sides one root is positive. It must fit within a
 -- degree; the middle of the last nine is taken once three lie within a tenth of it.
@@ -545,9 +570,9 @@ Locator.SolveK = solveK -- for the checks in tools/szenario.lua
 Locator.LearnK = learnK
 function Locator:FieldOfView() return fovLearned.k, #fovLearned.ks end
 
--- The view direction (since 1.5.0, the idea of OneForAll): a flight master in front of the camera stands left or right
--- of the screen's middle by the angle between the view and the way to it, whose bearing the place gives. Smoothed a
--- little; a big turn is taken at once.
+-- The view direction (since 1.5.0, as in OneForAll; OneForAll © Smoergi): a flight master in front of the camera stands
+-- left or right of the screen's middle by the angle between the view and the way to it, whose bearing the place gives.
+-- Smoothed a little; a big turn is taken at once.
 local function readView(t)
 	if not fix or t - lastSwitch < STEP_SETTLE then return end
 	local kind, id = call(C_SuperTrack.GetSuperTrackedMapPin)
@@ -571,7 +596,7 @@ local function readView(t)
 		yaw = wrap(view.yaw + wrap(yaw - view.yaw) * 0.6)
 	end
 	view.yaw, view.at = yaw, t
-	searches = 0 -- a flight master in view: should it leave the view, the others may be tried again
+	if next(tried) then tried = {} end -- a flight master in view: should it leave it, the search starts anew
 end
 
 -- The flight masters of a round: the first ANCHORS the game takes, the one nearest the view (or the way the player
@@ -714,14 +739,32 @@ local function burst(t)
 end
 
 -- One after the other: the next flight master the game takes (or the one of index want).
+-- Whether the flight master at index i belongs to the round: since 1.5.3 one after the other only over the first
+-- ANCHORS the game takes, the spares step in for refused ones, as in OneForAll (OneForAll © Smoergi). Over the whole
+-- list (up to nine) the distances of a moment were older, and the arrow trailed the player by about four yards. A
+-- flight master whose distance did not come in time sits out BENCH seconds, a spare takes its place (with two slow
+-- ones among six, four distances never came within a moment of each other); only where too few are left, those
+-- sitting out fill the round up.
+local function roundOf(r, t)
+	local round, n = {}, 0
+	for pass = 1, 2 do -- first those that answer in time, then (only where too few) those sitting out
+		for k, id in ipairs(r.anchors) do
+			local out = bench[id] ~= nil and bench[id] > t
+			if n < ANCHORS and not refused[id] and out == (pass == 2) then round[k], n = true, n + 1 end
+		end
+	end
+	return round
+end
+
 local function switchNext(r, t, want)
 	if not stillOurs() then return end
 	local n = #r.anchors
+	local round = not want and roundOf(r, t) or nil -- the search and the calibration pick any flight master of the list
 	for _ = 1, n do
 		cur = want or (cur % n + 1)
 		want = nil
 		local id = r.anchors[cur]
-		if not refused[id] then
+		if not refused[id] and (not round or round[cur]) then
 			lastValue = distanceNow()
 			track(id)
 			switchedAt, lastSwitch = t, t
@@ -742,6 +785,11 @@ end
 -- One after the other: the distances of the last moments together (while standing only those since the stop).
 local function solveRecent(r, t)
 	local since = moving and t - AGE_MOVING or math.max(stillSince, t - AGE_STILL)
+	-- since 1.5.3: in the first AGE_MOVING seconds of a walk the distances of the stand just left count too (the player
+	-- is still near it), so the first new place comes with the first new distance instead of after four, unless a new
+	-- distance did not fit the place of the stand (step: the player was moved while standing). OneForAll gets this by
+	-- measuring on while the player stands (OneForAll © Smoergi); here the stand rests.
+	if moving and not standMoved and t - movingSince <= AGE_MOVING then since = math.min(since, stillSince) end
 	local list = {}
 	for _, id in ipairs(r.anchors) do
 		local rd = readings[id]
@@ -751,14 +799,22 @@ local function solveRecent(r, t)
 		end
 	end
 	-- standing, as many as a round has (fewer only where the game refuses flight masters): noisy distances of five
-	-- still fitted a wrong place now and then
-	local need = FIX_READINGS
+	-- still fitted a wrong place now and then; walking, four (since 1.5.3, MOVE_READINGS)
+	local need = MOVE_READINGS
 	if not moving then
 		need = math.max(FIX_READINGS, math.min(ANCHORS, usableCount(r)))
 	end
 	if #list < need then return end
 	local x, y, z, residual = Locator.Solve(list, r.mx, r.my)
 	local good = x and residual <= (moving and MAX_RESIDUAL_MOVING or MAX_RESIDUAL)
+	-- since 1.5.3 (review of 02.12.2026): a place from fewer than FIX_READINGS distances only near a fresh one, at most as
+	-- far as the player can have walked since; with four distances the misfit tells almost nothing (wrong places 20 to
+	-- over 100 yards off passed it). Without such a fresh place, five as before.
+	if good and #list < FIX_READINGS then
+		local base = fix ~= nil and not stale and fix.instance == r.instance and fix or nil
+		good = base ~= nil and math.sqrt((x - base.x) ^ 2 + (y - base.y) ^ 2)
+			<= WALK_SLACK + WALK_SPEED * (t - math.max(base.t, movingSince))
+	end
 	if good then setFix(x, y, z, residual, #list, r.instance) end
 	last = { readings = #list, residual = residual, anchors = #r.anchors, refused = refusedCount(),
 		why = good and "fix" or (x and "misfit") or "too few" }
@@ -770,7 +826,7 @@ end
 -- instance (step).
 local function restAfterRound(r, t)
 	tries = tries + 1
-	if not moving and (not fix or fix.t < stillSince) and tries >= usableCount(r) then
+	if not moving and (not fix or fix.t < stillSince) and tries >= math.min(ANCHORS, usableCount(r)) then
 		tries = 0
 		restUntil = t + REST
 		return true
@@ -788,13 +844,23 @@ local function step(r, t)
 	if trackedIs(id) and d and d ~= lastValue then
 		readings[id] = { d = d, t = t }
 		lastValue, silent = d, 0
+		if moving and not standMoved and fix and t - movingSince <= AGE_MOVING then
+			local n = DR.TaxiNodes[id]
+			local expect = math.sqrt((n[3] - fix.x) ^ 2 + (n[4] - fix.y) ^ 2 + (n[5] - (fix.z or n[5])) ^ 2)
+			if math.abs(d - expect) > WALK_SLACK + WALK_SPEED * (t - movingSince) then standMoved = true end
+		end
 		solveRecent(r, t)
 		if not restAfterRound(r, t) then switchNext(r, t) end
 		return
 	end
 	if t - switchedAt >= STEP_SETTLE + STEP_TIMEOUT then
 		if not stillOurs() then return end -- a choice of the player is no refusal
-		if not trackedIs(id) then refused[id] = true end
+		if not trackedIs(id) then
+			refused[id] = true
+		else
+			-- tracked, but its distance did not come in time: it sits out BENCH seconds (roundOf)
+			bench[id] = t + BENCH
+		end
 		silent = silent + 1
 		if silent >= SILENT_SWITCHES then
 			blocked = "no answer"
@@ -815,13 +881,28 @@ local function holds()
 	return not moving and fix ~= nil and not stale and fix.instance == running.instance and fix.t >= stillSince + SETTLE
 end
 
--- The place holds: no rounds. Only when no view was read for a while, the next flight master is tried, so that its
--- (hidden) marker may stand on the screen; at most once round the list per stand.
+-- The place holds: no rounds, the flight master whose marker is in view stays tracked (the view every frame). Without
+-- a view for VIEW_SEARCH seconds the next one is tried, since 1.5.3 on and on until one is in view, about as fast as
+-- OneForAll switches all the time (OneForAll © Smoergi): each one of the list (the spares too) once, nearest to the view
+-- seen last first, then again from the nearest (before 1.5.3: every half second, one round of the list per stand).
 local function search(t)
 	if t - lastSwitch < VIEW_SEARCH or (view.at and view.at > t - VIEW_SEARCH) then return end
-	if searches >= #running.anchors or not call(C_Navigation.GetFrame) then return end
-	searches = searches + 1
-	switchNext(running, t)
+	if not call(C_Navigation.GetFrame) then return end
+	local aim = view.yaw or (heading and math.atan2(heading.y, heading.x))
+	local pick, best
+	for i, id in ipairs(running.anchors) do
+		local n = DR.TaxiNodes[id]
+		if n and i ~= cur and not refused[id] and not tried[id] then
+			local off = aim and fix and math.abs(wrap(math.atan2(n[4] - fix.y, n[3] - fix.x) - aim)) or i
+			if not best or off < best then pick, best = i, off end
+		end
+	end
+	if not pick then
+		tried = {} -- all of the list tried: again from the nearest
+		return
+	end
+	tried[running.anchors[pick]] = true
+	switchNext(running, t, pick)
 end
 
 -- The place holds and a marker is in view, but the field of view is not known yet: now and then another flight
@@ -874,7 +955,7 @@ local function begin(t)
 	local mx, my = instanceMiddle(instanceID)
 	-- start: what was tracked, unchanged, for stillOurs
 	running = { anchors = anchors, saved = saved, start = noteTracking(), instance = instanceID, mx = mx, my = my }
-	readings, cur, lastValue, lastBurst, searches, tries = {}, 0, nil, 0, 0, 0
+	readings, cur, lastValue, lastBurst, tries, tried = {}, 0, nil, 0, 0, {}
 	showMarker(false)
 end
 
@@ -967,10 +1048,15 @@ frame:SetScript("OnUpdate", function()
 end)
 
 -- Whether the place shown is an old one (from before moving or fighting while no session ran, or too old while the
--- player walks): the map draws it faint.
+-- player walks): the map draws it faint. Too old: MOVING_FRESH seconds of walking without a new place; since 1.5.3
+-- counted from the start of the walk at the latest (before, the place of a longer stand, where no rounds run, was
+-- old at the first step, and the arrow turned faint each time the player set off).
 function Locator:Held()
 	if not fix then return false end
-	return stale or inCombat() or (moving and now() - fix.t > MOVING_FRESH)
+	-- the start of the walk counts only for a place found in the stand before it (review of 02.12.2026: else each short
+	-- stop made an old place bright for three more seconds)
+	local since = fix.t >= stillSince and math.max(fix.t, movingSince) or fix.t
+	return stale or inCombat() or (moving and now() - since > MOVING_FRESH)
 end
 
 -- The last position found in the instance the player is in (Held tells whether it is an old one): x (north),
@@ -979,6 +1065,12 @@ function Locator:Get()
 	if not fix or blocked or not DR.db or DR.db.locate == false then return nil end
 	if fix.instance ~= DR.currentInstanceID then return nil end
 	return fix.x, fix.y, fix.instance
+end
+
+-- When the place of Get was found (since 1.5.3: the map's arrow takes a new place in the same frame), nil without one.
+function Locator:FixTime()
+	if not self:Get() then return nil end
+	return fix.t
 end
 
 -- Which way the map's arrow points (the game gives no facing inside dungeons): the view direction while one was read
@@ -1032,9 +1124,9 @@ function Locator:Reset()
 	stop()
 	pending = nil
 	fix, heading, ref, view, blocked, silent, waitUntil, last = nil, nil, nil, {}, nil, 0, 0, nil
-	stale, moving, stillSince, trustCall = false, false, 0, true
-	readings, cur, lastValue, lastBurst, lastSwitch, searches = {}, 0, nil, 0, 0, 0
-	anchorsFor, refused = {}, {}
+	stale, moving, stillSince, movingSince, trustCall = false, false, 0, 0, true
+	readings, cur, lastValue, lastBurst, lastSwitch, tried, standMoved = {}, 0, nil, 0, 0, {}, false
+	anchorsFor, refused, bench = {}, {}, {}
 	tries, restUntil, calibrations, gaveUp, seen, fovLearned = 0, 0, 0, {}, nil, { ks = {} }
 	calibrating, leftover = nil, nil
 	showMarker(true)

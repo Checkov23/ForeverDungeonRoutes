@@ -14,6 +14,11 @@ local ZOOM_STEP = 1.25
 local DRAG_START = 5        -- pixels the mouse moves before a press becomes a pan
 local UPDATE_INTERVAL = 0.1 -- seconds between position updates
 local HELD_ALPHA = 0.45     -- the own place kept through a fight or, since 1.4.1, while moving (Locator.lua): faint
+-- Since 1.5.3 the own arrow glides (View:GlidePlayer): every frame it closes part of the way to the place and the turn
+-- found last, instead of jumping ten times a second; a place farther away than GLIDE_JUMP is drawn at once.
+local GLIDE = 0.1           -- seconds: in this time the drawn arrow closes about two thirds of the way to a new place
+local GLIDE_TURN = 0.08     -- seconds: the same for its turn
+local GLIDE_JUMP = 0.08     -- map widths: a new place farther than this is a jump (another floor, a long gap), no walk
 local PLAYER_ARROW = "Interface\\Minimap\\MinimapArrow" -- since 1.5.0 the arrow of the game's minimap for the player
 local PLAYER_ARROW_SIZE = 38                          -- its size (the marker of the player is 28)
 local PLAYER_GLOW = { 0.55, 0.85, 1.00, 0.65 }        -- and the soft glow under it
@@ -641,6 +646,12 @@ function View:Create(parent)
 	-- the game's arrow fills a little more than half of its picture: drawn larger than the marker
 	self.player.Arrow:SetSize(PLAYER_ARROW_SIZE, PLAYER_ARROW_SIZE)
 	self.player.Arrow:SetPoint("CENTER")
+	-- since 1.5.3 the arrow glides by fractions of a pixel (View:GlidePlayer): not snapped to the pixel grid, so that it
+	-- does not wobble by a pixel; only where the client knows these calls
+	for _, texture in ipairs({ self.player.Arrow, self.player.Glow, self.player.Dot, self.player.Ring }) do
+		if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
+		if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
+	end
 	self.party = {}
 	-- the own marker (since 1.3.2): Shift-click puts it on the map (OnMouseUp), the mouse drags it (OnUpdate), a
 	-- right-click takes it away; green dot with the arrow of the player's own position outside
@@ -1243,6 +1254,7 @@ function View:OnUpdate(elapsed)
 		self.elapsed = 0
 		self:UpdateGroup()
 	end
+	self:GlidePlayer(elapsed)
 	if self.ping:IsShown() then
 		self.pingPulse = (self.pingPulse or 0) + elapsed
 		local k = 0.5 + 0.5 * math.sin(self.pingPulse * 5)
@@ -1263,9 +1275,10 @@ function View:OnUpdate(elapsed)
 end
 
 -- The room the player is in --------------------------------------------------------------------
--- The game names the room (Room.lua): its name stands in the lower left corner of the map (since 1.3.0 always, before
--- only with the glow), and where the player wants it (setting showRoom, off at first) its parts glow softly on the
--- map. The map follows the rooms either way.
+-- The game names the room (Room.lua): its name stands in the lower left corner of the map while the map shows no arrow
+-- of the player (since 1.5.3, where the arrow shows the place the name is not needed; the setting showRoomName shows it
+-- always; from 1.3.0 always, before only with the glow), and where the player wants it (setting showRoom, off at
+-- first) its parts glow softly on the map. The map follows the rooms either way.
 
 -- A soft glow over one part of a room: a soft rectangle (full inside, rounded corners, fading edge) stretched
 -- along a line through the middle of the part (width along the line, height as thickness), a little larger so
@@ -1343,11 +1356,14 @@ function View:UpdateRoom()
 	self.status:Hide()
 	self.statusBack:Hide()
 	local room = self.key ~= nil and self.key == DR.currentKey and DR.Room:Get()
+	self.roomNameArrow = self.player:IsShown() -- the arrow as the name was decided (SyncRoomName)
 	if room then
-		self.status:SetText(L["You are in: %s"]:format(DR.LocText(room, "name")))
-		self.status:Show()
-		self.statusBack:Show()
-		self:FitStatus()
+		if DR.db.showRoomName or not self.roomNameArrow then
+			self.status:SetText(L["You are in: %s"]:format(DR.LocText(room, "name")))
+			self.status:Show()
+			self.statusBack:Show()
+			self:FitStatus()
+		end
 		if DR.db.showRoom then
 			self.numRoomLines, self.roomStill, self.roomShare = glowRoom(self, self.roomLines, 0, room, ROOM_COLOR,
 				ROOM_ALPHA)
@@ -1745,7 +1761,9 @@ function View:PlaceLegend()
 	if self.status:IsShown() then
 		legend:SetPoint("BOTTOMLEFT", self.status, "TOPLEFT", 0, 11)
 	else
-		legend:SetPoint("BOTTOMLEFT", self.overlay, "BOTTOMLEFT", 14, 13)
+		-- since 1.5.3 above the row of buttons in the lower right (crosshair, ?, padlock), where the room's name would
+		-- stand: without the name (often now) a long line ran under the buttons (review of 02.12.2026)
+		legend:SetPoint("BOTTOMLEFT", self.overlay, "BOTTOMLEFT", 14, 36)
 	end
 end
 
@@ -2197,13 +2215,19 @@ end
 -- Pins ----------------------------------------------------------------------------------------
 
 -- A pin at a point in the drawn map's coordinates (kept in pin.u, pin.v; drawn turned where the map is north up).
-function View:PlacePin(pin, u, v)
-	pin.u, pin.v = u, v
+-- A pin at u, v of the shown floor; PlacePin also notes u, v as its place (the own arrow draws itself at a place of
+-- its glide, View:GlidePlayer, while its u, v stay the place found).
+function View:PlacePinAt(pin, u, v)
 	local s = self.scale
 	local x, y = self:ToCanvas(u, v)
 	pin:SetScale(1 / s)
 	pin:ClearAllPoints()
 	pin:SetPoint("CENTER", self.canvas, "TOPLEFT", x * s, -y * s)
+end
+
+function View:PlacePin(pin, u, v)
+	pin.u, pin.v = u, v
+	self:PlacePinAt(pin, u, v)
 end
 
 local function eachPin(view, fn)
@@ -2214,8 +2238,9 @@ end
 
 function View:PlaceAllPins()
 	eachPin(self, function(pin) self:PlacePin(pin, pin.u, pin.v) end)
-	if self.player:IsShown() and self.player.u then
-		self:PlacePin(self.player, self.player.u, self.player.v)
+	local player = self.player
+	if player:IsShown() and player.u then
+		self:PlacePinAt(player, player.du or player.u, player.dv or player.v)
 	end
 	for _, dot in ipairs(self.party) do
 		if dot:IsShown() and dot.u then
@@ -2345,9 +2370,17 @@ end
 
 function View:HideGroup()
 	self.player:Hide()
+	self.player.du, self.player.da = nil, nil -- shown again, it starts at its place (no glide from an old one)
 	for _, dot in ipairs(self.party) do
 		dot:Hide()
 	end
+	self:SyncRoomName()
+end
+
+-- Since 1.5.3 the room's name stands while the map shows no arrow of the player (UpdateRoom): when the arrow comes or
+-- goes, the name follows.
+function View:SyncRoomName()
+	if self.player:IsShown() ~= self.roomNameArrow then self:UpdateRoom() end
 end
 
 function View:UpdateGroup()
@@ -2373,22 +2406,34 @@ function View:UpdateGroup()
 			return
 		end
 		self.player:Hide()
+		self.player.du, self.player.da = nil, nil
 	else
 		local player = self.player
 		-- the facing the game gives; inside dungeons it gives none, there the way the player last walked turns the arrow
 		-- (since 1.4.2, Locator.lua); without either a dot with a ring
 		local angle = DR:GetPlayerFacing() or self:HeadingAngle(u, v)
+		local wasArrow = player:IsShown() and player.Arrow:IsShown()
 		player.Arrow:SetShown(angle ~= nil)
 		player.Dot:SetShown(angle == nil)
 		player.Ring:SetShown(angle == nil)
-		if angle then
+		-- since 1.5.3 this sets where the arrow goes; View:GlidePlayer draws it there frame by frame. Newly shown, on
+		-- another floor than drawn or after a jump it stands there at once.
+		player.angle = angle
+		if angle and (not wasArrow or not player.da) then
+			player.da = angle
 			player.Arrow:SetRotation(angle)
 		end
 		-- the place the locator kept from before a fight (since 1.4.0) or from before moving (since 1.4.1) is drawn
 		-- faint (Locator.lua)
 		player:SetAlpha(DR.Locator and DR.Locator:Held() and HELD_ALPHA or 1)
+		local jump = not player:IsShown() or not player.du or player.dfloor ~= self.floor
+			or math.abs(u - player.du) + math.abs(v - player.dv) > GLIDE_JUMP
+		player.u, player.v = u, v
 		player:Show()
-		self:PlacePin(player, u, v)
+		if jump then
+			player.du, player.dv, player.dfloor = u, v, self.floor
+			self:PlacePinAt(player, u, v)
+		end
 	end
 	local members = DR:GroupOnFloor(self.floor)
 	for i, member in ipairs(members) do
@@ -2404,6 +2449,63 @@ function View:UpdateGroup()
 	for i = #members + 1, #self.party do
 		self.party[i]:Hide()
 	end
+	self:SyncRoomName()
+end
+
+local function wrapAngle(a)
+	while a > math.pi do a = a - 2 * math.pi end
+	while a < -math.pi do a = a + 2 * math.pi end
+	return a
+end
+
+-- Since 1.5.3, every frame: the drawn arrow closes part of the way to the place UpdateGroup set (GLIDE) and of the
+-- turn (GLIDE_TURN). The turn follows the view every frame, as the locator reads it every frame (Locator.lua); only
+-- the arrow moves, nothing else of the map is drawn anew.
+function View:GlidePlayer(elapsed)
+	local player = self.player
+	if not player.du or not player.u or not player:IsShown() or elapsed <= 0 then return end
+	-- a new place of the locator becomes the arrow's goal at once, not only at the next UpdateGroup, as OneForAll sets its
+	-- arrow with each new place (OneForAll © Smoergi). Only where the place belongs to the shown floor; for another one
+	-- UpdateGroup decides in the next frame (it changes the floor or hides the arrow).
+	local fixT = DR.Locator and DR.Locator.FixTime and DR.Locator:FixTime()
+	if fixT and fixT ~= player.fixT then
+		player.fixT = fixT
+		local x, y = DR:GetUnitWorldPosition("player")
+		local floor, nu, nv
+		if x then floor, nu, nv = DR:ChooseFloor(self.key, x, y, self.floor) end
+		if floor == self.floor and nu then
+			player.u, player.v = nu, nv
+			if math.abs(nu - player.du) + math.abs(nv - player.dv) > GLIDE_JUMP then
+				player.du, player.dv = nu, nv
+				self:PlacePinAt(player, nu, nv)
+			end
+		else
+			self.elapsed = UPDATE_INTERVAL
+		end
+	end
+	local u, v = player.u, player.v
+	if player.du ~= u or player.dv ~= v then
+		local k = 1 - math.exp(-elapsed / GLIDE)
+		local du, dv = player.du + (u - player.du) * k, player.dv + (v - player.dv) * k
+		if math.abs(u - du) + math.abs(v - dv) < 2e-4 then du, dv = u, v end -- about a fifth of a pixel: there
+		player.du, player.dv = du, dv
+		self:PlacePinAt(player, du, dv)
+	end
+	if not player.Arrow:IsShown() then return end
+	local angle = DR:GetPlayerFacing() or self:HeadingAngle(u, v)
+	if angle then player.angle = angle end
+	local target, drawn = player.angle, player.da
+	if not target or not drawn then return end
+	local d = wrapAngle(target - drawn)
+	if math.abs(d) < 2e-3 then -- about a tenth of a degree: there
+		if drawn ~= target then
+			player.da = target
+			player.Arrow:SetRotation(target)
+		end
+		return
+	end
+	player.da = wrapAngle(drawn + d * (1 - math.exp(-elapsed / GLIDE_TURN)))
+	player.Arrow:SetRotation(player.da)
 end
 
 -- Where the player stands on the shown floor, if known.

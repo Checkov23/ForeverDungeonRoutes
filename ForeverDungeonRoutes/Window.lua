@@ -370,9 +370,12 @@ local function openSettingsMenu(owner)
 		root:CreateTitle(L["Settings"])
 		root:CreateCheckbox(L["Stop list beside the map"], function() return DR.db.showStops end,
 			function() setting("showStops", not DR.db.showStops) end)
-		-- since 1.3.0 the name of the room stands on the map either way, the setting only lets the rooms glow
+		-- since 1.3.0 the setting only lets the rooms glow; since 1.5.3 the name of the room stands only while the map shows
+		-- no arrow of the player, unless this setting shows it always
 		root:CreateCheckbox(L["Rooms glow on the map (yours and your group's)"], function() return DR.db.showRoom end,
 			function() setting("showRoom", not DR.db.showRoom) end)
+		root:CreateCheckbox(L["Always show the name of your room"], function() return DR.db.showRoomName end,
+			function() setting("showRoomName", not DR.db.showRoomName) end)
 		root:CreateCheckbox(L["Show your group on the map (players with this addon)"], function() return DR.db.showGroup end,
 			function() setting("showGroup", not DR.db.showGroup) end)
 		if DR.Locator then -- a file of 1.4.0, which the game only finds after a start
@@ -1835,7 +1838,7 @@ DR:On("SETTINGS_CHANGED", function(key)
 		layout()
 	elseif key == "gameMinimap" then
 		view:UpdateArt()
-	elseif key == "showRoom" or key == "showGroup" then
+	elseif key == "showRoom" or key == "showRoomName" or key == "showGroup" then
 		-- at once, whatever else the refresh below does
 		view:UpdateRoom()
 		view:UpdateMembers()
