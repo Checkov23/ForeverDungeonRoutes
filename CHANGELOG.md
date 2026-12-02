@@ -26,8 +26,7 @@ Blackrock Spire without mix-ups; Razorfen Kraul in the order groups go.
   hall "Blackrock Spire" and the bridge from the Furnace to the Spire Throne "Hordemar City", names of the lower part,
   and the addon took them for a sign of the lower part. Now such a place switches only until a room of the part itself
   or one of its bosses has shown where you are, so a run of the lower part after one of the upper part still switches
-  at the entrance. A boss fight of the other part switches over at the pull already, not only at the kill. The idea of
-  telling sure from unsure signs comes from OneForAll by Smoergi; the code is this addon's own. OneForAll © Smoergi.
+  at the entrance. A boss fight of the other part switches over at the pull already, not only at the kill.
 - Upper Blackrock Spire: its first two levels (Dragonspire Hall, Hall of Binding) always show the game's minimap
   pictures. The game's drawn map there is the one of the lower part, with its title and bosses, so "Map" is not
   offered on these two levels.
@@ -78,9 +77,7 @@ Your position in dungeons live, with the arrow of the minimap; the other levels 
 - The button at the minimap keeps to the edge of a square minimap (EllesmereUI and others), and where another addon
   brought LibDBIcon, it is one of its buttons, so collectors of minimap buttons take it (thanks for the question on
   CurseForge).
-- The ideas for the live position, the view direction, the arrow and the grey levels come from the dungeon map of the
-  addon OneForAll by Smoergi; the code is this addon's own. OneForAll © Smoergi. The way the position is measured is
-  still the one of Dungeon Maps Navigation © Stiven_RS.
+- The way the position is measured is still the one of Dungeon Maps Navigation © Stiven_RS.
 - No new files: /reload is enough. Coming from 1.3.16 or older: quit and restart the game once (1.4.0 added two
   files).
 

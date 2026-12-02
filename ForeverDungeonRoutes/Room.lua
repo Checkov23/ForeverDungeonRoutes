@@ -17,6 +17,7 @@ local current, currentKey -- room of Data/Rooms.lua the player is in, and its du
 -- durcheinander"). Such a room lights up in its own wing, and it switches to it only as long as no surer sign has shown
 -- the wing on this visit: a room of the wing that is not one of these, or a boss of it (Room:Confirm). So a run of the
 -- lower part after one of the upper part still switches at the entrance hall, and in the middle of a run nothing jumps.
+-- The idea of telling sure from unsure signs comes from OneForAll (OneForAll © Smoergi); the code is this addon's own.
 local NO_WING = { [229] = { ["Blackrock Spire"] = true, ["Hordemar City"] = true } }
 
 local sure = {} -- the wing a surer sign showed, and on which visit (DR.visit, counted by Core.lua on entering)

@@ -122,10 +122,9 @@ replace them.
   navigation marker on the screen (the width of your view it learns from two markers while you stand); where no
   flight master is in front of you, the arrow points the way you walk. Without a place it rests a few seconds after
   each round while you stand, and where too few flight masters answer it stops for that dungeon. Only your own
-  position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it was. The technique comes from Dungeon Maps
-  Navigation by Stiven_RS, the live position and the view direction from the dungeon map of OneForAll by Smoergi
-  (see Credits). A patch of the game may stop this; the addon then switches it off by itself, and the map shows your
-  room as before.
+  position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it was. The
+  technique comes from Dungeon Maps Navigation by Stiven_RS (see Credits). A patch of the game may stop this; the
+  addon then switches it off by itself, and the map shows your room as before.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
   grey when they are on another level or the game names no room), so nothing else covers the map. On
@@ -400,12 +399,6 @@ The position in dungeons uses the technique of the addon
 tracks flight masters, and the position follows from the distances it reports. Since 1.4.1 this addon also follows
 it in reading the distances at once, in hiding the game's navigation marker while it measures and in noticing when
 you start and stop moving. The code is this addon's own. Dungeon Maps Navigation © Stiven_RS.
-
-The ideas of 1.5.0 come from the dungeon map of the addon OneForAll by Smoergi: the position measured live while the
-map is open, the view direction read from where the game puts its navigation marker on the screen, the arrow of the
-game's minimap, the other levels grey under the one shown and the pictures of the bosses. Only the ideas were taken,
-no code and no data: this addon's code is its own, the levels come from its own map data, the pictures from the
-game's dungeon journal. OneForAll © Smoergi.
 
 The rough routes of the four new dungeons place the bosses after the boss sections of the Icy Veins
 guides ([The Hall of Thanes](https://www.icy-veins.com/wow-forever/hall-of-thanes-guide),
