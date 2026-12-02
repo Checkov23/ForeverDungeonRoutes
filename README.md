@@ -101,7 +101,8 @@ replace them.
 - Where you are: WoW gives addons no position inside dungeons (since patch 7.1), so there is no arrow
   for you or your group; since 1.4.0 the addon works out your own position (next point). The game names the room you are in
   (the text above the minimap). The addon knows where these rooms lie: the name of your room stands
-  below the map ("You are in: ..."), and the map follows you to the level of your room. Where the game
+  below the map ("You are in: ...") while the map shows no arrow of yours (gear button, "Always show the name of your
+  room": always), and the map follows you to the level of your room. Where the game
   gives a room the same name on two levels (Uldaman's Hall of the Crafters on the way down to Archaedas),
   the map shows the level of the next open boss. If you like,
   the room also glows softly on the map (gear button, "Rooms glow on the map (yours and your

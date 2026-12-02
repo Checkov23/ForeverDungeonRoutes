@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.3
+
+Your position in dungeons runs smoother; the name of your room only while no arrow shows where you are.
+
+- Your position in dungeons (gear button, "My position in dungeons (experimental)"): the arrow glides to each new
+  place and turns softly with your view, instead of jumping several times a second. A new place comes after nearly
+  every distance the game gives, checked against the way you can have walked since; flight masters that answer late
+  sit out for a moment.
+- Setting off after standing still, the arrow follows at once and no longer turns faint. It turns faint only after
+  three seconds without a new place, also when you stop now and then.
+- Looking around while standing, the arrow follows the camera: the flight master in view stays tracked, and the next
+  one is found quickly.
+- The name of your room in the lower left of the map ("You are in: ...") stands only while the map shows no arrow of
+  yours. Gear button, "Always show the name of your room" shows it always. The list of your group stands above the
+  buttons now.
+- No new files: /reload is enough. Coming from 1.3.16 or older: quit and restart the game once (1.4.0 added two
+  files).
+
 ## 1.5.2
 
 Blackrock Spire without mix-ups; Razorfen Kraul in the order groups go.
