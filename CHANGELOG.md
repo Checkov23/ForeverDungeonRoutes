@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.4
+
+Boss pictures on the map now show in WoW: Forever too.
+
+- The boss pictures on the map (since 1.5.0) came from the game's dungeon journal, which WoW: Forever does not have,
+  so the bosses kept their numbers. The addon now brings the models of the bosses along: 277 of 301 bosses show their
+  picture, the number of the route small at the upper left. A boss without a known model keeps its number in the ring.
+- One new file: quit and restart the game once, a /reload is not enough.
+
 ## 1.5.3
 
 Your position in dungeons runs smoother; the name of your room only while no arrow shows where you are.

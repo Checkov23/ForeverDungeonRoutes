@@ -13,7 +13,7 @@
 ## Author: Checkov23
 ## X-Copyright: Copyright (c) 2026 Checkov23
 ## X-License: MIT
-## Version: 1.5.3
+## Version: 1.5.4
 ## Category: Map
 ## Category-deDE: Karte
 ## Category-frFR: Carte
@@ -34,6 +34,7 @@ Core.lua
 Data\Dungeons.lua
 Data\Floors.lua
 Data\Encounters.lua
+Data\BossPictures.lua
 Data\DefaultRoutes.lua
 Data\Rooms.lua
 Data\Pictures.lua

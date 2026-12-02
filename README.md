@@ -91,8 +91,9 @@ replace them.
   at the top like the minimap. Where the minimap shows too little of the way (Ironclad Cove, the Wall Walk of
   Shadowfang Keep, the Temple Gates of Ahn'Qiraj) the drawn map stays. Since 1.5.0 the other levels of the dungeon
   lie grey and faint under the level shown, so you see where the rooms above and below are.
-- Since 1.5.0 a boss shows its picture inside its ring where the game's dungeon journal has one, the number of the
-  route small at the upper left (gear button, "Boss pictures on the map", on at first).
+- Since 1.5.0 a boss shows its picture inside its ring, the number of the route small at the upper left (gear
+  button, "Boss pictures on the map", on at first). WoW: Forever has no dungeon journal, so since 1.5.4 the addon
+  brings the models of the bosses along; a boss without a known model keeps its number.
 - Numbered bosses in route order, rares (`R`), optional bosses (`+`) and notes (`!`) with keys,
   events and quest items. Blue squares switch to the next map level. The round `?` beside the
   crosshair on the map explains these signs. Where the drawn map of a dungeon

@@ -196,8 +196,9 @@ end
 -- .GetInstanceForGameMap, EJ_GetEncounterInfoByIndex, EJ_GetCreatureInfo), and the game draws the round picture of a
 -- model (SetPortraitTextureFromCreatureDisplayID). The journal's fights of a dungeon are read once per game session,
 -- without selecting anything in it; until the journal names the dungeon it is only asked for that, at each drawing of
--- the stops. Where it knows nothing (a fight it does not list, a rare without a fight, a client without these
--- functions) the stop keeps its number in the ring.
+-- the stops. Since 1.5.4: WoW Forever has no dungeon journal, so for a fight the journal does not know the addon brings
+-- the model along (Data/BossPictures.lua). Where neither knows the fight (a rare without a fight, a model the Forever
+-- client lacks) the stop keeps its number in the ring.
 local journal = {} -- [instanceID] = { [dungeonEncounterID] = { { name, display }, ... } }
 
 local function journalOf(instanceID)
@@ -230,13 +231,12 @@ end
 DR.ForgetJournal = function() journal = {} end -- for the checks in tools/szenario.lua
 
 -- The model of the boss of a stop: of the creatures the journal names for its fight the one of the boss's name, else
--- the first; nil without one or with the setting off.
+-- the first; without a journal entry the model the addon brings along; nil without one or with the setting off.
 local function bossDisplay(instanceID, stop)
-	if DR.db.bossPictures == false or not instanceID or type(stop.encounters) ~= "table" then return nil end
-	local known = journalOf(instanceID)
-	if not known then return nil end
+	if DR.db.bossPictures == false or type(stop.encounters) ~= "table" then return nil end
+	local known = instanceID and journalOf(instanceID)
 	for _, id in ipairs(stop.encounters) do
-		local creatures = known[id]
+		local creatures = known and known[id]
 		if creatures then
 			local name = DR.LocText(stop, "name")
 			for _, c in ipairs(creatures) do
@@ -244,6 +244,10 @@ local function bossDisplay(instanceID, stop)
 			end
 			return creatures[1].display
 		end
+	end
+	for _, id in ipairs(stop.encounters) do
+		local display = DR.BossPictures and DR.BossPictures[id]
+		if display then return display end
 	end
 	return nil
 end
