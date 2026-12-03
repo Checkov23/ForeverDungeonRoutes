@@ -158,6 +158,11 @@ replace them.
 - The weekly quest of Booty Bay on the screen (since 1.3.14, level 60): a very small display of which quest Pix
   Xizzix has this week, whether you have accepted it and which of its three dungeons are done. Drag it where you
   like; the X hides it until next week, a right-click on the X switches it off.
+- Quest goals on the map (since 1.6.0, beta): for the quests in your quest log, yellow dots mark where in the
+  dungeon to find what they need, and a stop whose boss a quest needs gets a yellow dot at its corner, on the
+  map and in the stop list. Hover for the quest and your progress. The "!" left of the padlock shows or
+  hides them. The places come from the CMaNGOS world database for classic WoW, so in WoW: Forever some
+  may differ or be missing; the nine new dungeons and the raids have none yet.
 - Route from the last run: the addon notes where the bosses fell; one click makes a route of it.
 - Route editor: paths, side paths, stops and notes; drag to move, undo. Editing a standard route
   creates a copy.
@@ -299,6 +304,8 @@ run, `/fdr pos` prints the position data, the state of the position in dungeons 
 `/fdr report` (or "Report a problem or idea" at the bottom of the gear menu) shows a text to copy
 into a comment on CurseForge or an issue on GitHub: the versions of the addon and the game, the
 language of the client, the map on screen and the settings that change it, nothing about you.
+`/fdr quests` prints the quests of your log with goals in the shown dungeon, what the addon knows about
+them and the progress the game reports (helps with bug reports about quest goals).
 
 ## Dungeons with a standard route
 
@@ -388,6 +395,8 @@ minimap pictures and building files: paths on walkable floor, bosses in their ro
 the stairs and ramps where you really take them. The short tips at the bosses follow the WoW: Forever
 guides of method.gg, wow.gg and Warcraft Tavern and the Warcraft Wiki, in our own words.
 
+The quest goals on the map come from classic-db, the world database of the CMaNGOS project (GPL v3), see License.
+
 That the Russian, Spanish (Mexico) and Italian game clients lack the tiles of the classic maps was found
 by the authors of [OpenMap](https://github.com/openmap-world/openmap) and RADD95's OpenMap TextureFix.
 
@@ -418,8 +427,18 @@ The rough route of The Shaper's Terrace places the bosses after the video guide 
 
 ## License
 
-Copyright (c) 2026 Checkov23. MIT license, see [LICENSE](LICENSE). The map pictures by Santiago Reyes
-in `ForeverDungeonRoutes/maps/` are not covered by the MIT license, see
+Copyright (c) 2026 Checkov23. Forever Dungeon Routes is free software under the GNU General Public
+License, version 3 or (at your option) any later version (GPL-3.0-or-later), see [LICENSE](LICENSE).
+It comes without any warranty. Versions up to 1.5.5 were released under the MIT license and keep it.
+
+The quest goals in `ForeverDungeonRoutes/Data/Quests.lua` are made from classic-db, the world database of the
+[CMaNGOS](https://cmangos.net/) project ([cmangos/classic-db](https://github.com/cmangos/classic-db)), released
+under the GPL v3; as classic-db names no later version, this file is under version 3 of the GPL. Its license,
+its authors, its note on Blizzard's material and what was changed are in
+[Data/classic-db](ForeverDungeonRoutes/Data/classic-db/README.txt); the file is made by
+[tools/quest_export.py](tools/quest_export.py).
+
+The map pictures by Santiago Reyes in `ForeverDungeonRoutes/maps/` are not covered by the GPL, see
 [maps/CREDITS.txt](ForeverDungeonRoutes/maps/CREDITS.txt) for which ones they are. Neither are the map
 tiles in `ForeverDungeonRoutes/tiles/`, Blizzard Entertainment's art from the game files, see
 [tiles/CREDITS.txt](ForeverDungeonRoutes/tiles/CREDITS.txt).

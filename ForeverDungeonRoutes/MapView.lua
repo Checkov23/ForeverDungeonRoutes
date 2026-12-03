@@ -75,6 +75,9 @@ local MEMBER_COLOR = { 0.45, 0.78, 1.00 } -- rooms of the others in the group
 local MEMBER_ALPHA = 0.45
 local OWN_COLOR = { 0.40, 0.95, 0.55 }    -- the own marker (since 1.3.2), a colour no other sign on the map has
 local LOCK_COLOR = { 1.00, 0.84, 0.36 }   -- the padlock, gold like the "?" and the crosshair
+local QUEST_COLOR = { 1.00, 0.82, 0.00 }  -- since 1.6.0 the goals of the quests in the log (Quests.lua): the game's quest yellow
+local QUEST_DOT, QUEST_DOT_SMALL = 11, 8  -- a place of a goal on the map, on a map narrower than QUEST_WIDE the smaller
+local QUEST_WIDE = 500
 
 local KIND_STYLE = {
 	boss = { ring = { 0.95, 0.76, 0.31 }, text = { 1.00, 0.91, 0.66 } },
@@ -158,6 +161,10 @@ local function stopOnEnter(pin)
 	local note = DR.LocText(stop, "note")
 	if note and note ~= "" then
 		GameTooltip:AddLine(note, 1, 1, 1, true)
+	end
+	-- since 1.6.0 the quests of the log this boss is a goal of (Quests.lua), also while editing
+	if pin.questGoals then
+		DR.QuestGoals:AddLines(GameTooltip, pin.questGoals)
 	end
 	if editing(pin) then
 		GameTooltip:AddLine(L["Drag: move\nClick: options\nRight-click: delete"], 0.4, 0.8, 1, true)
@@ -283,6 +290,8 @@ local function layoutStopPin(pin, picture)
 	local off = picture and 10 or 8
 	pin.Check:ClearAllPoints()
 	pin.Check:SetPoint("CENTER", off, -off)
+	pin.Quest:ClearAllPoints()
+	pin.Quest:SetPoint("CENTER", off, off)
 end
 
 local function createStopPin(view)
@@ -323,6 +332,20 @@ local function createStopPin(view)
 	pin.Check:SetTexture(MEDIA .. "check")
 	pin.Check:SetSize(18, 18)
 	pin.Check:SetPoint("CENTER", 8, -8)
+	-- since 1.6.0 a quest of the player's log needs this boss (Quests.lua): a yellow dot at the upper right, as the
+	-- places of the other goals on the map
+	pin.QuestEdge = pin:CreateTexture(nil, "OVERLAY", nil, 6)
+	pin.QuestEdge:SetTexture(MEDIA .. "circle")
+	pin.QuestEdge:SetSize(12, 12)
+	pin.QuestEdge:SetVertexColor(0.05, 0.04, 0.02, 0.95)
+	pin.Quest = pin:CreateTexture(nil, "OVERLAY", nil, 7)
+	pin.Quest:SetTexture(MEDIA .. "circle")
+	pin.Quest:SetSize(8, 8)
+	pin.Quest:SetPoint("CENTER", 8, 8)
+	pin.Quest:SetVertexColor(QUEST_COLOR[1], QUEST_COLOR[2], QUEST_COLOR[3], 1)
+	pin.QuestEdge:SetPoint("CENTER", pin.Quest)
+	pin.Quest:Hide()
+	pin.QuestEdge:Hide()
 	pin.picture = false
 	pin:SetScript("OnEnter", stopOnEnter)
 	pin:SetScript("OnLeave", stopOnLeave)
@@ -373,6 +396,32 @@ local function createNotePin(view)
 	pin:SetScript("OnMouseDown", pinMouseDown)
 	pin:SetScript("OnMouseUp", pinMouseUp)
 	pin:SetScript("OnClick", noteOnClick)
+	return pin
+end
+
+-- A place of a quest goal (since 1.6.0, Quests.lua): a yellow dot with a dark edge; the mouse on it names the quest and
+-- the goal with its progress. A press goes on to the map below (as on the start of the route), so the map can still be
+-- dragged over the dots and Shift-click still sets the own marker there.
+local function questOnEnter(pin)
+	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+	DR.QuestGoals:AddLines(GameTooltip, pin.goals)
+	GameTooltip:Show()
+end
+
+local function createQuestPin(view)
+	local pin = CreateFrame("Frame", nil, view.canvas)
+	pin:SetSize(QUEST_DOT, QUEST_DOT)
+	pin:SetFrameLevel(view.canvas:GetFrameLevel() + 1) -- under the route line (self.layer), which stays readable
+	pin:SetMouseMotionEnabled(true)
+	pin.Edge = pin:CreateTexture(nil, "ARTWORK")
+	pin.Edge:SetTexture(MEDIA .. "circle")
+	pin.Edge:SetAllPoints()
+	pin.Edge:SetVertexColor(0.05, 0.04, 0.02, 0.9)
+	pin.Fill = pin:CreateTexture(nil, "OVERLAY")
+	pin.Fill:SetTexture(MEDIA .. "circle")
+	pin.Fill:SetVertexColor(QUEST_COLOR[1], QUEST_COLOR[2], QUEST_COLOR[3], 1)
+	pin:SetScript("OnEnter", questOnEnter)
+	pin:SetScript("OnLeave", GameTooltip_Hide)
 	return pin
 end
 
@@ -468,10 +517,28 @@ local function legendOnEnter(button)
 	}) do
 		GameTooltip:AddLine(text, 0.9, 0.9, 0.9, true)
 	end
+	if View.questOpen and DR.db.showQuests ~= false then -- since 1.6.0 (Quests.lua)
+		GameTooltip:AddLine(L["Yellow dot: what a quest in your log needs; on a stop: that boss"], 0.9, 0.9, 0.9, true)
+	end
 	GameTooltip:AddLine(L["Hover over a stop for its tips"], 0.4, 0.8, 1, true)
 	-- since 1.5.5 the key to the own marker stands here only: the band at the top of the map that told it from 1.3.2
 	-- until the first marker is gone (Oliver, 03.12.2026: the map less full)
 	GameTooltip:AddLine(L["Shift-click on the map: your own marker (drag it along, right-click removes it)"], 0.4, 0.8, 1, true)
+	GameTooltip:Show()
+end
+
+-- The "!" left of the padlock (since 1.6.0): the quest goals on the map on or off.
+local function questToggleOnEnter(button)
+	GameTooltip:SetOwner(button, "ANCHOR_LEFT")
+	if DR.db.showQuests == false then
+		GameTooltip:SetText(L["Quest goals hidden"], 1, 1, 1)
+		GameTooltip:AddLine(L["Click to show where in this dungeon to find what the quests in your log need."], 0.9, 0.9, 0.9, true)
+	else
+		GameTooltip:SetText(L["Quest goals shown"], 1, 1, 1)
+		GameTooltip:AddLine(L["Yellow dots: where in this dungeon to find what the quests in your log need. Click to hide them."],
+			0.9, 0.9, 0.9, true)
+	end
+	GameTooltip:AddLine(L["Places from the CMaNGOS database (classic); in Forever some may differ or be missing."], 0.6, 0.6, 0.6, true)
 	GameTooltip:Show()
 end
 
@@ -631,11 +698,11 @@ function View:Create(parent)
 
 	self.layer = CreateFrame("Frame", nil, canvas)
 	self.layer:SetAllPoints(canvas)
-	self.layer:SetFrameLevel(canvas:GetFrameLevel() + 1)
+	self.layer:SetFrameLevel(canvas:GetFrameLevel() + 2) -- over the quest dots (since 1.6.0, createQuestPin)
 	self.lines, self.numLines = {}, 0
 	self.dots, self.numDots = {}, 0
-	self.stopPins, self.notePins, self.linkPins = {}, {}, {}
-	self.numStops, self.numNotes, self.numLinks = 0, 0, 0
+	self.stopPins, self.notePins, self.linkPins, self.questPins = {}, {}, {}, {}
+	self.numStops, self.numNotes, self.numLinks, self.numQuests = 0, 0, 0, 0
 
 	self.player = createMarker(self, 28, 20)
 	self.player.Dot:SetVertexColor(1, 0.84, 0.36, 1)
@@ -836,6 +903,32 @@ function View:Create(parent)
 	lock:SetScript("OnLeave", GameTooltip_Hide)
 	self.lock = lock
 	self:UpdateLock()
+	-- the quest goals on or off (since 1.6.0): a "!" in the quest
+	-- yellow left of the padlock and in its look, only while a quest of the log needs something in the dungeon shown
+	-- (Layout); the same setting as the box behind the gear button
+	local quest = CreateFrame("Button", nil, frame)
+	quest:SetSize(26, 26)
+	quest:SetPoint("RIGHT", lock, "LEFT", -4, 0)
+	quest:SetFrameLevel(frame:GetFrameLevel() + 40)
+	quest.Back = quest:CreateTexture(nil, "BACKGROUND")
+	quest.Back:SetTexture(MEDIA .. "circle")
+	quest.Back:SetAllPoints()
+	quest.Back:SetVertexColor(0.05, 0.05, 0.06, 0.85)
+	quest.Text = quest:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+	quest.Text:SetPoint("CENTER", 0, 0)
+	quest.Text:SetText("!")
+	quest.Highlight = quest:CreateTexture(nil, "HIGHLIGHT")
+	quest.Highlight:SetTexture(MEDIA .. "glow")
+	quest.Highlight:SetBlendMode("ADD")
+	quest.Highlight:SetAllPoints()
+	quest:SetScript("OnClick", function(button)
+		DR:SetShowQuests(DR.db.showQuests == false)
+		if button:IsMouseOver() then questToggleOnEnter(button) end
+	end)
+	quest:SetScript("OnEnter", questToggleOnEnter)
+	quest:SetScript("OnLeave", GameTooltip_Hide)
+	quest:Hide()
+	self.questToggle = quest
 	-- the switch between the game's minimap pictures and the drawn map (since 1.3.7, switchOnEnter): "Minimap | Map" in
 	-- the upper left corner, the word of what the map shows bright on a gold ground; the same setting as the box
 	-- behind the gear button
@@ -1002,6 +1095,8 @@ function View:UpdateExtent()
 		end
 		local marker = self.key and DR:GetMarker(self.key)
 		if marker and marker.floor == floor then add(marker.x, marker.y) end
+		-- not the quest dots (since 1.6.0): no floor turned north has quest goals; should one get them, add the places
+		-- of DR.QuestGoals:Places here, else a dot outside the north rectangle would be cut off
 	end
 	local e = self.extent
 	if e and e[1] == x0 and e[2] == y0 and e[3] == x1 and e[4] == y1 then return false end
@@ -1041,6 +1136,10 @@ function View:Layout()
 	-- enough, the small map only at about its first size)
 	self.help:SetShown(w >= HELP_MIN_W)
 	self.lock:SetShown(w >= HELP_MIN_W) -- the padlock with it (since 1.3.2)
+	-- the quest goals on or off beside it (since 1.6.0), while a quest of the log needs something here
+	self.questToggle:SetShown(w >= HELP_MIN_W and self.questOpen == true)
+	self:UpdateQuestToggle()
+	self:SizeQuestPins()
 	self.width = w
 	self:UpdateArtToggle() -- the switch between minimap pictures and drawn map (since 1.3.4, in the corner since 1.3.7)
 	-- the hint on a new map at the top, below the route choice where that sits on the map (stop list hidden) and below
@@ -1583,12 +1682,17 @@ end
 
 function View:Refresh()
 	self.route = self.key and DR:GetActiveRoute(self.key)
+	self.questOpen = self.key ~= nil and DR.QuestGoals ~= nil and DR.QuestGoals:HasOpen(self.key)
 	self:ReleasePins()
 	if self.route and self.floor then
 		self:AddPins()
 	end
 	if self.floor then
 		self:AddMapNotes()
+	end
+	-- since 1.6.0 the places of the quest goals (Quests.lua); questOpen also shows the "!" (Layout)
+	if self.floor and self.questOpen and DR.db.showQuests ~= false then
+		self:AddQuestPins()
 	end
 	self:UpdateExtent() -- what the map shows, before Layout fits it (since 1.3.5)
 	self:Layout()
@@ -1624,6 +1728,14 @@ function View:DropOwnMarker()
 	else
 		self:UpdateOwnMarker()
 	end
+end
+
+-- The "!" of the quest goals (since 1.6.0): quest yellow while they show, grey while hidden.
+function View:UpdateQuestToggle()
+	local toggle = self.questToggle
+	if not toggle then return end
+	local c = DR.db.showQuests == false and SWITCH_OFF or QUEST_COLOR
+	toggle.Text:SetTextColor(c[1], c[2], c[3])
 end
 
 -- The padlock shut (shackle down, full gold) or open (shackle lifted, faint), since 1.3.2.
@@ -1688,7 +1800,7 @@ function View:FitStatus()
 	local status, frame = self.status, self.frame
 	if not status or not frame then return end
 	local right = BUTTON_MARGIN
-	for _, button in ipairs({ self.locate, self.help, self.lock }) do
+	for _, button in ipairs({ self.locate, self.help, self.lock, self.questToggle }) do
 		if button and button:IsShown() then
 			right = right + button:GetWidth() + BUTTON_GAP
 		end
@@ -2206,6 +2318,7 @@ local function eachPin(view, fn)
 	for i = 1, view.numStops do fn(view.stopPins[i]) end
 	for i = 1, view.numNotes do fn(view.notePins[i]) end
 	for i = 1, view.numLinks do fn(view.linkPins[i]) end
+	for i = 1, view.numQuests do fn(view.questPins[i]) end
 end
 
 function View:PlaceAllPins()
@@ -2236,6 +2349,17 @@ function View:PlaceAllPins()
 	end
 end
 
+-- Whether a stop or note is being dragged in the editor (Editor:StartDrag), since 1.6.0: the quest log changes without
+-- the player, and drawing the pins again would drop it (Window.lua, QUESTS_CHANGED).
+function View:IsDragging()
+	for _, list in ipairs({ self.stopPins, self.notePins }) do
+		for _, pin in ipairs(list) do
+			if pin.dragging then return true end
+		end
+	end
+	return false
+end
+
 function View:ReleasePins()
 	-- "dragged" stays: the click that ends a drag arrives after the pins were drawn again
 	eachPin(self, function(pin)
@@ -2243,7 +2367,7 @@ function View:ReleasePins()
 		pin:SetScript("OnUpdate", nil)
 		pin.dragging = nil
 	end)
-	self.numStops, self.numNotes, self.numLinks = 0, 0, 0
+	self.numStops, self.numNotes, self.numLinks, self.numQuests = 0, 0, 0, 0
 end
 
 local function acquire(view, list, countKey, create)
@@ -2263,6 +2387,7 @@ function View:AddPins()
 	local nextIndex = DR:GetNextStopIndex(key, route)
 	local dungeon = DR:GetDungeon(key)
 	local instanceID = dungeon and dungeon.instanceID
+	local quests = DR.db.showQuests ~= false and self.questOpen and DR.QuestGoals -- since 1.6.0
 	for i, stop in ipairs(route.stops) do
 		if DR.OnFloor(stop, floor) then
 			local pin = acquire(self, self.stopPins, "numStops", createStopPin)
@@ -2282,6 +2407,9 @@ function View:AddPins()
 			pin.isNext = i == nextIndex and not done
 			pin.Glow:SetVertexColor(1, 0.85, 0.4, 0.55)
 			pin.Glow:SetShown(pin.isNext)
+			pin.questGoals = quests and quests:AtStop(key, stop) or nil
+			pin.Quest:SetShown(pin.questGoals ~= nil)
+			pin.QuestEdge:SetShown(pin.questGoals ~= nil)
 			self:PlacePin(pin, stop.x, stop.y)
 		end
 	end
@@ -2303,6 +2431,33 @@ function View:AddPins()
 			end
 			self:PlacePin(pin, link.x, link.y)
 		end
+	end
+end
+
+-- The places of the open quest goals on this floor (since 1.6.0, Quests.lua): a yellow dot each, smaller on a narrow map.
+function View:AddQuestPins()
+	for _, place in ipairs(DR.QuestGoals:Places(self.key, self.floor, self.route)) do
+		local pin = acquire(self, self.questPins, "numQuests", createQuestPin)
+		pin.goals = place.goals
+		self:PlacePin(pin, place.u, place.v)
+	end
+	self.questDot = nil -- the dots just placed get their size
+	self:SizeQuestPins()
+end
+
+-- The size of the quest dots for the map's width; Layout asks again, as the window can be dragged wider or narrower,
+-- and the dots change only when the size changes.
+function View:SizeQuestPins()
+	local size = (self.frame:GetWidth() or 0) >= QUEST_WIDE and QUEST_DOT or QUEST_DOT_SMALL
+	if size == self.questDot then return end
+	self.questDot = size
+	local inset = size >= QUEST_DOT and 2 or 1.5
+	for i = 1, self.numQuests do
+		local pin = self.questPins[i]
+		pin:SetSize(size, size)
+		pin.Fill:ClearAllPoints()
+		pin.Fill:SetPoint("TOPLEFT", inset, -inset)
+		pin.Fill:SetPoint("BOTTOMRIGHT", -inset, inset)
 	end
 end
 

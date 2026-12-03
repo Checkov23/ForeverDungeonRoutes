@@ -56,6 +56,11 @@ local function hasName(entry, wanted)
 	return false
 end
 
+-- The same for other files (since 1.6.0, Quests.lua: a stop of an own route stands for the boss a quest goal names).
+function DR.HasName(entry, text)
+	return hasName(entry, plain(text))
+end
+
 -- Stops and notes can also show on twin floors with the same art (alt = { uiMapID, ... }).
 function DR.OnFloor(entry, floor)
 	if entry.floor == floor then return true end

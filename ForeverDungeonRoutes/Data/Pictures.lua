@@ -5,7 +5,7 @@ local _, DR = ...
 
 -- Picture floors: [floor] = { name, ..., world = { minX, minY, maxX, maxY }, image = { file, right, bottom } }
 -- (x points north, y west; the map fills the top 683 of 1024 rows of the texture). Maps by Santiago Reyes
--- (Atlas de Azeroth: Forever, used with his permission, not under the addon's MIT license, see
+-- (Atlas de Azeroth: Forever, used with his permission, not under the addon's GNU GPL, see
 -- maps/CREDITS.txt) are turned against north on some floors: frame = { a, b, c, d, e, f } gives the
 -- map point (u = a * north + b * west + c, v = d * north + e * west + f), world is the rectangle around it.
 DR.Floors[1030651] = { name = "The Hall of Thanes", nameDE = "Die Halle der Thanen", nameFR = "La salle des Thanes", nameES = "El Salón de los Feudales", namePT = "Salão dos Thanes", nameRU = "Чертоги танов", nameKO = "영주의 전당", nameCN = "领主大厅", nameTW = "族長之廳",

@@ -6,5 +6,5 @@ Atlas de Azeroth: Forever
 https://asguevara433.wixsite.com/srmaps
 
 Used with his permission, in the versions with his watermark. They are not covered by the
-MIT license of this addon; all rights stay with Santiago Reyes. Please do not reuse them
+GNU GPL of this addon; all rights stay with Santiago Reyes. Please do not reuse them
 without his permission.

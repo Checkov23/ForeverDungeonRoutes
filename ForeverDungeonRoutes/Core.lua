@@ -23,6 +23,8 @@ local DB_DEFAULTS = {
 	mini = {},          -- point, relativePoint, x, y, width, height of the small map
 	autoCheck = true,   -- tick bosses off when the game reports the kill
 	bossPictures = true, -- since 1.5.0 the picture of the boss in its ring on the map, where the game's journal has it
+	showQuests = true,  -- since 1.6.0 where the dungeon holds what the quests in the log need (Quests.lua; the "!" on the
+	                    -- map and the gear button)
 	minimapButton = true, -- round button at the minimap
 	minimapAngle = 225, -- where the button sits around the minimap, degrees
 	showTracker = false, -- small display of the run inside dungeons
@@ -362,6 +364,15 @@ SlashCmdList.FOREVERDUNGEONROUTES = function(input)
 		-- the addon's own menu list of controller mode (Dialogs.lua) also with the mouse, to try it; until /reload
 		DR.ownMenu = not DR.ownMenu
 		DR:Print("menu list as in controller mode: %s", DR.ownMenu and "on" or "off")
+	elseif cmd == "quests" then
+		-- since 1.6.0: the quests of the log with goals in the shown dungeon, and what the game says about them
+		if not DR.QuestGoals then -- a file of 1.6.0, which the game only finds after a start
+			DR:Print("quests: the quest goals come after a restart of the game (quit and start it again), /reload is not enough")
+		else
+			for _, line in ipairs(DR.QuestGoals:Describe(DR.Window:GetShownKey() or DR.currentKey)) do
+				DR:Print("%s", line)
+			end
+		end
 	elseif cmd == "report" or cmd == "bug" then
 		-- a text to copy for a report on CurseForge or GitHub (since 1.3.3, Window.lua)
 		DR:ShowReport()

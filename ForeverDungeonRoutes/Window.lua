@@ -360,6 +360,11 @@ function DR:SetGameMinimap(on)
 	setting("gameMinimap", on and true or false)
 end
 
+-- the "!" on the map that shows or hides the quest goals (since 1.6.0, MapView.lua), the same setting as the box below
+function DR:SetShowQuests(on)
+	setting("showQuests", on and true or false)
+end
+
 -- The colours of the route line (MapView.lua, DR.LineColor), since 1.3.0: the gradient as before, or one colour
 -- that stands out on the drawn maps and on the game's dark minimap pictures alike.
 local LINE_COLOR_CHOICES = { { "gradient", L["Turquoise to orange"] }, { "white", L["White"] },
@@ -386,6 +391,10 @@ local function openSettingsMenu(owner)
 			function() setting("gameMinimap", not DR.db.gameMinimap) end)
 		root:CreateCheckbox(L["Boss pictures on the map"], function() return DR.db.bossPictures ~= false end,
 			function() setting("bossPictures", DR.db.bossPictures == false) end)
+		if DR.QuestGoals then -- a file of 1.6.0, which the game only finds after a start
+			root:CreateCheckbox(L["Quest goals on the map"], function() return DR.db.showQuests ~= false end,
+				function() setting("showQuests", DR.db.showQuests == false) end)
+		end
 		root:CreateCheckbox(L["Tick off bosses automatically"], function() return DR.db.autoCheck end,
 			function() setting("autoCheck", not DR.db.autoCheck) end)
 		local enter = root:CreateButton(L["On entering a dungeon"])
@@ -460,6 +469,8 @@ local function openSettingsMenu(owner)
 		-- a text to copy for a report on CurseForge or GitHub (since 1.3.3, DR:ShowReport below)
 		root:CreateButton(L["Report a problem or idea"], function() DR:ShowReport() end)
 		root:CreateTitle(("Forever Dungeon Routes %s, \194\169 2026 Checkov23"):format(DR.version))
+		-- since 1.6.0 the addon is under the GNU GPL, which asks an interface to name it and the missing warranty
+		root:CreateTitle("Free software (GNU GPL v3 or later), no warranty, see LICENSE.txt")
 	end)
 end
 
@@ -521,8 +532,9 @@ function DR:ReportText()
 		end
 		lines[#lines + 1] = "Map art: " .. art
 	end
-	lines[#lines + 1] = ("Settings: map from the game's minimap %s, controller mode %s, window style %s"):format(
-		onOff(DR.db.gameMinimap), onOff(DR.ControllerUI()), tostring(DR.db.theme))
+	lines[#lines + 1] = ("Settings: map from the game's minimap %s, controller mode %s, window style %s, quest goals %s"):format(
+		onOff(DR.db.gameMinimap), onOff(DR.ControllerUI()), tostring(DR.db.theme),
+		DR.QuestGoals and onOff(DR.db.showQuests ~= false) or "not loaded (restart needed)")
 	lines[#lines + 1] = ""
 	lines[#lines + 1] = "What happened, or what would you like? A screenshot helps."
 	return table.concat(lines, "\n")
@@ -569,6 +581,20 @@ local function makeRow(index)
 	row.Number:SetPoint("CENTER", row.Badge, "CENTER", 0, 0)
 	DR.ThemeText(row.Number)
 
+	-- since 1.6.0 a quest of the log needs this boss (Quests.lua): the yellow dot of the map, at the number
+	row.QuestEdge = row:CreateTexture(nil, "OVERLAY", nil, 1)
+	row.QuestEdge:SetTexture(MEDIA .. "circle")
+	row.QuestEdge:SetSize(9, 9)
+	row.QuestEdge:SetPoint("CENTER", row.Badge, "TOPRIGHT", -1, -1)
+	row.QuestEdge:SetVertexColor(0.05, 0.04, 0.02, 0.95)
+	row.QuestEdge:Hide()
+	row.Quest = row:CreateTexture(nil, "OVERLAY", nil, 2)
+	row.Quest:SetTexture(MEDIA .. "circle")
+	row.Quest:SetSize(6, 6)
+	row.Quest:SetPoint("CENTER", row.QuestEdge)
+	row.Quest:SetVertexColor(1, 0.82, 0, 1)
+	row.Quest:Hide()
+
 	row.Check = row:CreateTexture(nil, "OVERLAY")
 	row.Check:SetTexture(MEDIA .. "check")
 	row.Check:SetSize(14, 14)
@@ -590,6 +616,9 @@ local function makeRow(index)
 		end
 		if self.otherFloor then
 			GameTooltip:AddLine(L["On another map level"] .. ": " .. DR:GetFloorName(self.floor), 0.7, 0.7, 0.7)
+		end
+		if self.questGoals then
+			DR.QuestGoals:AddLines(GameTooltip, self.questGoals)
 		end
 		GameTooltip:AddLine(L["Click: mark as done\nShift-click: show on map\nAlt-click: show to the group"], 0.4, 0.8, 1, true)
 		if self.auto and DR.db.autoCheck then
@@ -853,6 +882,9 @@ local function refreshSidebar()
 			row.Name:SetText(row.stopName)
 			local done = DR:IsStopDone(key, route, i)
 			row.Check:SetShown(done)
+			row.questGoals = DR.db.showQuests ~= false and DR.QuestGoals and DR.QuestGoals:AtStop(key, stop) or nil
+			row.Quest:SetShown(row.questGoals ~= nil)
+			row.QuestEdge:SetShown(row.questGoals ~= nil)
 			if orn then
 				-- the next stop on a warm row of its own (nextBase), the others banded
 				local b, f, e, c = i == nextIndex and orn.nextBase or orn.band, orn.nextFill, orn.nextBar, orn.check
@@ -1814,6 +1846,16 @@ end
 
 DR:On("ROUTE_CHANGED", refreshIfShown)
 DR:On("PROGRESS_CHANGED", refreshIfShown)
+-- since 1.6.0 (Quests.lua); not while a stop or note is dragged in the editor (drawing the pins again would drop it):
+-- after it is let go
+local function questsChanged(key)
+	if DR.MapView:IsDragging() then
+		C_Timer.After(0.5, function() questsChanged(key) end)
+		return
+	end
+	refreshIfShown(key)
+end
+DR:On("QUESTS_CHANGED", questsChanged)
 -- A boss was ticked off (by the kill or by hand): while the map follows the run it moves on to
 -- the floor of the next open boss, unless the game reveals the player's own floor. A room the game names tells it where
 -- the room lies on one floor; one on several floors leaves it to the next open boss (floorOfRoom, since 1.3.6).

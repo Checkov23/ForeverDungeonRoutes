@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.0-beta.1
+
+Beta: quest goals on the map. For the quests in your quest log, the map shows where in the dungeon to find what they
+need.
+
+- Yellow dots mark where the monsters, items or objects a quest asks for are found. A stop of the route whose boss a
+  quest needs gets a yellow dot at its corner, also in the stop list; if the route shown has no stop for that boss, a
+  dot marks where the standard route has it. Hover over a dot or stop for the quest and your progress.
+- Where the game does not tell the progress of a goal, its dots stay and the tooltip says the progress is unknown.
+- The "!" left of the padlock on the map shows or hides them, as does "Quest goals on the map" in the gear menu (on by
+  default). The "!" only shows while a quest in your log needs something in this dungeon.
+- The places come from the CMaNGOS world database for classic WoW; in WoW: Forever some may differ or be missing. The
+  nine new Forever dungeons and the raids have no quest goals yet.
+- `/fdr quests` prints what the addon knows about the quests in your log for the shown dungeon (helps with bug
+  reports).
+- License: from this version on the addon is under the GNU GPL (version 3 or later), as the quest data comes from
+  CMaNGOS (GPL). Versions up to 1.5.5 keep the MIT license.
+- Two new files: quit and restart the game once, a /reload is not enough.
+
 ## 1.5.5
 
 A tidier map, and a note when a fight pauses your position.

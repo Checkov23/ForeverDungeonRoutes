@@ -12,8 +12,8 @@
 ## Notes-zhTW: WoW: Forever 全部地城和團隊副本的地圖：經典地城的路線、首領順序和備註，新地城的自繪地圖，團隊副本的首領位置。首領會自動勾選。可建立、編輯和分享你自己的路線，或從路線列表中接受一條。
 ## Author: Checkov23
 ## X-Copyright: Copyright (c) 2026 Checkov23
-## X-License: MIT
-## Version: 1.5.5
+## X-License: GPL-3.0-or-later
+## Version: 1.6.0-beta.1
 ## Category: Map
 ## Category-deDE: Karte
 ## Category-frFR: Carte
@@ -41,6 +41,7 @@ Data\Pictures.lua
 Data\Minimaps.lua
 Data\Entrances.lua
 Data\TaxiNodes.lua
+Data\Quests.lua
 Routes.lua
 Serialize.lua
 Position.lua
@@ -59,3 +60,4 @@ Window.lua
 Minimap.lua
 Tracker.lua
 Weekly.lua
+Quests.lua
