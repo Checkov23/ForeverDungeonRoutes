@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.5
+
+A tidier map, and a note when a fight pauses your position.
+
+- The band at the top of the map about your own marker is gone. Shift-click on the map still sets your marker, and
+  the "?" on the map tells the keys.
+- Your position in dungeons (gear button, "My position in dungeons (experimental)"): in a fight the addon does not
+  measure, and your arrow waits faintly where it was. The lower left corner of the map now says so, "Position paused
+  during the fight", until the fight is over. Where the name of your room stands there, it stays.
+- No new files: /reload is enough. Coming from 1.5.3 or older: quit and restart the game once (1.5.4 added a file).
+
 ## 1.5.4
 
 Boss pictures on the map now show in WoW: Forever too.

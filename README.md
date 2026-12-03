@@ -123,7 +123,9 @@ replace them.
   navigation marker on the screen (the width of your view it learns from two markers while you stand); where no
   flight master is in front of you, the arrow points the way you walk. Without a place it rests a few seconds after
   each round while you stand, and where too few flight masters answer it stops for that dungeon. Only your own
-  position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it was. The
+  position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it was; in a
+  fight the lower left corner of the map says "Position paused during the fight" while your arrow waits there (since
+  1.5.5; where the name of your room stands, it stays). The
   technique comes from Dungeon Maps Navigation by Stiven_RS (see Credits). A patch of the game may stop this; the
   addon then switches it off by itself, and the map shows your room as before.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
@@ -217,8 +219,7 @@ By hand:
 - Your own marker: Shift-click on the map puts a green marker there, for example where you are. Drag it
   along as you go, right-click removes it; a new run takes it away. Only you see it. WoW gives addons no
   position inside dungeons, so this is a way to keep track of yourself on the route where the position of 1.4.0
-  is off. Inside a dungeon a tip at the
-  top of the map tells the keys until you set your first marker or click the tip away.
+  is off. The "?" on the map tells the keys (until 1.5.4 a band at the top of the map did as well).
 - Bosses tick themselves off when they die. A click on a boss on the map or in the list ticks it
   off by hand, for your whole group. Shift-click a list entry to show it on the map, Alt-click a
   stop to show it to your group (a ring on their map for half a minute).

@@ -469,6 +469,8 @@ local function legendOnEnter(button)
 		GameTooltip:AddLine(text, 0.9, 0.9, 0.9, true)
 	end
 	GameTooltip:AddLine(L["Hover over a stop for its tips"], 0.4, 0.8, 1, true)
+	-- since 1.5.5 the key to the own marker stands here only: the band at the top of the map that told it from 1.3.2
+	-- until the first marker is gone (Oliver, 03.12.2026: the map less full)
 	GameTooltip:AddLine(L["Shift-click on the map: your own marker (drag it along, right-click removes it)"], 0.4, 0.8, 1, true)
 	GameTooltip:Show()
 end
@@ -874,33 +876,6 @@ function View:Create(parent)
 	switch:SetWidth(width)
 	switch:Hide()
 	self.artSwitch = switch
-	-- the tip for the own marker (since 1.3.2, Oliver: the keys belong on the map, not hidden in the options): a band
-	-- at the top of the map in the dungeon the player is in, until the first marker is set or a click hides it for good
-	local tip = CreateFrame("Button", nil, frame)
-	tip:SetFrameLevel(frame:GetFrameLevel() + 41)
-	tip.Text = tip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	tip.Text:SetPoint("TOPLEFT", 8, -5)
-	tip.Text:SetPoint("TOPRIGHT", -8, -5)
-	tip.Text:SetJustifyH("CENTER")
-	tip.Text:SetWordWrap(true)
-	tip.Text:SetTextColor(OWN_COLOR[1], OWN_COLOR[2], OWN_COLOR[3])
-	tip.Text:SetText(L["Tip: Shift-click on the map sets your own marker"])
-	tip.Back = tip:CreateTexture(nil, "BACKGROUND")
-	tip.Back:SetAllPoints()
-	tip.Back:SetColorTexture(0.05, 0.05, 0.06, 0.85)
-	tip:SetScript("OnClick", function()
-		DR.db.markerHint = "done"
-		GameTooltip_Hide()
-		View:UpdateMarkerHint()
-	end)
-	tip:SetScript("OnEnter", function(button)
-		GameTooltip:SetOwner(button, "ANCHOR_BOTTOM")
-		GameTooltip:SetText(L["Click to hide this tip"], 1, 1, 1)
-		GameTooltip:Show()
-	end)
-	tip:SetScript("OnLeave", GameTooltip_Hide)
-	tip:Hide()
-	self.markerTip = tip
 
 	frame:SetScript("OnSizeChanged", function() View:Layout() end)
 	frame:SetScript("OnMouseWheel", function(_, delta) View:OnMouseWheel(delta) end)
@@ -1075,30 +1050,7 @@ function View:Layout()
 	self.newMap:ClearAllPoints()
 	self.newMap:SetPoint("TOPLEFT", 20, y)
 	self.newMap:SetPoint("TOPRIGHT", -20, y)
-	-- the tip for the own marker in the same place (the two never show together)
-	if self.markerTip then
-		self.markerTip:ClearAllPoints()
-		self.markerTip:SetPoint("TOP", 0, y + 5)
-		self:UpdateMarkerHint()
-	end
 	self:ApplyTransform(true)
-end
-
--- The tip for the own marker (since 1.3.2): in the dungeon the player is in, no marker yet, never set one before and
--- not clicked away (db.markerHint), not while a route is drawn or the band about a new map shows. Fits narrow maps.
-function View:UpdateMarkerHint()
-	local tip = self.markerTip
-	if not tip then return end
-	local show = DR.db.markerHint ~= "done" and self.key ~= nil and self.key == DR.currentKey
-		and not DR:GetMarker(self.key) and not self.newMap:IsShown()
-		and not (self.route and DR.Editor:IsEditing(self.key, self.route))
-	if show then
-		-- as wide as the text, at most the map less a margin; the text (anchored left and right) wraps inside
-		local width = math.min(tip.Text:GetStringWidth(), math.max(120, (self.frame:GetWidth() or 300) - 60))
-		tip:SetWidth(width + 16)
-		tip:SetHeight(tip.Text:GetStringHeight() + 10)
-	end
-	tip:SetShown(show)
 end
 
 -- The "?" beside the crosshair, or in its corner where the crosshair is hidden (outside the dungeons).
@@ -1282,7 +1234,8 @@ end
 -- The game names the room (Room.lua): its name stands in the lower left corner of the map while the map shows no arrow
 -- of the player (since 1.5.3, where the arrow shows the place the name is not needed; the setting showRoomName shows it
 -- always; from 1.3.0 always, before only with the glow), and where the player wants it (setting showRoom, off at
--- first) its parts glow softly on the map. The map follows the rooms either way.
+-- first) its parts glow softly on the map. The map follows the rooms either way. Since 1.5.5 the same line, where it
+-- would be empty, tells during a fight that the own position is paused while the arrow waits (FightPause).
 
 -- A soft glow over one part of a room: a soft rectangle (full inside, rounded corners, fading edge) stretched
 -- along a line through the middle of the part (width along the line, height as thickness), a little larger so
@@ -1354,6 +1307,13 @@ local function glowRoom(view, lines, used, room, color, alpha)
 	return used, big, area / (MAP_W * MAP_H)
 end
 
+-- Whether a fight pauses the own position (since 1.5.5): only the fight keeps the locator from running
+-- (Locator:PausedForFight). UpdateRoom tells it only beside the player's arrow, and that stands on the map of the
+-- player's own dungeon only (UpdateGroup), so the map needs no check of its own here.
+function View:FightPause()
+	return DR.Locator ~= nil and DR.Locator:PausedForFight() == true
+end
+
 function View:UpdateRoom()
 	self.numRoomLines, self.roomShare = 0, nil
 	hideAll(self.roomLines)
@@ -1361,17 +1321,26 @@ function View:UpdateRoom()
 	self.statusBack:Hide()
 	local room = self.key ~= nil and self.key == DR.currentKey and DR.Room:Get()
 	self.roomNameArrow = self.player:IsShown() -- the arrow as the name was decided (SyncRoomName)
-	if room then
-		if DR.db.showRoomName or not self.roomNameArrow then
-			self.status:SetText(L["You are in: %s"]:format(DR.LocText(room, "name")))
-			self.status:Show()
-			self.statusBack:Show()
-			self:FitStatus()
-		end
-		if DR.db.showRoom then
-			self.numRoomLines, self.roomStill, self.roomShare = glowRoom(self, self.roomLines, 0, room, ROOM_COLOR,
-				ROOM_ALPHA)
-		end
+	self.roomNameFight = self:FightPause()     -- and the fight (since 1.5.5)
+	local text
+	if room and (DR.db.showRoomName or not self.roomNameArrow) then
+		text = L["You are in: %s"]:format(DR.LocText(room, "name"))
+	end
+	if self.roomNameFight and self.roomNameArrow and not text then
+		-- in a fight the locator rests and the arrow stays faint where it was (Locator.lua): the otherwise empty line says
+		-- so until the fight is over (Oliver, 03.12.2026). A room's name standing here stays, as it goes on during the
+		-- fight, and without the arrow there is no place that waits (review of 03.12.2026)
+		text = L["Position paused during the fight"]
+	end
+	if text then
+		self.status:SetText(text)
+		self.status:Show()
+		self.statusBack:Show()
+		self:FitStatus()
+	end
+	if room and DR.db.showRoom then
+		self.numRoomLines, self.roomStill, self.roomShare = glowRoom(self, self.roomLines, 0, room, ROOM_COLOR,
+			ROOM_ALPHA)
 	end
 	self:PlaceLegend()
 end
@@ -1644,7 +1613,6 @@ function View:UpdateOwnMarker()
 	if self.turn and self:UpdateExtent() then
 		self:Layout()
 	end
-	self:UpdateMarkerHint()
 end
 
 -- The own marker let go after dragging: it stays where the mouse is (a click without moving keeps it in place).
@@ -2382,9 +2350,9 @@ function View:HideGroup()
 end
 
 -- Since 1.5.3 the room's name stands while the map shows no arrow of the player (UpdateRoom): when the arrow comes or
--- goes, the name follows.
+-- goes, the name follows; since 1.5.5 also when a fight that pauses the own position starts or ends.
 function View:SyncRoomName()
-	if self.player:IsShown() ~= self.roomNameArrow then self:UpdateRoom() end
+	if self.player:IsShown() ~= self.roomNameArrow or self:FightPause() ~= self.roomNameFight then self:UpdateRoom() end
 end
 
 function View:UpdateGroup()
@@ -2394,7 +2362,6 @@ function View:UpdateGroup()
 	self.locate:SetShown(inside or DR:InKnownInstance())
 	self:PlaceHelp()
 	self:FitStatus() -- the crosshair takes room from the room's name (since 1.3.4)
-	self:UpdateMarkerHint()
 	if not inside or not DR.db.showPlayer then
 		self:HideGroup()
 		return

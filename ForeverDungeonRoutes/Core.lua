@@ -50,7 +50,6 @@ local DB_DEFAULTS = {
 	                    -- minimap)
 	lockWindow = false, -- the padlock on the map (since 1.3.2): window and small map stay where they are and keep their
 	                    -- size, and Escape no longer closes the window
-	-- markerHint (since 1.3.2): "done" once the player set an own marker or clicked the tip about it away
 	window = {},        -- point, relativePoint, x, y, width, height
 	active = {},        -- [dungeonKey] = routeId ("default" or a user route id)
 	routes = {},        -- [dungeonKey] = { [routeId] = route }
@@ -68,9 +67,12 @@ local CHAR_DEFAULTS = {
 	--   were cleared once (DR.UpgradeCharacter)
 }
 
--- Settings of 0.3.0 that are gone since the addon draws its own map, and of the minimap ping
--- experiment of 0.5.4 (Forever reports no ping position inside dungeons).
-local OBSOLETE = { "showOnMap", "showPanel", "panelCollapsed", "learnedFloors", "pingPosition", "pingTurn" }
+-- Settings of 0.3.0 that are gone since the addon draws its own map, of the minimap ping
+-- experiment of 0.5.4 (Forever reports no ping position inside dungeons) and, since 1.5.5, of the
+-- band at the top of the map about the own marker (markerHint, 1.3.2 to 1.5.4: "done" once a marker
+-- was set or the band clicked away; the key stands in the "?" of the map).
+local OBSOLETE = { "showOnMap", "showPanel", "panelCollapsed", "learnedFloors", "pingPosition", "pingTurn",
+	"markerHint" }
 local OBSOLETE_CHAR = { "ping" }
 
 -- 1.0.1: "open automatically in dungeons" became the choice what shows on entering a dungeon; who

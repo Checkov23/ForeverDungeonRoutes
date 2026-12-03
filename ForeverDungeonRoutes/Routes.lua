@@ -735,7 +735,6 @@ function DR:SetMarker(key, floor, x, y)
 	if not key or not floor or not x or not y then return end
 	self.cdb.markers = self.cdb.markers or {}
 	self.cdb.markers[key] = { floor = floor, x = math.max(-1, math.min(2, x)), y = math.max(-1, math.min(2, y)) }
-	self.db.markerHint = "done" -- whoever set one knows the keys: the tip on the map stays away from now on
 	self:Fire("MARKER_CHANGED", key)
 end
 

@@ -390,8 +390,13 @@ local function inCombat()
 		or DR.Safe(UnitAffectingCombat and UnitAffectingCombat("player")) == true
 end
 
--- Whether a session may run now at all.
-function Locator:Wanted()
+local function dead()
+	return DR.Safe(UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) == true
+end
+
+-- Whether the locator is on and needed now, fight and death aside: in a dungeon with the map open, where the game
+-- tells no place.
+local function needed()
 	if blocked or not supported() or not DR.db or DR.db.locate == false or not DR.db.showPlayer then return false end
 	if not DR.currentKey or not DR.currentInstanceID or not DR.Window or not DR.Window:IsShown() then return false end
 	if gaveUp[DR.currentInstanceID] then return false end -- too few flight masters answer here (afterTry)
@@ -399,8 +404,19 @@ function Locator:Wanted()
 	if inInstance ~= true then return false end
 	local x, y = UnitPosition("player")
 	if type(DR.Safe(x)) == "number" and type(DR.Safe(y)) == "number" then return false end -- the game tells it
-	if inCombat() or DR.Safe(UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) == true then return false end
 	return true
+end
+
+-- Whether a session may run now at all.
+function Locator:Wanted()
+	return not inCombat() and not dead() and needed()
+end
+
+-- Whether only a fight keeps the locator from running (since 1.5.5): the map says so in its lower left corner, as the
+-- arrow stays faint at the last place until the first new place after the fight (Oliver, 03.12.2026: a hint "when
+-- you are in a fight, that the locating is paused then").
+function Locator:PausedForFight()
+	return inCombat() and not dead() and needed()
 end
 
 local function tooltipShown()
