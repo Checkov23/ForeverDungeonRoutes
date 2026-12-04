@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.6
+
+Route fixes in Dire Maul and Blackrock Depths.
+
+- Dire Maul East: the way to Hydrospawn stays inside his room, and from him the route takes the door in the north
+  east corner and the hallway up to Zevrim Thornhoof.
+- Dire Maul North: from Slip'kik to Kromcrush the route follows the two ramps instead of going through a wall.
+- Dire Maul West: the route is redrawn with the same boss order and takes the stairs down into the pit. The note to
+  jump into the pit is gone.
+- Blackrock Depths: after the Shadowforge Lock the route takes the walkway and the bridge into the West Garrison
+  instead of crossing the drop. The note about the lock now sits at the lock.
+- No new files: /reload is enough. Coming from 1.5.3 or older: quit and restart the game once (1.5.4 added a file).
+
 ## 1.5.5
 
 A tidier map, and a note when a fight pauses your position.
