@@ -404,7 +404,14 @@ end
 -- dragged over the dots and Shift-click still sets the own marker there.
 local function questOnEnter(pin)
 	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+	-- since the quest work of 04.12.2026: the boss a dot stands for (his stop on another route, or one of the many that
+	-- drop it) as at the stop, and where the places come from, as at the "!" (narrow maps do not show the "!")
+	local boss = pin.boss and DR.LocText(pin.boss, "name")
+	if boss and boss ~= "" then
+		GameTooltip:AddLine(boss, 1, 0.82, 0)
+	end
 	DR.QuestGoals:AddLines(GameTooltip, pin.goals)
+	GameTooltip:AddLine(L["Places from the CMaNGOS database (classic); in Forever some may differ or be missing."], 0.6, 0.6, 0.6, true)
 	GameTooltip:Show()
 end
 
@@ -527,7 +534,9 @@ local function legendOnEnter(button)
 	GameTooltip:Show()
 end
 
--- The "!" left of the padlock (since 1.6.0): the quest goals on the map on or off.
+-- The "!" left of the padlock (since 1.6.0): the quest goals on the map on or off. Its tooltip names the quests of the
+-- log that need something here, each open goal with its progress and, where it shows only on other levels of the map,
+-- which; with none of them it says so, but only where the game tells what the log holds (unknown is not none).
 local function questToggleOnEnter(button)
 	GameTooltip:SetOwner(button, "ANCHOR_LEFT")
 	if DR.db.showQuests == false then
@@ -537,6 +546,12 @@ local function questToggleOnEnter(button)
 		GameTooltip:SetText(L["Quest goals shown"], 1, 1, 1)
 		GameTooltip:AddLine(L["Yellow dots: where in this dungeon to find what the quests in your log need. Click to hide them."],
 			0.9, 0.9, 0.9, true)
+	end
+	local goals = DR.QuestGoals and View.key and DR.QuestGoals:Open(View.key) or {}
+	if #goals > 0 then
+		DR.QuestGoals:AddLines(GameTooltip, goals, View.floor, View.route)
+	elseif DR.QuestGoals and DR.QuestGoals:LogAnswers(View.key) then
+		GameTooltip:AddLine(L["No quest in your log needs anything in this dungeon right now."], 0.9, 0.9, 0.9, true)
 	end
 	GameTooltip:AddLine(L["Places from the CMaNGOS database (classic); in Forever some may differ or be missing."], 0.6, 0.6, 0.6, true)
 	GameTooltip:Show()
@@ -904,8 +919,9 @@ function View:Create(parent)
 	self.lock = lock
 	self:UpdateLock()
 	-- the quest goals on or off (since 1.6.0): a "!" in the quest
-	-- yellow left of the padlock and in its look, only while a quest of the log needs something in the dungeon shown
-	-- (Layout); the same setting as the box behind the gear button
+	-- yellow left of the padlock and in its look, wherever the addon knows quest goals in the dungeon shown, whatever the
+	-- log holds (Layout; since the quest review of 04.12.2026); the same setting as the box behind the gear button and
+	-- the button at the minimap
 	local quest = CreateFrame("Button", nil, frame)
 	quest:SetSize(26, 26)
 	quest:SetPoint("RIGHT", lock, "LEFT", -4, 0)
@@ -1136,8 +1152,8 @@ function View:Layout()
 	-- enough, the small map only at about its first size)
 	self.help:SetShown(w >= HELP_MIN_W)
 	self.lock:SetShown(w >= HELP_MIN_W) -- the padlock with it (since 1.3.2)
-	-- the quest goals on or off beside it (since 1.6.0), while a quest of the log needs something here
-	self.questToggle:SetShown(w >= HELP_MIN_W and self.questOpen == true)
+	-- the quest goals on or off beside it (since 1.6.0), wherever the addon knows quest goals in this dungeon
+	self.questToggle:SetShown(w >= HELP_MIN_W and self.questData == true)
 	self:UpdateQuestToggle()
 	self:SizeQuestPins()
 	self.width = w
@@ -1429,7 +1445,7 @@ function View:UpdateRoom()
 		-- in a fight the locator rests and the arrow stays faint where it was (Locator.lua): the otherwise empty line says
 		-- so until the fight is over (Oliver, 03.12.2026). A room's name standing here stays, as it goes on during the
 		-- fight, and without the arrow there is no place that waits (review of 03.12.2026)
-		text = L["Position paused during the fight"]
+		text = L["Position paused in combat"]
 	end
 	if text then
 		self.status:SetText(text)
@@ -1683,6 +1699,7 @@ end
 function View:Refresh()
 	self.route = self.key and DR:GetActiveRoute(self.key)
 	self.questOpen = self.key ~= nil and DR.QuestGoals ~= nil and DR.QuestGoals:HasOpen(self.key)
+	self.questData = self.key ~= nil and DR.QuestGoals ~= nil and DR.QuestGoals:Has(self.key) -- the "!" (Layout)
 	self:ReleasePins()
 	if self.route and self.floor then
 		self:AddPins()
@@ -1690,7 +1707,7 @@ function View:Refresh()
 	if self.floor then
 		self:AddMapNotes()
 	end
-	-- since 1.6.0 the places of the quest goals (Quests.lua); questOpen also shows the "!" (Layout)
+	-- since 1.6.0 the places of the quest goals (Quests.lua)
 	if self.floor and self.questOpen and DR.db.showQuests ~= false then
 		self:AddQuestPins()
 	end
@@ -2438,7 +2455,7 @@ end
 function View:AddQuestPins()
 	for _, place in ipairs(DR.QuestGoals:Places(self.key, self.floor, self.route)) do
 		local pin = acquire(self, self.questPins, "numQuests", createQuestPin)
-		pin.goals = place.goals
+		pin.goals, pin.boss = place.goals, place.boss
 		self:PlacePin(pin, place.u, place.v)
 	end
 	self.questDot = nil -- the dots just placed get their size

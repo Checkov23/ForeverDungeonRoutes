@@ -6,7 +6,8 @@ local L = DR.L
 -- highlight are the game's own minimap button art (file IDs, present in the Forever client).
 -- With a broker display (Titan Panel, ChocolateBar, ElvUI datatexts and the like) the same
 -- clicks work from its bar too (LibDataBroker launcher, since 1.2.6). Since 1.5.0 the button keeps to the edge of a
--- square minimap, and where another addon brought LibDBIcon it is one of that library's buttons (below).
+-- square minimap, and where another addon brought LibDBIcon it is one of that library's buttons (below). Since 1.6.0
+-- a Shift-click and a box in the right-click menu show or hide the quest goals on the map.
 
 local ICON = "Interface\\AddOns\\ForeverDungeonRoutes\\media\\icon"
 local RING, BACKGROUND, HIGHLIGHT = 136430, 136467, 136477
@@ -70,6 +71,13 @@ end
 local function options(_, root)
 	root:CreateTitle(L["Forever Dungeon Routes"])
 	root:CreateButton(L["Show or hide the route map"], function() DR.Window:Toggle() end)
+	-- since 1.6.0 the quest goals on the map on or off here too (asked for on 04.12.2026), the same setting as the "!"
+	-- on the map and the box behind the gear button, for the window and the small map alike
+	if DR.QuestGoals then -- a file of 1.6.0, which the game only finds after a start
+		root:CreateCheckbox(L["Quest goals on the map"], function() return DR.db.showQuests ~= false end, function()
+			DR:SetShowQuests(DR.db.showQuests == false)
+		end)
+	end
 	root:CreateCheckbox(L["Small display in dungeons"], function() return DR.db.showTracker end, function()
 		DR.db.showTracker = not DR.db.showTracker
 		DR:Fire("SETTINGS_CHANGED", "showTracker")
@@ -86,9 +94,58 @@ local function options(_, root)
 	end)
 end
 
--- minimap button and broker entry: a click shows or hides the map, a right-click opens the switches
+-- The tooltips of the button and of the broker entry (and of LibDBIcon's button, which shows the broker's): what the
+-- clicks do and, since 1.6.0, Shift-click for the quest goals and whether they show.
+local function questLines(tooltip)
+	if not DR.QuestGoals then return end -- Quests.lua is a file of 1.6.0: without a start of the game, no quest goals
+	tooltip:AddLine(L["Shift-click: quest goals on or off"], 0.4, 0.8, 1)
+	if DR.db.showQuests == false then
+		tooltip:AddLine(L["Quest goals hidden"], 0.62, 0.62, 0.62)
+	else
+		tooltip:AddLine(L["Quest goals shown"], 1, 0.82, 0)
+	end
+end
+
+local function buttonOnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+	GameTooltip:SetText(L["Forever Dungeon Routes"], 1, 1, 1)
+	GameTooltip:AddLine(L["Click: show or hide the map\nRight-click: options\nDrag: move the button"], 0.4, 0.8, 1)
+	questLines(GameTooltip)
+	GameTooltip:Show()
+end
+
+local function brokerTooltip(tooltip)
+	tooltip:AddLine(L["Forever Dungeon Routes"], 1, 1, 1)
+	tooltip:AddLine(L["Click: show or hide the map\nRight-click: options"], 0.4, 0.8, 1)
+	questLines(tooltip)
+end
+
+-- After a Shift-click the tooltip still open over what was clicked tells the new state at once (LibDBIcon shows the
+-- broker's lines in a tooltip of its own).
+local function retell(owner)
+	if owner == button then
+		if owner:IsMouseOver() then buttonOnEnter(owner) end
+		return
+	end
+	local icons = DR.MinimapIcons
+	for _, tooltip in ipairs({ GameTooltip, icons and icons.tooltip or nil }) do
+		if tooltip.IsOwned and tooltip:IsShown() and tooltip:IsOwned(owner) then
+			tooltip:ClearLines()
+			brokerTooltip(tooltip)
+			tooltip:Show()
+		end
+	end
+end
+
+-- minimap button and broker entry: a click shows or hides the map, a right-click opens the switches; since 1.6.0 a
+-- Shift-click shows or hides the quest goals (the map stays as it is)
 local function click(owner, mouse)
 	if mouse ~= "RightButton" then
+		if DR.QuestGoals and IsShiftKeyDown() then
+			DR:SetShowQuests(DR.db.showQuests == false)
+			retell(owner)
+			return
+		end
 		DR.Window:Toggle()
 		return
 	end
@@ -123,12 +180,7 @@ local function build()
 		self:SetScript("OnUpdate", followCursor)
 	end)
 	button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
-	button:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		GameTooltip:SetText(L["Forever Dungeon Routes"], 1, 1, 1)
-		GameTooltip:AddLine(L["Click: show or hide the map\nRight-click: options\nDrag: move the button"], 0.4, 0.8, 1)
-		GameTooltip:Show()
-	end)
+	button:SetScript("OnEnter", buttonOnEnter)
 	button:SetScript("OnLeave", GameTooltip_Hide)
 	DR.MinimapButton = button
 end
@@ -170,10 +222,7 @@ local function addBroker()
 			icon = ICON,
 			iconCoords = { 0.1, 0.9, 0.1, 0.9 },
 			OnClick = click,
-			OnTooltipShow = function(tooltip)
-				tooltip:AddLine(L["Forever Dungeon Routes"], 1, 1, 1)
-				tooltip:AddLine(L["Click: show or hide the map\nRight-click: options"], 0.4, 0.8, 1)
-			end,
+			OnTooltipShow = brokerTooltip,
 		})
 	end
 	-- Since 1.5.0: where another addon brought LibDBIcon (many do), the minimap button is one of its buttons, so that

@@ -369,7 +369,10 @@ SlashCmdList.FOREVERDUNGEONROUTES = function(input)
 		if not DR.QuestGoals then -- a file of 1.6.0, which the game only finds after a start
 			DR:Print("quests: the quest goals come after a restart of the game (quit and start it again), /reload is not enough")
 		else
-			for _, line in ipairs(DR.QuestGoals:Describe(DR.Window:GetShownKey() or DR.currentKey)) do
+			-- the dungeon on the screen, else the one the player is in (as opening the map), else the last one shown
+			-- (since the quest work of 04.12.2026; before, the last one shown even with the map closed)
+			local key = (DR.Window:IsShown() and DR.Window:GetShownKey()) or DR.currentKey or DR.Window:GetShownKey()
+			for _, line in ipairs(DR.QuestGoals:Describe(key)) do
 				DR:Print("%s", line)
 			end
 		end

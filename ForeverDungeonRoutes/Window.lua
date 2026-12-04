@@ -1847,10 +1847,18 @@ end
 DR:On("ROUTE_CHANGED", refreshIfShown)
 DR:On("PROGRESS_CHANGED", refreshIfShown)
 -- since 1.6.0 (Quests.lua); not while a stop or note is dragged in the editor (drawing the pins again would drop it):
--- after it is let go
+-- after it is let go. Since the quest work of 04.12.2026 one wait at a time, and none with the map closed (opening it
+-- draws anyway).
+local questsWaiting = false
 local function questsChanged(key)
+	if not Window:IsShown() then return end
 	if DR.MapView:IsDragging() then
-		C_Timer.After(0.5, function() questsChanged(key) end)
+		if not questsWaiting then
+			questsWaiting = pcall(C_Timer.After, 0.5, function()
+				questsWaiting = false
+				questsChanged()
+			end)
+		end
 		return
 	end
 	refreshIfShown(key)

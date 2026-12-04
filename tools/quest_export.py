@@ -15,7 +15,8 @@ Je Quest die Ziele wie im Questlog, mit Anzahl, und wo sie in der Instanz zu fin
 Steht die Quelle als Halt in der Standardroute (gleicher englischer Name), kommt statt ihrer Spawns der
 Halt (stops), auch wenn die Quelle keinen Spawn hat (Bosse, die erst gerufen werden, wie Rend oder Gahz'rilla).
 Lassen mehr als MAX_HALTE Bosse und dazu weitere Gegner einen Gegenstand fallen (Dunkeleisenabschaum), ist kein
-Boss das Ziel: ihre Halte werden Punkte wie die übrigen Quellen. Die übrigen Spawns werden Punkte auf den Kartenebenen: Ebene nach dem Kartenrechteck, wo
+Boss das Ziel: ihre Halte stehen mit dem Merker dots in den Daten, die Laufzeit zeigt sie als Punkte an der heutigen
+Lage der Halte (seit dem 04.12.2026; vorher kopierte das Werkzeug die Lage, die nach einer Routenänderung veraltete). Die übrigen Spawns werden Punkte auf den Kartenebenen: Ebene nach dem Kartenrechteck, wo
 mehrere passen nach der Gebäudegruppe (Retail-UiMapAssignment mit Höhengrenze, neu nummerierte Kopien
 über die Lage wie in raeume_export.py, Obere Schwarzfelsspitze über die Raumnamen), sonst nach der
 Auffangzeile der Karte (WMOGroupID 0). Was auf keiner Ebene liegt oder unklar bleibt, fällt weg und
@@ -31,10 +32,12 @@ Zahl (of), damit die Laufzeit die Stelle nur nutzt, wo das Spiel ebenso viele li
 startet (item_template.startquest), ist kein Ziel: wer die Quest hat, hat ihn. Die neuen Dungeons von
 Forever fehlen in der Quelle.
 
-Aufruf: python -I quest_export.py <projektordner>
+Aufruf: python -I quest_export.py <projektordner> [<addon-ordner> [<berichtsordner>]]
 Ergebnis: addon/ForeverDungeonRoutes/Data/Quests.lua, addon/ForeverDungeonRoutes/Data/classic-db/
 (LICENSE.md und AUTHORS der Quelle unverändert, README.txt mit Herkunft und Änderungen),
-Bericht arbeit/quests/bericht.txt und arbeit/quests/quests.json (für die Prüfungen).
+Bericht arbeit/quests/bericht.txt und arbeit/quests/quests.json (für die Prüfungen). Ein anderer Addon-Ordner
+(etwa ein Arbeitsbaum des Addon-Repos) und ein anderer Berichtsordner lassen sich angeben, die Quelldaten bleiben
+unter <projektordner>/quelle.
 
 Eingaben: Im Projektordner liegt das Addon-Repo als Unterordner addon/, die Quelldaten unter quelle/. Selbst lädt
 das Werkzeug classic-db (nach quelle/cmangos) und über wago.tools mit den Hilfen aus raeume_export.py die Tabellen
@@ -493,13 +496,14 @@ def schreibe_lua(ziel: Path, daten, titel, heute):
         "local _, DR = ...",
         "",
         "-- [dungeonKey] = { [questID] = { goal, ... } }, goals in the order of the quest's objectives:",
-        "--   { kind, count, n = order, of = goals of the kind, id = item, stops = { stop name, ... },",
+        "--   { kind, count, n = order, of = goals of the kind, id = item, stops = { stop name, ... }, dots = true,",
         "--     pts = { [floor] = { u, v, u, v, ... } } }",
         "-- kind as C_QuestLog.GetQuestObjectives names it (\"monster\", \"item\", \"object\", \"event\"),",
         "-- count: how many the quest asks for; n: its place among the quest's objectives of its kind, of: how many of its",
         "-- kind the quest has (also those not found in a dungeon); id: the item of",
         "-- an item goal (its name finds the objective in the game's list); stops: English names of route stops that",
-        "-- drop or are the goal;",
+        "-- drop or are the goal; dots = true: the stops are not the goal but places among others (more than",
+        f"-- {MAX_HALTE} bosses and other enemies drop it): dots where the stops are, no mark at the stop;",
         "-- pts: where the goal (or what drops it) is found, u and v from 0 to 1 on the floor map. Places that",
         "-- several goals share (the same drop for several quests) stand once in P.",
     ]
@@ -538,6 +542,8 @@ def schreibe_lua(ziel: Path, daten, titel, heute):
                     teile.append(f"id = {ziel_['id']}")
                 if ziel_["stops"]:
                     teile.append("stops = { " + ", ".join(lua_str(s) for s in ziel_["stops"]) + " }")
+                if ziel_.get("dots"):
+                    teile.append("dots = true")
                 if ziel_["pts"]:
                     k = json.dumps(ziel_["pts"], sort_keys=True)
                     teile.append(f"pts = P[{geteilt[k]}]" if k in geteilt else "pts = " + pts_lua(ziel_["pts"]))
@@ -552,7 +558,8 @@ def schreibe_lua(ziel: Path, daten, titel, heute):
 
 def main() -> None:
     projekt = Path(sys.argv[1])
-    addon = projekt / "addon" / "ForeverDungeonRoutes"
+    addon = Path(sys.argv[2]) if len(sys.argv) > 2 else projekt / "addon" / "ForeverDungeonRoutes"
+    berichte = Path(sys.argv[3]) if len(sys.argv) > 3 else projekt / "arbeit" / "quests"
     ordner = projekt / "quelle" / "cmangos"
     hole_quelle(ordner)
     db = ordner / "classicdb_z2815.sqlite"
@@ -567,7 +574,6 @@ def main() -> None:
     besitzer = {e: d["key"] for d in dungeons for e in d["ebenen"]}
     ebenen_je, wege = lade_ebenen(projekt, [d for d in dungeons if MIT_RAIDS or not d["raid"]], rechtecke)
     halt_namen = {d["key"]: {norm(h["name"]): h["name"] for h in halte.get(d["key"], [])} for d in dungeons}
-    halt_von = {d["key"]: {h["name"]: h for h in reversed(halte.get(d["key"], []))} for d in dungeons}
     dungeon_von = {d["key"]: d for d in dungeons}
     heute = time.strftime("%Y-%m-%d")
 
@@ -686,32 +692,34 @@ def main() -> None:
                             ohne_halt[key][nm] += 1
                     u, v = ebenen_je[m].karte(e, x, y)
                     ergebnis[key]["pts"][e].add((u, v))
-            # Bosse ohne Spawn in der Quelle: der Halt gleichen Namens, nach denselben Regeln wie ein Spawn
+            # Bosse ohne Spawn in der Quelle: der Halt gleichen Namens, nach denselben Regeln wie ein Spawn. Ganz ohne
+            # Spawn (anteil None) nur, wenn das Questlog die Quest keinem anderen Dungeon zuordnet (seit dem 04.12.2026:
+            # sonst kam die Valthalak-Kette 8966 bis 8968 an Kormok in Scholomance, ihr Boss wird woanders gerufen)
             for key, halt in ohne_spawn:
                 d = dungeon_von[key]
                 m = d["instanz"]
                 if m not in ebenen_je or (d["raid"] and not MIT_RAIDS):
                     continue
-                if zone_karte == m or anteil is None or anteil >= ANTEIL:
+                if zone_karte == m or (anteil is None and zone_karte is None) or (anteil is not None and anteil >= ANTEIL):
                     ergebnis[key]["stops"].add(halt)
                     halte_ohne_spawn.append(f"{key}: {qid} {r['Title']}: {text}: Halt {halt}")
                 else:
-                    raus[m].append(f"{qid} {r['Title']}: {text} (Halt {halt} ohne Spawn, {100 * anteil:.0f} % in Dungeons)")
+                    grund = (f"{100 * anteil:.0f} % in Dungeons" if anteil is not None
+                             else "kein Spawn, das Questlog nennt einen anderen Dungeon")
+                    raus[m].append(f"{qid} {r['Title']}: {text} (Halt {halt} ohne Spawn, {grund})")
             vorher = geschrieben
             for key, inhalt in ergebnis.items():
                 stops = sorted(inhalt["stops"])
-                if art == "item" and len(stops) > MAX_HALTE and any(inhalt["pts"].values()):
-                    # viele Bosse und dazu weitere Gegner lassen es fallen: kein Boss ist das Ziel, die Halte werden Punkte
+                dots = art == "item" and len(stops) > MAX_HALTE and any(inhalt["pts"].values())
+                if dots:
+                    # viele Bosse und dazu weitere Gegner lassen es fallen: kein Boss ist das Ziel, die Halte werden
+                    # Punkte; die Laufzeit setzt sie an die Lage der Halte (dots), statt dass eine Kopie veraltet
                     viele_halte.append(f"{key}: {qid} {r['Title']}: {text}: {len(stops)} Halte als Punkte")
-                    for name in stops:
-                        h = halt_von[key][name]
-                        inhalt["pts"][h["ebene"]].add((h["u"], h["v"]))
-                    stops = []
                 pts = {e: zusammenlegen(p) for e, p in inhalt["pts"].items() if p}
                 if not pts and not stops:
                     continue
                 daten[key][qid].append(dict(art=art, anzahl=anzahl, nr=stelle, von=nr[art], id=ding, stops=stops,
-                                            pts=pts, text=text, ordnung=len(daten[key][qid])))
+                                            dots=dots, pts=pts, text=text, ordnung=len(daten[key][qid])))
                 titel[qid] = r["Title"]
                 stat["Ziele"] += 1
                 stat["Punkte"] += sum(len(p) for p in pts.values())
@@ -781,14 +789,14 @@ def main() -> None:
     for m in sorted(raus):
         bericht.append(f"Instanz {m}, nicht übernommen (Questlog woanders, unter {100 * ANTEIL:.0f} % in Dungeons):")
         bericht.extend("    " + t for t in sorted(set(raus[m])))
-    (projekt / "arbeit" / "quests").mkdir(parents=True, exist_ok=True)
-    (projekt / "arbeit" / "quests" / "bericht.txt").write_text("\n".join(bericht) + "\n", encoding="utf-8")
-    (projekt / "arbeit" / "quests" / "quests.json").write_text(json.dumps(
+    berichte.mkdir(parents=True, exist_ok=True)
+    (berichte / "bericht.txt").write_text("\n".join(bericht) + "\n", encoding="utf-8")
+    (berichte / "quests.json").write_text(json.dumps(
         {k: {str(qid): [dict(art=z["art"], anzahl=z["anzahl"], n=z["nr"], of=z["von"], id=z["id"], stops=z["stops"],
-                             pts={str(e): p for e, p in z["pts"].items()}) for z in zs]
+                             dots=z.get("dots", False), pts={str(e): p for e, p in z["pts"].items()}) for z in zs]
              for qid, zs in v.items()} for k, v in daten.items()}, ensure_ascii=False, indent=0), encoding="utf-8")
     print("\n".join(bericht[:12]))
-    print(f"... Bericht: {projekt / 'arbeit' / 'quests' / 'bericht.txt'}")
+    print(f"... Bericht: {berichte / 'bericht.txt'}")
 
 
 if __name__ == "__main__":

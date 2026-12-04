@@ -106,13 +106,15 @@ local function defaultStops(key)
 end
 
 -- Whether a stop of a route stands for the default stop a goal names: the same name, the same fight, or one of the
--- names of the default stop in any language (a stop of an own route, renamed or made in German).
+-- names of the default stop in any language (a stop of an own route, renamed or made in German). Where both stops know
+-- their fight, the fight alone decides (since the quest work of 04.12.2026: the names in nine languages cost hundreds
+-- of comparisons per drawing in Scholomance; the tick of a boss goes by the fight as well, stopMatches in Routes.lua).
 local function sameStop(key, stop, name)
 	if stop.name == name then return true end
 	local std = defaultStops(key)[name]
 	if not std then return false end
-	local fight = DR:GetStopEncounter(key, stop)
-	if fight and fight == DR:GetStopEncounter(key, std) then return true end
+	local fight, other = DR:GetStopEncounter(key, stop), DR:GetStopEncounter(key, std)
+	if fight and other then return fight == other end
 	return type(stop.name) == "string" and DR.HasName ~= nil and DR.HasName(std, stop.name)
 end
 
@@ -121,6 +123,15 @@ local function onRoute(key, route, name)
 		if sameStop(key, stop, name) then return true end
 	end
 	return false
+end
+
+-- The stop a goal names: the route's own where it has it (an own route may have moved or renamed it; true), else the
+-- default route's.
+local function stopFor(key, route, name)
+	for _, stop in ipairs(route and route.stops or {}) do
+		if sameStop(key, stop, name) then return stop, true end
+	end
+	return defaultStops(key)[name], false
 end
 
 -- How well an objective's text names a thing: 3 the name and then its count ("Name: 3/10", also with the wide colon of
@@ -206,7 +217,7 @@ end
 -- bags holding enough.
 local function progress(goal, o, how, quest, index)
 	local entry = { kind = goal[1], count = goal[2], n = goal.n, of = goal.of, item = goal.id, stops = goal.stops,
-		pts = goal.pts, quest = quest, index = index, done = quest.complete, known = false }
+		dots = goal.dots, pts = goal.pts, quest = quest, index = index, done = quest.complete, known = false }
 	local bag = goal[1] == "item" and goal.id and bagCount(goal.id) or nil
 	local need = o and o.need or goal[2]
 	if o and bag and how == "place" and o.have and math.min(o.have, need) ~= math.min(bag, need) then
@@ -267,7 +278,7 @@ function QuestGoals:Active(key)
 	return list
 end
 
--- Whether a quest of the log still needs something in this dungeon (the "!" on the map shows only then).
+-- Whether a quest of the log still needs something in this dungeon (its dots and marks, the line in the key to the signs).
 function QuestGoals:HasOpen(key)
 	for _, quest in ipairs(self:Active(key)) do
 		for _, goal in ipairs(quest.goals) do
@@ -277,14 +288,40 @@ function QuestGoals:HasOpen(key)
 	return false
 end
 
--- The open goals a stop of a route stands for (or a default stop's English name), or nil.
+-- The open goals of the quests of the log in this dungeon, quest by quest (the tooltip of the "!", since 1.6.0).
+function QuestGoals:Open(key)
+	local list = {}
+	for _, quest in ipairs(self:Active(key)) do
+		for _, goal in ipairs(quest.goals) do
+			if not goal.done then list[#list + 1] = goal end
+		end
+	end
+	return list
+end
+
+-- Whether the addon knows quest goals in this dungeon: the "!" on the map stands there whatever the log holds (since
+-- the quest review of 04.12.2026), so the quest goals can be switched on and off before the first quest.
+function QuestGoals:Has(key)
+	return key ~= nil and DR.QuestData ~= nil and DR.QuestData[key] ~= nil
+end
+
+-- Whether the game tells if the quests of this dungeon are in the log: a secret or missing answer is unknown, not none.
+function QuestGoals:LogAnswers(key)
+	local data = key and DR.QuestData and DR.QuestData[key]
+	local id = data and next(data)
+	local api = C_QuestLog
+	return id ~= nil and api ~= nil and type(call(api.IsOnQuest, id)) == "boolean"
+end
+
+-- The open goals a stop of a route stands for (or a default stop's English name), or nil. Not the stops that are only
+-- places among others (dots: more than three bosses drop it, so none of them is the goal; they get dots, Places).
 function QuestGoals:AtStop(key, stop)
 	if type(stop) == "string" then stop = { name = stop } end
 	if type(stop) ~= "table" then return nil end
 	local found
 	for _, quest in ipairs(self:Active(key)) do
 		for _, goal in ipairs(quest.goals) do
-			if not goal.done and goal.stops then
+			if not goal.done and goal.stops and not goal.dots then
 				for _, name in ipairs(goal.stops) do
 					if sameStop(key, stop, name) then
 						found = found or {}
@@ -300,10 +337,12 @@ end
 
 -- The places of the open goals on a floor: { { u, v, goals = { goal, ... } }, ... }; places closer than GRID come once,
 -- with all their goals. A boss of a goal that the route shown lacks (an own route, or another route of the dungeon)
--- gets a dot where its default route has it.
+-- gets a dot where its default route has it. Stops that are only places among others (dots) get a dot where the stop
+-- is now (the data name them instead of a copy of their place, which a moved stop would leave behind).
 function QuestGoals:Places(key, floor, route)
 	local places, at = {}, {}
-	local function add(u, v, goal)
+	-- boss: the stop a dot stands for, named in its tooltip (since the quest work of 04.12.2026)
+	local function add(u, v, goal, boss)
 		local id = math.floor(u * GRID + 0.5) .. ":" .. math.floor(v * GRID + 0.5)
 		local place = at[id]
 		if not place then
@@ -311,6 +350,7 @@ function QuestGoals:Places(key, floor, route)
 			at[id] = place
 			places[#places + 1] = place
 		end
+		place.boss = place.boss or boss
 		for _, other in ipairs(place.goals) do
 			if other == goal then return end
 		end
@@ -324,9 +364,9 @@ function QuestGoals:Places(key, floor, route)
 					add(pts[i], pts[i + 1], goal)
 				end
 				for _, name in ipairs(goal.stops or {}) do
-					local std = defaultStops(key)[name]
-					if std and std.x and std.y and DR.OnFloor(std, floor) and not onRoute(key, route, name) then
-						add(std.x, std.y, goal)
+					local stop, own = stopFor(key, route, name)
+					if stop and stop.x and stop.y and DR.OnFloor(stop, floor) and (goal.dots or not own) then
+						add(stop.x, stop.y, goal, stop)
 					end
 				end
 			end
@@ -345,9 +385,29 @@ local function fresh(goal)
 	return goal
 end
 
+-- The map levels a goal shows on, in the order of the dungeon's levels: its dots, and its boss at the stop of the route
+-- shown or, where that lacks it, of the default route (as the map draws them, Places and AtStop).
+local function levelsOf(key, goal, route)
+	local list = {}
+	local dungeon = DR:GetDungeon(key)
+	for _, floor in ipairs(dungeon and dungeon.floors or {}) do
+		local here = goal.pts ~= nil and goal.pts[floor] ~= nil
+		for _, name in ipairs(not here and goal.stops or {}) do
+			local stop = stopFor(key, route, name)
+			if stop and DR.OnFloor(stop, floor) then
+				here = true
+				break
+			end
+		end
+		if here then list[#list + 1] = floor end
+	end
+	return list
+end
+
 -- The goals in a tooltip: the quest's title in yellow, below each goal with the game's words and progress (or the
--- count in the bags), or a line saying the progress is unknown.
-function QuestGoals:AddLines(tooltip, goals)
+-- count in the bags), or a line saying the progress is unknown. With a floor (the "!", since 1.6.0) a goal that shows
+-- only on other levels of the map says which.
+function QuestGoals:AddLines(tooltip, goals, floor, route)
 	local last
 	for _, old in ipairs(goals) do
 		local goal = fresh(old)
@@ -365,6 +425,16 @@ function QuestGoals:AddLines(tooltip, goals)
 		else
 			tooltip:AddLine(L["Quest goal, progress unknown"], 0.75, 0.75, 0.75, true)
 		end
+		if floor then
+			local names, here = {}, false
+			for _, level in ipairs(levelsOf(goal.quest.key, goal, route)) do
+				if level == floor then here = true end
+				names[#names + 1] = DR:GetFloorName(level)
+			end
+			if not here and #names > 0 then
+				tooltip:AddLine(L["On another map level"] .. ": " .. table.concat(names, ", "), 0.7, 0.7, 0.7, true)
+			end
+		end
 	end
 end
 
@@ -375,12 +445,16 @@ function QuestGoals:Describe(key)
 	if not key then
 		return { "quests: no dungeon shown or entered" }
 	end
-	local count, any = 0, nil
-	for id in pairs(data or {}) do
-		count, any = count + 1, any or id
+	local setting = DR.db and DR.db.showQuests == false and "off" or "on"
+	if not data then -- not "0" and "none of these quests is in your log": the addon knows no goals here (new dungeons, raids)
+		return { ("quests: dungeon %s, the addon has no quest goals here yet (only for the classic dungeons), setting %s")
+			:format(key, setting) }
 	end
-	local lines = { ("quests: dungeon %s, quests of the addon with goals here %d, setting %s"):format(key, count,
-		DR.db and DR.db.showQuests == false and "off" or "on") }
+	local count = 0
+	for _ in pairs(data) do
+		count = count + 1
+	end
+	local lines = { ("quests: dungeon %s, quests of the addon with goals here %d, setting %s"):format(key, count, setting) }
 	for _, quest in ipairs(self:Active(key)) do
 		lines[#lines + 1] = ("%d %s%s"):format(quest.id, quest.title or "?", quest.complete and " (complete)" or "")
 		for _, goal in ipairs(quest.goals) do
@@ -395,7 +469,8 @@ function QuestGoals:Describe(key)
 			end
 			lines[#lines + 1] = ("  %s %s x%d%s: %s%s%s%s%s"):format(goal.kind, tostring(goal.n), goal.count,
 				goal.item and (" item " .. goal.item) or "", state, goal.how and (" (by " .. goal.how .. ")") or "",
-				goal.done and ", done" or "", goal.stops and (", stops " .. table.concat(goal.stops, "/")) or "",
+				goal.done and ", done" or "",
+				goal.stops and (", stops " .. table.concat(goal.stops, "/") .. (goal.dots and " as dots" or "")) or "",
 				#floors > 0 and (", places " .. table.concat(floors, " ")) or "")
 		end
 		local objs = objectives(quest.id)
@@ -412,9 +487,7 @@ function QuestGoals:Describe(key)
 		end
 	end
 	if #lines == 1 then
-		local api = C_QuestLog
-		local answer = any and api and type(call(api.IsOnQuest, any)) == "boolean"
-		lines[2] = (answer or not any) and "  none of these quests is in your log"
+		lines[2] = self:LogAnswers(key) and "  none of these quests is in your log"
 			or "  the game does not answer which quests are in your log"
 	end
 	return lines
@@ -451,10 +524,11 @@ local function later()
 end
 
 -- The game loads names of all kinds of items and quests (bags, chat links): only the ones asked for above matter
--- (ITEM_DATA_LOAD_RESULT: an item's name came, so an objective may now be found by it).
+-- (ITEM_DATA_LOAD_RESULT: an item's name came, so an objective may now be found by it). BAG_UPDATE_DELAYED (since the
+-- quest work of 04.12.2026): a goal the game has no objective for counts the bags, and the bags change without the log.
 local frame = CreateFrame("Frame")
 for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "QUEST_DATA_LOAD_RESULT",
-	"ITEM_DATA_LOAD_RESULT" }) do
+	"ITEM_DATA_LOAD_RESULT", "BAG_UPDATE_DELAYED" }) do
 	pcall(frame.RegisterEvent, frame, event)
 end
 frame:SetScript("OnEvent", function(_, event, id)
