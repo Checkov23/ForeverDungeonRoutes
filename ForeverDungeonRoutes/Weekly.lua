@@ -288,7 +288,7 @@ local function build()
 		else
 			Weekly:HideThisWeek()
 		end
-		-- clicked away by mistake? (Oliver, 25.11.2026)
+		-- clicked away by mistake?
 		DR:Print(L["The weekly quest is hidden. To show it again, right-click the button at the minimap or open the settings of the map (/fdr)."])
 	end)
 	close:SetScript("OnEnter", function(self)

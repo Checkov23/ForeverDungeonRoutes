@@ -98,7 +98,7 @@ end
 -- clicks do and, since 1.6.0, Shift-click for the quest goals and whether they show.
 local function questLines(tooltip)
 	if not DR.QuestGoals then return end -- Quests.lua is a file of 1.6.0: without a start of the game, no quest goals
-	tooltip:AddLine(L["Shift-click: quest goals on or off"], 0.4, 0.8, 1)
+	tooltip:AddLine(L["Shift-click: quest goals on/off"], 0.4, 0.8, 1)
 	if DR.db.showQuests == false then
 		tooltip:AddLine(L["Quest goals hidden"], 0.62, 0.62, 0.62)
 	else

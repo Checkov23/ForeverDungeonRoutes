@@ -129,7 +129,7 @@ for _, theme in ipairs(DR.THEMES) do byKey[theme.key] = theme end
 
 -- The pictures of the style "Gilded" (since 1.2.0, media\frame, panel, chevron ...) are files the game
 -- finds only after a start: after an update with /reload only they are missing, and the game shows such
--- pictures bright green (Oliver, 14.11.2026). Whether the game has them: SetTexture tells (success).
+-- pictures bright green. Whether the game has them: SetTexture tells (success).
 local mediaOk, hinted
 function DR.MediaReady(recheck)
 	if mediaOk == nil or recheck then

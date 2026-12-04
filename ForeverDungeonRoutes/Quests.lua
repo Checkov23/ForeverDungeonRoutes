@@ -217,7 +217,7 @@ end
 -- bags holding enough.
 local function progress(goal, o, how, quest, index)
 	local entry = { kind = goal[1], count = goal[2], n = goal.n, of = goal.of, item = goal.id, stops = goal.stops,
-		dots = goal.dots, pts = goal.pts, quest = quest, index = index, done = quest.complete, known = false }
+		pts = goal.pts, quest = quest, index = index, done = quest.complete, known = false }
 	local bag = goal[1] == "item" and goal.id and bagCount(goal.id) or nil
 	local need = o and o.need or goal[2]
 	if o and bag and how == "place" and o.have and math.min(o.have, need) ~= math.min(bag, need) then
@@ -313,15 +313,16 @@ function QuestGoals:LogAnswers(key)
 	return id ~= nil and api ~= nil and type(call(api.IsOnQuest, id)) == "boolean"
 end
 
--- The open goals a stop of a route stands for (or a default stop's English name), or nil. Not the stops that are only
--- places among others (dots: more than three bosses drop it, so none of them is the goal; they get dots, Places).
+-- The open goals a stop of a route stands for (or a default stop's English name), or nil: its boss is the goal or drops
+-- it, also where many bosses drop the item (since the quest work of 04.12.2026; before, those stops got only a dot,
+-- hidden under the stop).
 function QuestGoals:AtStop(key, stop)
 	if type(stop) == "string" then stop = { name = stop } end
 	if type(stop) ~= "table" then return nil end
 	local found
 	for _, quest in ipairs(self:Active(key)) do
 		for _, goal in ipairs(quest.goals) do
-			if not goal.done and goal.stops and not goal.dots then
+			if not goal.done and goal.stops then
 				for _, name in ipairs(goal.stops) do
 					if sameStop(key, stop, name) then
 						found = found or {}
@@ -337,8 +338,8 @@ end
 
 -- The places of the open goals on a floor: { { u, v, goals = { goal, ... } }, ... }; places closer than GRID come once,
 -- with all their goals. A boss of a goal that the route shown lacks (an own route, or another route of the dungeon)
--- gets a dot where its default route has it. Stops that are only places among others (dots) get a dot where the stop
--- is now (the data name them instead of a copy of their place, which a moved stop would leave behind).
+-- gets a dot where its default route has it; a boss the route has gets the mark at its stop wherever the stop is now
+-- (AtStop; the data name the stops instead of a copy of their place, which a moved stop would leave behind).
 function QuestGoals:Places(key, floor, route)
 	local places, at = {}, {}
 	-- boss: the stop a dot stands for, named in its tooltip (since the quest work of 04.12.2026)
@@ -365,7 +366,7 @@ function QuestGoals:Places(key, floor, route)
 				end
 				for _, name in ipairs(goal.stops or {}) do
 					local stop, own = stopFor(key, route, name)
-					if stop and stop.x and stop.y and DR.OnFloor(stop, floor) and (goal.dots or not own) then
+					if stop and stop.x and stop.y and DR.OnFloor(stop, floor) and not own then
 						add(stop.x, stop.y, goal, stop)
 					end
 				end
@@ -470,7 +471,7 @@ function QuestGoals:Describe(key)
 			lines[#lines + 1] = ("  %s %s x%d%s: %s%s%s%s%s"):format(goal.kind, tostring(goal.n), goal.count,
 				goal.item and (" item " .. goal.item) or "", state, goal.how and (" (by " .. goal.how .. ")") or "",
 				goal.done and ", done" or "",
-				goal.stops and (", stops " .. table.concat(goal.stops, "/") .. (goal.dots and " as dots" or "")) or "",
+				goal.stops and (", stops " .. table.concat(goal.stops, "/")) or "",
 				#floors > 0 and (", places " .. table.concat(floors, " ")) or "")
 		end
 		local objs = objectives(quest.id)

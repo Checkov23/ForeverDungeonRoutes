@@ -14,9 +14,11 @@ Je Quest die Ziele wie im Questlog, mit Anzahl, und wo sie in der Instanz zu fin
   - Orte erkunden: Bereichsauslöser (areatrigger_involvedrelation, Lage aus AreaTrigger des Forever-Clients)
 Steht die Quelle als Halt in der Standardroute (gleicher englischer Name), kommt statt ihrer Spawns der
 Halt (stops), auch wenn die Quelle keinen Spawn hat (Bosse, die erst gerufen werden, wie Rend oder Gahz'rilla).
-Lassen mehr als MAX_HALTE Bosse und dazu weitere Gegner einen Gegenstand fallen (Dunkeleisenabschaum), ist kein
-Boss das Ziel: ihre Halte stehen mit dem Merker dots in den Daten, die Laufzeit zeigt sie als Punkte an der heutigen
-Lage der Halte (seit dem 04.12.2026; vorher kopierte das Werkzeug die Lage, die nach einer Routenänderung veraltete). Die übrigen Spawns werden Punkte auf den Kartenebenen: Ebene nach dem Kartenrechteck, wo
+Das gilt auch, wenn mehr als MAX_HALTE Bosse und dazu weitere Gegner einen Gegenstand fallen lassen
+(Dunkeleisenabschaum): seit dem 04.12.2026 bekommen ihre Halte die Marke wie die übrigen, der Bericht nennt solche
+Ziele (vorher kopierte das Werkzeug ihre Lage als Punkte, die nach einer Routenänderung veraltete, danach zeigte die
+Laufzeit sie kurz als Punkte unter dem Halt). Die übrigen Spawns werden Punkte auf den Kartenebenen: Ebene nach dem
+Kartenrechteck, wo
 mehrere passen nach der Gebäudegruppe (Retail-UiMapAssignment mit Höhengrenze, neu nummerierte Kopien
 über die Lage wie in raeume_export.py, Obere Schwarzfelsspitze über die Raumnamen), sonst nach der
 Auffangzeile der Karte (WMOGroupID 0). Was auf keiner Ebene liegt oder unklar bleibt, fällt weg und
@@ -88,7 +90,7 @@ MIT_RAIDS = False  # Schlachtzüge: Ruf- und Setquests verlangen dort Beute von 
 ANTEIL = 0.5       # Mindestanteil der Spawns in Instanzen, wenn das Questlog die Quest woanders einordnet
 ANTEIL_ZONE = 0.2  # ordnet das Questlog sie hier ein: Mindestanteil für Allerweltsbeute (keine Questbeute); gemessen
                    # 03.12.2026: Manatrank 3 %, Sternrubin 10 %, Süßer Nektar 13 % draußen, Zerbrochene Halskette 25 % drin
-MAX_HALTE = 3      # mehr Bosse, die einen Gegenstand fallen lassen, und dazu weitere Gegner: Punkte statt Halte
+MAX_HALTE = 3      # mehr Bosse, die einen Gegenstand fallen lassen, und dazu weitere Gegner: im Bericht genannt
 # Questlog-Zonen der Dungeons, die als Gebiet vor dem Eingang auf dem Kontinent stehen: Schwarzfelsspitze,
 # Schwarzfelstiefen, Gnomeregan, Zul'Farrak, Uldaman, Kral der Klingenhauer
 ZONEN_VOR = {1583: 229, 1584: 230, 133: 90, 978: 209, 1517: 70, 1717: 47}
@@ -496,14 +498,13 @@ def schreibe_lua(ziel: Path, daten, titel, heute):
         "local _, DR = ...",
         "",
         "-- [dungeonKey] = { [questID] = { goal, ... } }, goals in the order of the quest's objectives:",
-        "--   { kind, count, n = order, of = goals of the kind, id = item, stops = { stop name, ... }, dots = true,",
+        "--   { kind, count, n = order, of = goals of the kind, id = item, stops = { stop name, ... },",
         "--     pts = { [floor] = { u, v, u, v, ... } } }",
         "-- kind as C_QuestLog.GetQuestObjectives names it (\"monster\", \"item\", \"object\", \"event\"),",
         "-- count: how many the quest asks for; n: its place among the quest's objectives of its kind, of: how many of its",
         "-- kind the quest has (also those not found in a dungeon); id: the item of",
         "-- an item goal (its name finds the objective in the game's list); stops: English names of route stops that",
-        "-- drop or are the goal; dots = true: the stops are not the goal but places among others (more than",
-        f"-- {MAX_HALTE} bosses and other enemies drop it): dots where the stops are, no mark at the stop;",
+        "-- drop or are the goal (the mark at the stop, also where many bosses drop it);",
         "-- pts: where the goal (or what drops it) is found, u and v from 0 to 1 on the floor map. Places that",
         "-- several goals share (the same drop for several quests) stand once in P.",
     ]
@@ -542,8 +543,6 @@ def schreibe_lua(ziel: Path, daten, titel, heute):
                     teile.append(f"id = {ziel_['id']}")
                 if ziel_["stops"]:
                     teile.append("stops = { " + ", ".join(lua_str(s) for s in ziel_["stops"]) + " }")
-                if ziel_.get("dots"):
-                    teile.append("dots = true")
                 if ziel_["pts"]:
                     k = json.dumps(ziel_["pts"], sort_keys=True)
                     teile.append(f"pts = P[{geteilt[k]}]" if k in geteilt else "pts = " + pts_lua(ziel_["pts"]))
@@ -710,16 +709,15 @@ def main() -> None:
             vorher = geschrieben
             for key, inhalt in ergebnis.items():
                 stops = sorted(inhalt["stops"])
-                dots = art == "item" and len(stops) > MAX_HALTE and any(inhalt["pts"].values())
-                if dots:
-                    # viele Bosse und dazu weitere Gegner lassen es fallen: kein Boss ist das Ziel, die Halte werden
-                    # Punkte; die Laufzeit setzt sie an die Lage der Halte (dots), statt dass eine Kopie veraltet
-                    viele_halte.append(f"{key}: {qid} {r['Title']}: {text}: {len(stops)} Halte als Punkte")
+                if art == "item" and len(stops) > MAX_HALTE and any(inhalt["pts"].values()):
+                    # viele Bosse und dazu weitere Gegner lassen es fallen: alle ihre Halte bekommen die Marke (seit
+                    # dem 04.12.2026, vorher Punkte), der Bericht nennt das Ziel
+                    viele_halte.append(f"{key}: {qid} {r['Title']}: {text}: {len(stops)} Halte")
                 pts = {e: zusammenlegen(p) for e, p in inhalt["pts"].items() if p}
                 if not pts and not stops:
                     continue
                 daten[key][qid].append(dict(art=art, anzahl=anzahl, nr=stelle, von=nr[art], id=ding, stops=stops,
-                                            dots=dots, pts=pts, text=text, ordnung=len(daten[key][qid])))
+                                            pts=pts, text=text, ordnung=len(daten[key][qid])))
                 titel[qid] = r["Title"]
                 stat["Ziele"] += 1
                 stat["Punkte"] += sum(len(p) for p in pts.values())
@@ -779,7 +777,7 @@ def main() -> None:
         bericht.append("")
     bericht.append(f"Bosse ohne Spawn in der Quelle, als Halt übernommen ({len(halte_ohne_spawn)}):")
     bericht.extend("    " + t_ for t_ in halte_ohne_spawn)
-    bericht.append(f"Mehr als {MAX_HALTE} Bosse und weitere Gegner, Halte als Punkte ({len(viele_halte)}):")
+    bericht.append(f"Mehr als {MAX_HALTE} Bosse und weitere Gegner, alle Halte mit Marke ({len(viele_halte)}):")
     bericht.extend("    " + t_ for t_ in viele_halte)
     bericht.append(f"Nur über die Questlog-Zone übernommen, unter {100 * ANTEIL:.0f} % in Dungeons ({len(ueber_zone)}):")
     bericht.extend("    " + t_ for _, t_ in sorted(ueber_zone))
@@ -793,7 +791,7 @@ def main() -> None:
     (berichte / "bericht.txt").write_text("\n".join(bericht) + "\n", encoding="utf-8")
     (berichte / "quests.json").write_text(json.dumps(
         {k: {str(qid): [dict(art=z["art"], anzahl=z["anzahl"], n=z["nr"], of=z["von"], id=z["id"], stops=z["stops"],
-                             dots=z.get("dots", False), pts={str(e): p for e, p in z["pts"].items()}) for z in zs]
+                             pts={str(e): p for e, p in z["pts"].items()}) for z in zs]
              for qid, zs in v.items()} for k, v in daten.items()}, ensure_ascii=False, indent=0), encoding="utf-8")
     print("\n".join(bericht[:12]))
     print(f"... Bericht: {berichte / 'bericht.txt'}")

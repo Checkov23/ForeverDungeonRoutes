@@ -15,8 +15,8 @@ local DB_DEFAULTS = {
 	showRoom = false,   -- rooms glow on the map: the player's own (gold) and, with showGroup, the group's (blue);
 	                    -- since 1.0.13 off at first, since 1.0.14 for the group too; the map follows the rooms either way
 	showRoomName = false, -- the name of the player's room in the lower left of the map ("You are in: ...") always: from
-	                    -- 1.3.0 always, since 1.5.3 at first only while the map shows no arrow of the player (Oliver,
-	                    -- 02.12.2026: the arrow shows where one is, and the map is less full); this setting shows it always
+	                    -- 1.3.0 always, since 1.5.3 at first only while the map shows no arrow of the player (the arrow
+	                    -- shows where one is, and the map is less full); this setting shows it always
 	showGroup = true,   -- the others in the group with this addon (since 1.2.4): a small number in their room and a
 	                    -- legend in the corner of the map with name and room
 	onEnter = "mini",   -- on entering a dungeon: "mini" (small map), "window" (the route map) or "none"
@@ -91,14 +91,14 @@ function DR.UpgradeSettings(db)
 		db.listChannel = false
 		db.listChannelOptIn = true
 	end
-	-- Since 1.3.7 the map shows the game's minimap pictures first, as the minimap in the game does (Oliver, 22.11.2026: "da
-	-- kann man sich besser orientieren"), with the switch "Minimap | Map" on every map. On once for everyone, as until
+	-- Since 1.3.7 the map shows the game's minimap pictures first, as the minimap in the game does (they make it
+	-- easier to find one's way), with the switch "Minimap | Map" on every map. On once for everyone, as until
 	-- then it was off unless chosen; the drawn map chosen again stays.
 	if not db.gameMinimapFirst then
 		db.gameMinimap = true
 		db.gameMinimapFirst = true
 	end
-	-- Since 1.3.13 the route line is the thinnest by default (Oliver, 25.11.2026: the thin one shows the most and is used
+	-- Since 1.3.13 the route line is the thinnest by default (the thin one shows the most and is used
 	-- most). Once for everyone who still has the old default 4, as every player has it saved; a width chosen later stays.
 	if not db.lineWidthThin then
 		if db.lineWidth == 4 then db.lineWidth = 3 end
@@ -274,7 +274,7 @@ end
 
 -- Finds the dungeon and its wing once more, as on entering (instance and the game's map, else the rooms and
 -- kills), and the map shows where the player is: an "internal reload" for a player who loaded the addon
--- inside a dungeon and sees another one (Oliver, 14.11.2026). The crosshair on the map does this.
+-- inside a dungeon and sees another one. The crosshair on the map does this.
 function DR:Redetect()
 	self:OnZoneChanged()
 	if self.currentKey then

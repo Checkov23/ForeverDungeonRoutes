@@ -1654,7 +1654,7 @@ end
 -- the same on several floors does not tell the level (Uldaman's Hall of the Crafters runs from the upper level down to
 -- Archaedas; Blackrock Depths' Shadowforge City, Gnomeregan's halls and 19 more): there the floor of the route's next
 -- open boss where the room reaches it, else the shown floor where it has the room, else the floor with most of it.
--- Since 1.3.6; before, the shown floor won, and going down in Uldaman the map stayed up (Oliver, 19.11.2026).
+-- Since 1.3.6; before, the shown floor won, and going down in Uldaman the map stayed up.
 local function floorOfRoom(key, room)
 	local nextFloor = nextBossFloor(key)
 	if nextFloor and DR.Room:OnFloor(room, nextFloor) then

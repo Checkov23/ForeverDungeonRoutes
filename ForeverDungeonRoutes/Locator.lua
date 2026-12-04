@@ -16,7 +16,7 @@ local _, DR = ...
 -- direction from where the game puts its navigation marker on the screen, and else the way the player walks over a
 -- few yards. OneForAll © Smoergi. Written anew for this addon; of Dungeon Maps Navigation only its ideas, while some
 -- lines and numbers follow OneForAll closely (marked there).
--- Since 1.5.3 (Oliver, 02.12.2026: "bei oneforall läuft es deutlich smoother") it follows OneForAll's map more closely
+-- Since 1.5.3 it follows OneForAll's map more closely, where the locating runs smoother
 -- (OneForAll © Smoergi): walking, four distances make a place (a new place after nearly every distance; such a place
 -- only near the last one, as far as the player can have walked), only six flight masters take turns, and the place
 -- turns faint only after three seconds without a new one. Standing, the flight master whose marker is in view stays
@@ -413,8 +413,8 @@ function Locator:Wanted()
 end
 
 -- Whether only a fight keeps the locator from running (since 1.5.5): the map says so in its lower left corner, as the
--- arrow stays faint at the last place until the first new place after the fight (Oliver, 03.12.2026: a hint "when
--- you are in a fight, that the locating is paused then").
+-- arrow stays faint at the last place until the first new place after the fight (a hint that the
+-- locating is paused in a fight).
 function Locator:PausedForFight()
 	return inCombat() and not dead() and needed()
 end
