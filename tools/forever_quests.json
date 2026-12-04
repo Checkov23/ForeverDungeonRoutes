@@ -1,0 +1,262 @@
+{
+	"about": ["Quest goals of WoW Forever's own quests, which the CMaNGOS world database classic-db does not know: the quests of", "the nine new dungeons and, in old dungeons, so far In Demand - Titan Relics in the Sunken Temple. tools/quest_export.py", "adds them to Data/Quests.lua. Compiled on 2026-12-04 from public quest databases (Wowhead, WarcraftDB, Warcraft Tavern,", "foreverchanges.pro, QuestieDB) and checked against each other; only facts: IDs, counts, order, which boss is the goal", "or drops it. No places: a goal names the stops of the default route (Data/DefaultRoutes.lua) where its boss stands,", "or none (then the goal stands only in the list at the \"!\")."],
+	"fields": ["quests: { dungeonKey: { questID: { title, goals: [ goal, ... ] } } }, goals in the order of the quest's objectives", "goal: kind (\"monster\", \"item\", \"object\", \"event\", as C_QuestLog.GetQuestObjectives names it; an NPC of the quest", "data, a kill credit too, is a monster, as for classic-db), count, n (place among the quest's objectives of its kind),", "of (how many of its kind the quest has, also those in another dungeon), id (the item of an item goal), what (English", "name of the item, monster or object, for reading only), stops (English stop names of the default route: the boss that", "is or drops the goal)"],
+	"quests": {
+		"alcazprison": {
+			"95262": { "title": "The Secret Prison", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 2, "stops": ["Blazeroar"]},
+				{"kind": "monster", "count": 1, "n": 2, "of": 2}
+			] },
+			"95309": { "title": "No Orc Left Behind", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 1, "stops": ["Commander Folkar"]}
+			] },
+			"95454": { "title": "The Honor of the Kor'kron", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 2, "stops": ["Blazeroar"]},
+				{"kind": "monster", "count": 1, "n": 2, "of": 2}
+			] },
+			"96332": { "title": "A Little Payback", "goals": [
+				{"kind": "monster", "count": 15, "n": 1, "of": 2, "what": "Strashaz Soldier"},
+				{"kind": "monster", "count": 8, "n": 2, "of": 2, "what": "Strashaz Enchantress"},
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 273883, "what": "Ca'zass's Head", "stops": ["Tidemistress Ca'zass"]}
+			] },
+			"96334": { "title": "Blood Red Bandanas", "goals": [
+				{"kind": "item", "count": 8, "n": 1, "of": 1, "id": 274028, "what": "Blood Red Bandana", "stops": ["Overseer Wrex", "Katerina the Cleaner", "The Questioner"]}
+			] },
+			"96335": { "title": "The Man in the Iron Chains", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 274029, "what": "Ornate Shackle Key", "stops": ["The Questioner"]}
+			] },
+			"96381": { "title": "A Bit of Wet Work", "goals": [
+				{"kind": "monster", "count": 15, "n": 1, "of": 2, "what": "Strashaz Soldier"},
+				{"kind": "monster", "count": 8, "n": 2, "of": 2, "what": "Strashaz Enchantress"},
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 273883, "what": "Ca'zass's Head", "stops": ["Tidemistress Ca'zass"]}
+			] },
+			"96772": { "title": "The Dragon's Journal", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 276890, "what": "Zarla's Journal", "stops": ["Blazeroar"]}
+			] }
+		},
+		"blackmawhold": {
+			"92065": { "title": "Blackmaw Reclamation", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 249692, "what": "Head of Varrox Bleakhoof", "stops": ["Varrox Bleakhoof"]}
+			] },
+			"92066": { "title": "The Twin Bears", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 2, "id": 249694, "what": "Totem of Ursoc"},
+				{"kind": "item", "count": 1, "n": 2, "of": 2, "id": 249693, "what": "Totem of Ursol"}
+			] },
+			"92067": { "title": "Feeding Time!", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 249695, "what": "Fel-Tainted Flesh"}
+			] },
+			"92069": { "title": "Claws That Rend, Tusks that Gore", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 2, "id": 249697, "what": "Claws of the Great Bear", "stops": ["Withermaw"]},
+				{"kind": "item", "count": 1, "n": 2, "of": 2, "id": 249696, "what": "Tusks of the Unbroken", "stops": ["Bonesnout the Unbroken"]}
+			] },
+			"92343": { "title": "Get to the Roots of It", "goals": [
+				{"kind": "item", "count": 10, "n": 1, "of": 1, "id": 250773, "what": "Nordrassil Root Cap"}
+			] },
+			"92344": { "title": "Get to the Roots of It", "goals": [
+				{"kind": "item", "count": 10, "n": 1, "of": 1, "id": 250773, "what": "Nordrassil Root Cap"}
+			] },
+			"96088": { "title": "In Demand - Titan Relics", "goals": [
+				{"kind": "item", "count": 1, "n": 2, "of": 3, "id": 272027, "what": "Mark of Xavius", "stops": ["Varrox Bleakhoof"]}
+			] },
+			"96246": { "title": "Blackmaw Pouches", "goals": [
+				{"kind": "item", "count": 5, "n": 1, "of": 1, "id": 273050, "what": "Blackmaw Pouch", "stops": ["Gortek the Apprentice", "Varrox Bleakhoof", "Unbound Spirit", "Blackmaw Behemoth", "Moontouched Wanderer", "Bonesnout the Unbroken", "Impaan the Imprisoner", "Elder Shaman Bloodmane", "Withermaw"]}
+			] },
+			"97173": { "title": "Blackmaw Magic", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 276893, "what": "Blackmaw Ritual Totem", "stops": ["Elder Shaman Bloodmane"]}
+			] },
+			"97198": { "title": "Blackmaw Magic", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 276893, "what": "Blackmaw Ritual Totem", "stops": ["Elder Shaman Bloodmane"]}
+			] },
+			"97327": { "title": "Blackmaw Pouches", "goals": [
+				{"kind": "item", "count": 5, "n": 1, "of": 1, "id": 273050, "what": "Blackmaw Pouch", "stops": ["Gortek the Apprentice", "Varrox Bleakhoof", "Unbound Spirit", "Blackmaw Behemoth", "Moontouched Wanderer", "Bonesnout the Unbroken", "Impaan the Imprisoner", "Elder Shaman Bloodmane", "Withermaw"]}
+			] },
+			"99187": { "title": "The Reliquary of Tyr", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 286415, "what": "Reliquary of Tyr", "stops": ["Elder Shaman Bloodmane"]}
+			] }
+		},
+		"dalaran": {
+			"92456": { "title": "A Green Sample", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 251983, "what": "Fel Infused Blossom"}
+			] },
+			"92457": { "title": "Starving Arcane", "goals": [
+				{"kind": "monster", "count": 8, "n": 1, "of": 3, "what": "Seeking Remnant"},
+				{"kind": "monster", "count": 8, "n": 2, "of": 3, "what": "Saturated Remnant"},
+				{"kind": "monster", "count": 8, "n": 3, "of": 3, "what": "Mana Echo"}
+			] },
+			"92458": { "title": "Heart of Disruption", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 251961, "what": "Arcane Mote", "stops": ["Shade of the Archmage"]}
+			] },
+			"92489": { "title": "Power Overwhelming", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 1, "what": "Arcanic Enigma", "stops": ["Mana Elemental"]}
+			] },
+			"96984": { "title": "Heart of Disruption", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 251961, "what": "Arcane Mote", "stops": ["Shade of the Archmage"]}
+			] },
+			"96986": { "title": "The Grave Knight", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 1, "what": "Atrexis the Grave Knight", "stops": ["Atrexis the Grave Knight"]}
+			] },
+			"96987": { "title": "Opportunistic Education", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 275996, "what": "The Founding of Dalaran"}
+			] },
+			"96988": { "title": "Source of Power", "goals": [
+				{"kind": "item", "count": 6, "n": 1, "of": 1, "id": 275997, "what": "Cracked Sentry Core"}
+			] }
+		},
+		"drownedcity": {
+			"95775": { "title": "The Drowned City", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 4, "id": 270308, "what": "The First Tablet of I'lalai"},
+				{"kind": "item", "count": 1, "n": 2, "of": 4, "id": 270309, "what": "The Second Tablet of I'lalai"},
+				{"kind": "item", "count": 1, "n": 3, "of": 4, "id": 270310, "what": "The Third Tablet of I'lalai"},
+				{"kind": "item", "count": 1, "n": 4, "of": 4, "id": 270311, "what": "The Fourth Tablet of I'lalai"}
+			] },
+			"95776": { "title": "The Only Good Brinescale...", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 1, "what": "Var'Taka", "stops": ["Var'Taka"]}
+			] },
+			"95787": { "title": "Take Two With Water", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 4, "id": 270308, "what": "The First Tablet of I'lalai"},
+				{"kind": "item", "count": 1, "n": 2, "of": 4, "id": 270309, "what": "The Second Tablet of I'lalai"},
+				{"kind": "item", "count": 1, "n": 3, "of": 4, "id": 270310, "what": "The Third Tablet of I'lalai"},
+				{"kind": "item", "count": 1, "n": 4, "of": 4, "id": 270311, "what": "The Fourth Tablet of I'lalai"}
+			] },
+			"95788": { "title": "Magics of the Drowned City", "goals": [
+				{"kind": "item", "count": 5, "n": 1, "of": 1, "id": 270343, "what": "I'lalai Fetish"}
+			] },
+			"95789": { "title": "Shady Saltseers", "goals": [
+				{"kind": "item", "count": 10, "n": 1, "of": 1, "id": 270333, "what": "Voodoo-Infused Artifact"}
+			] },
+			"95791": { "title": "The Saltseer Captain", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 2, "what": "Captain Dreadrise", "stops": ["Captain Dreadrise"]},
+				{"kind": "monster", "count": 3, "n": 2, "of": 2, "what": "Saltseer Coroner"}
+			] },
+			"96774": { "title": "Ancient Gurubashi Idol", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 276894, "what": "Ancient Gurubashi Idol", "stops": ["Deathless Guardians"]}
+			] },
+			"97130": { "title": "Ancient Gurubashi Secrets", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 276894, "what": "Ancient Gurubashi Idol", "stops": ["Deathless Guardians"]}
+			] }
+		},
+		"excavationsite": {
+			"95646": { "title": "Horrors in the Highland", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 270180, "what": "Horrible Rootcore", "stops": ["Highland Horror"]}
+			] },
+			"95647": { "title": "Lost in the Thicket Things", "goals": [
+				{"kind": "event", "count": 1, "n": 1, "of": 1}
+			] },
+			"95682": { "title": "Open the Maw", "goals": [
+				{"kind": "monster", "count": 2, "n": 1, "of": 2, "what": "Dragonmaw Saboteur"},
+				{"kind": "monster", "count": 4, "n": 2, "of": 2, "what": "Dragonmaw Warder"},
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 284844, "what": "Dragonmaw Dispatch"}
+			] },
+			"95697": { "title": "Changing Tastes", "goals": [
+				{"kind": "item", "count": 4, "n": 1, "of": 1, "id": 271100, "what": "Thicket Raptor Meat", "stops": ["Shadetooth"]}
+			] },
+			"95772": { "title": "Songblade Search", "goals": [
+				{"kind": "event", "count": 1, "n": 1, "of": 1}
+			] },
+			"98815": { "title": "Highland Hides", "goals": [
+				{"kind": "item", "count": 4, "n": 1, "of": 1, "id": 284845, "what": "Thicket Raptor Hide", "stops": ["Shadetooth"]}
+			] }
+		},
+		"hallofthanes": {
+			"96393": { "title": "Old Ironforge Incursion", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 274286, "what": "Durgen Dirgehammer's Head", "stops": ["Durgen Dirgehammer"]}
+			] },
+			"96394": { "title": "The Restless Dead", "goals": [
+				{"kind": "monster", "count": 15, "n": 1, "of": 2, "what": "Enraged Apparition"},
+				{"kind": "monster", "count": 10, "n": 2, "of": 2, "what": "Tormented Soul"}
+			] },
+			"96395": { "title": "An Ancient Grudge", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 1, "what": "Faldrim Anvilmar", "stops": ["Faldrim Anvilmar"]}
+			] },
+			"96403": { "title": "Important Heirlooms", "goals": [
+				{"kind": "item", "count": 8, "n": 1, "of": 1, "id": 274289, "what": "Dwarven Heirloom"}
+			] }
+		},
+		"kroldok": {
+			"94968": { "title": "Eye of Mugg", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 267086, "what": "Eye of Mugg", "stops": ["Overseer Mugg"]}
+			] },
+			"94969": { "title": "Krol'dok No More!", "goals": [
+				{"kind": "event", "count": 1, "n": 1, "of": 1}
+			] },
+			"94972": { "title": "Tome of Twilight", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 267104, "what": "Tome of Twilight", "stops": ["Nar'gurk"]}
+			] },
+			"94975": { "title": "A Token of Vengeance", "goals": [
+				{"kind": "item", "count": 15, "n": 1, "of": 1, "id": 267091, "what": "Cultist Ear", "stops": ["Twilight Commander Zarmok", "Zalfan Moonshadow"]}
+			] },
+			"94982": { "title": "Eye of Mugg", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 267086, "what": "Eye of Mugg", "stops": ["Overseer Mugg"]}
+			] },
+			"94983": { "title": "Twilight Mementos", "goals": [
+				{"kind": "item", "count": 8, "n": 1, "of": 1, "id": 267234, "what": "Twilight Bangle", "stops": ["Zalfan Moonshadow", "Twilight Commander Zarmok"]}
+			] },
+			"94984": { "title": "Tome of Twilight", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 267104, "what": "Tome of Twilight", "stops": ["Nar'gurk"]}
+			] },
+			"95056": { "title": "Krol'dok No More!", "goals": [
+				{"kind": "event", "count": 1, "n": 1, "of": 1}
+			] },
+			"96771": { "title": "Vengeance of the Highborne", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 1, "what": "Zalfan Moonshadow", "stops": ["Zalfan Moonshadow"]}
+			] }
+		},
+		"ruinsoflordaeron": {
+			"92401": { "title": "A Frightened Request", "goals": [
+				{"kind": "event", "count": 1, "n": 1, "of": 1}
+			] },
+			"92421": { "title": "Light's Justice", "goals": [
+				{"kind": "item", "count": 25, "n": 1, "of": 1, "id": 268580, "what": "Intact Limbs"}
+			] },
+			"92422": { "title": "The Wrath of Rath'mael", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 1, "what": "Rath'mael", "stops": ["Rath'mael"]}
+			] },
+			"95195": { "title": "Bloodied Insignia", "goals": [
+				{"kind": "item", "count": 10, "n": 1, "of": 1, "id": 268540, "what": "Bloodied Insignia"}
+			] },
+			"95216": { "title": "The New Plague", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 275443, "what": "Highly Toxic Strain", "stops": ["Witherfang"]}
+			] },
+			"95250": { "title": "Abominable Creatures", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 268518, "what": "Head of the Baron", "stops": ["The Butcher"]}
+			] }
+		},
+		"shapersterrace": {
+			"95790": { "title": "Digestible Research", "goals": [
+				{"kind": "item", "count": 15, "n": 1, "of": 1, "id": 271972, "what": "Partially Digested Journal Page"}
+			] },
+			"95924": { "title": "Panic at the Digsite", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 3, "what": "Venomridge", "stops": ["Venomridge"]},
+				{"kind": "monster", "count": 6, "n": 2, "of": 3, "what": "Ravasaur Matriarch"},
+				{"kind": "monster", "count": 9, "n": 3, "of": 3, "what": "Ironhide Ravasaur"}
+			] },
+			"95925": { "title": "Mapping the Way Forward", "goals": [
+				{"kind": "monster", "count": 1, "n": 1, "of": 5},
+				{"kind": "monster", "count": 1, "n": 2, "of": 5},
+				{"kind": "monster", "count": 1, "n": 3, "of": 5},
+				{"kind": "monster", "count": 1, "n": 4, "of": 5},
+				{"kind": "monster", "count": 1, "n": 5, "of": 5}
+			] },
+			"95926": { "title": "The Dark Crystal", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 271771, "what": "Drained Crystal Fragment"}
+			] },
+			"95928": { "title": "Crystalline Elements", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 4, "id": 271894, "what": "Fiery Crystal"},
+				{"kind": "item", "count": 1, "n": 2, "of": 4, "id": 271898, "what": "Charged Crystal"},
+				{"kind": "item", "count": 1, "n": 3, "of": 4, "id": 271902, "what": "Noxious Crystal"},
+				{"kind": "item", "count": 1, "n": 4, "of": 4, "id": 271912, "what": "Moist Crystal"}
+			] },
+			"96088": { "title": "In Demand - Titan Relics", "goals": [
+				{"kind": "item", "count": 1, "n": 3, "of": 3, "id": 272028, "what": "Freya's Sigil", "stops": ["Nanaya"]}
+			] },
+			"97049": { "title": "Essence of Seeping Slimes", "goals": [
+				{"kind": "item", "count": 8, "n": 1, "of": 1, "id": 276235, "what": "Seeping Slime Essence"}
+			] }
+		},
+		"sunkentemple": {
+			"96088": { "title": "In Demand - Titan Relics", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 3, "id": 272026, "what": "Ysera's Tear", "stops": ["Shade of Eranikus"]}
+			] }
+		}
+	}
+}

@@ -11,3 +11,8 @@ order and item; the positions where the goals spawn were turned into points on t
 rounded to 0.001 and merged when closer than 10 map pixels; goals dropped by a boss on the addon's
 default route point to that stop instead. The tool that does this is tools/quest_export.py in
 https://github.com/Checkov23/ForeverDungeonRoutes.
+
+Data/Quests.lua also holds the goals of WoW Forever's own quests, which classic-db does not know (the quests
+of the nine new dungeons and, in the Sunken Temple, In Demand - Titan Relics). They do not come from
+classic-db: tools/forever_quests.json in the same repository lists them, compiled from public quest databases
+(only facts such as IDs, counts, order and which boss is the goal or drops it, no places).

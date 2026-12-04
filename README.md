@@ -163,7 +163,9 @@ replace them.
   map and in the stop list. Hover for the quest and your progress. The "!" left of the padlock stands in every
   dungeon with quest goals: it lists the quests of your log that still need something there and shows or hides
   the goals, as does a Shift-click on the minimap button. The places come from the CMaNGOS world database for
-  classic WoW, so in WoW: Forever some may differ or be missing; the nine new dungeons and the raids have none yet.
+  classic WoW, so in WoW: Forever some may differ or be missing. The quests of the nine new dungeons come from Forever
+  quest databases, with no places: their bosses get the yellow dot at their stop, and goals without a boss stand only
+  in the list at the "!". The raids have no quest goals yet.
 - Route from the last run: the addon notes where the bosses fell; one click makes a route of it.
 - Route editor: paths, side paths, stops and notes; drag to move, undo. Editing a standard route
   creates a copy.
@@ -399,6 +401,8 @@ the stairs and ramps where you really take them. The short tips at the bosses fo
 guides of method.gg, wow.gg and Warcraft Tavern and the Warcraft Wiki, in our own words.
 
 The quest goals on the map come from classic-db, the world database of the CMaNGOS project (GPL v3), see License.
+Those of WoW: Forever's own quests (the nine new dungeons) were compiled from public quest databases
+(Wowhead, WarcraftDB, Warcraft Tavern, foreverchanges.pro, QuestieDB), only facts such as which boss a quest needs.
 
 That the Russian, Spanish (Mexico) and Italian game clients lack the tiles of the classic maps was found
 by the authors of [OpenMap](https://github.com/openmap-world/openmap) and RADD95's OpenMap TextureFix.
@@ -439,7 +443,9 @@ The quest goals in `ForeverDungeonRoutes/Data/Quests.lua` are made from classic-
 under the GPL v3; as classic-db names no later version, this file is under version 3 of the GPL. Its license,
 its authors, its note on Blizzard's material and what was changed are in
 [Data/classic-db](ForeverDungeonRoutes/Data/classic-db/README.txt); the file is made by
-[tools/quest_export.py](tools/quest_export.py).
+[tools/quest_export.py](tools/quest_export.py). The goals of WoW: Forever's own quests in the same file, which
+classic-db does not know, come from [tools/forever_quests.json](tools/forever_quests.json): IDs, counts, order and
+which boss is the goal or drops it, compiled from public quest databases, no places.
 
 The map pictures by Santiago Reyes in `ForeverDungeonRoutes/maps/` are not covered by the GPL, see
 [maps/CREDITS.txt](ForeverDungeonRoutes/maps/CREDITS.txt) for which ones they are. Neither are the map

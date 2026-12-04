@@ -4,7 +4,8 @@ local L = DR.L
 -- Quest goals on the map (since 1.6.0). For the quests in the player's log, where in the
 -- dungeon to find what they ask for: a yellow dot at each place, a yellow mark on a stop whose boss is a goal, and in
 -- the tooltips the goals with the progress the game tells. The places come from the CMaNGOS world database (classic
--- 1.12, Data/Quests.lua); Forever may have moved some.
+-- 1.12, Data/Quests.lua); Forever may have moved some. Forever's own quests (the new dungeons, since the quest work of
+-- 04.12.2026) come from a table compiled from quest databases (tools/forever_quests.json), with stops but no places.
 --
 -- Unknown is not done: a goal the game tells nothing about (no objective found for it, or the quest log not loaded
 -- yet) stays on the map until the game says the quest is complete, and its tooltip says the progress is unknown.
@@ -447,8 +448,8 @@ function QuestGoals:Describe(key)
 		return { "quests: no dungeon shown or entered" }
 	end
 	local setting = DR.db and DR.db.showQuests == false and "off" or "on"
-	if not data then -- not "0" and "none of these quests is in your log": the addon knows no goals here (new dungeons, raids)
-		return { ("quests: dungeon %s, the addon has no quest goals here yet (only for the classic dungeons), setting %s")
+	if not data then -- not "0" and "none of these quests is in your log": the addon knows no goals here (raids)
+		return { ("quests: dungeon %s, the addon has no quest goals here yet, setting %s")
 			:format(key, setting) }
 	end
 	local count = 0

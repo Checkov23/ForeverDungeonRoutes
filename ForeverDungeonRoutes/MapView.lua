@@ -411,7 +411,7 @@ local function questOnEnter(pin)
 		GameTooltip:AddLine(boss, 1, 0.82, 0)
 	end
 	DR.QuestGoals:AddLines(GameTooltip, pin.goals)
-	GameTooltip:AddLine(L["Places from the CMaNGOS database (classic); in Forever some may differ or be missing."], 0.6, 0.6, 0.6, true)
+	GameTooltip:AddLine(L["Places from CMaNGOS (classic) and Forever quest databases; some may differ or be missing."], 0.6, 0.6, 0.6, true)
 	GameTooltip:Show()
 end
 
@@ -553,7 +553,7 @@ local function questToggleOnEnter(button)
 	elseif DR.QuestGoals and DR.QuestGoals:LogAnswers(View.key) then
 		GameTooltip:AddLine(L["None of your quests needs anything here right now."], 0.9, 0.9, 0.9, true)
 	end
-	GameTooltip:AddLine(L["Places from the CMaNGOS database (classic); in Forever some may differ or be missing."], 0.6, 0.6, 0.6, true)
+	GameTooltip:AddLine(L["Places from CMaNGOS (classic) and Forever quest databases; some may differ or be missing."], 0.6, 0.6, 0.6, true)
 	GameTooltip:Show()
 end
 
@@ -1110,8 +1110,10 @@ function View:UpdateExtent()
 		end
 		local marker = self.key and DR:GetMarker(self.key)
 		if marker and marker.floor == floor then add(marker.x, marker.y) end
-		-- not the quest dots (since 1.6.0): no floor turned north has quest goals; should one get them, add the places
-		-- of DR.QuestGoals:Places here, else a dot outside the north rectangle would be cut off
+		-- not the quest dots (since 1.6.0): no floor turned north has quest places. Goals there (the new dungeons, since
+		-- the quest work of 04.12.2026) name stops of the standard route, which the north rectangle frames, so a dot at
+		-- such a stop stays inside it (szenario.lua checks it, PR14). Should a turned floor get places, add those of
+		-- DR.QuestGoals:Places here, else a dot outside the north rectangle would be cut off
 	end
 	local e = self.extent
 	if e and e[1] == x0 and e[2] == y0 and e[3] == x1 and e[4] == y1 then return false end
