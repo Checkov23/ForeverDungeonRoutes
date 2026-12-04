@@ -124,7 +124,7 @@ replace them.
   flight master is in front of you, the arrow points the way you walk. Without a place it rests a few seconds after
   each round while you stand, and where too few flight masters answer it stops for that dungeon. Only your own
   position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it was; in a
-  fight the lower left corner of the map says "Position paused during the fight" while your arrow waits there (since
+  fight the lower left corner of the map says "Position paused in combat" while your arrow waits there (since
   1.5.5; where the name of your room stands, it stays). The
   technique comes from Dungeon Maps Navigation by Stiven_RS (see Credits). A patch of the game may stop this; the
   addon then switches it off by itself, and the map shows your room as before.
