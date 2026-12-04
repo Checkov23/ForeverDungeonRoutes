@@ -429,7 +429,7 @@ The rough route of The Shaper's Terrace places the bosses after the video guide 
 
 Copyright (c) 2026 Checkov23. Forever Dungeon Routes is free software under the GNU General Public
 License, version 3 or (at your option) any later version (GPL-3.0-or-later), see [LICENSE](LICENSE).
-It comes without any warranty. Versions up to 1.5.5 were released under the MIT license and keep it.
+It comes without any warranty. Versions up to 1.5.6 were released under the MIT license and keep it.
 
 The quest goals in `ForeverDungeonRoutes/Data/Quests.lua` are made from classic-db, the world database of the
 [CMaNGOS](https://cmangos.net/) project ([cmangos/classic-db](https://github.com/cmangos/classic-db)), released
