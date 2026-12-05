@@ -4,8 +4,11 @@ local L = DR.L
 -- Quest goals on the map (since 1.6.0). For the quests in the player's log, where in the
 -- dungeon to find what they ask for: a yellow dot at each place, a yellow mark on a stop whose boss is a goal, and in
 -- the tooltips the goals with the progress the game tells. The places come from the CMaNGOS world database (classic
--- 1.12, Data/Quests.lua); Forever may have moved some. Forever's own quests (the new dungeons, since the quest work of
--- 04.12.2026) come from a table compiled from quest databases (tools/forever_quests.json), with stops but no places.
+-- 1.12, Data/Quests.lua); Forever may have moved some. Forever's own quests (the new dungeons since the quest work of
+-- 04.12.2026, and since 05.12.2026 some new quests in classic dungeons whose goal a boss drops) come from a table
+-- compiled from quest databases (tools/forever_quests.json), with stops but no places. Since 05.12.2026 some classic
+-- quests that Forever also has under a new number, or as a quest of its own for the other faction, get the goals of
+-- the old number under the new one too (aliases at the end of Data/Quests.lua, the same tables).
 --
 -- Unknown is not done: a goal the game tells nothing about (no objective found for it, or the quest log not loaded
 -- yet) stays on the map until the game says the quest is complete, and its tooltip says the progress is unknown.

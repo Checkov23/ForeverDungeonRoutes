@@ -1,6 +1,6 @@
 {
-	"about": ["Quest goals of WoW Forever's own quests, which the CMaNGOS world database classic-db does not know: the quests of", "the nine new dungeons and, in old dungeons, so far In Demand - Titan Relics in the Sunken Temple. tools/quest_export.py", "adds them to Data/Quests.lua. Compiled on 2026-12-04 from public quest databases (Wowhead, WarcraftDB, Warcraft Tavern,", "foreverchanges.pro, QuestieDB) and checked against each other; only facts: IDs, counts, order, which boss is the goal", "or drops it. No places: a goal names the stops of the default route (Data/DefaultRoutes.lua) where its boss stands,", "or none (then the goal stands only in the list at the \"!\")."],
-	"fields": ["quests: { dungeonKey: { questID: { title, goals: [ goal, ... ] } } }, goals in the order of the quest's objectives", "goal: kind (\"monster\", \"item\", \"object\", \"event\", as C_QuestLog.GetQuestObjectives names it; an NPC of the quest", "data, a kill credit too, is a monster, as for classic-db), count, n (place among the quest's objectives of its kind),", "of (how many of its kind the quest has, also those in another dungeon), id (the item of an item goal), what (English", "name of the item, monster or object, for reading only), stops (English stop names of the default route: the boss that", "is or drops the goal)"],
+	"about": ["Quest goals of WoW Forever's own quests, which the CMaNGOS world database classic-db does not know: the quests of", "the nine new dungeons and, in classic dungeons, some new quests whose goal a boss of the default route drops.", "tools/quest_export.py adds them to Data/Quests.lua. Compiled on 2026-12-04 from public quest databases (Wowhead,", "WarcraftDB, Warcraft Tavern, foreverchanges.pro, QuestieDB) and checked against each other; only facts: IDs, counts,", "order, which boss is the goal or drops it. No places: a goal names the stops of the default route", "(Data/DefaultRoutes.lua) where its boss stands, or none (then the goal stands only in the list at the \"!\").", "Aliases: classic quests that WoW Forever also lists under a new number, or as a quest of its own for the other faction", "with the same goals in the dungeons. The new number gets the goals that classic-db has for the old one, in the same", "dungeons. Listed are only pairs for which a public quest database names the dungeon goals of the old quest for the", "new number too."],
+	"fields": ["quests: { dungeonKey: { questID: { title, goals: [ goal, ... ] } } }, goals in the order of the quest's objectives", "goal: kind (\"monster\", \"item\", \"object\", \"event\", as C_QuestLog.GetQuestObjectives names it; an NPC of the quest", "data, a kill credit too, is a monster, as for classic-db), count, n (place among the quest's objectives of its kind),", "of (how many of its kind the quest has, also those in another dungeon), id (the item of an item goal), what (English", "name of the item, monster or object, for reading only), stops (English stop names of the default route: the boss that", "is or drops the goal)", "aliases: { newQuestID: oldQuestID }, the old one a quest of classic-db with goals in a dungeon. Data/Quests.lua gets", "no copy of these goals but, at its end, a line per dungeon that gives the new number the old one's goals."],
 	"quests": {
 		"alcazprison": {
 			"95262": { "title": "The Secret Prison", "goals": [
@@ -74,6 +74,14 @@
 				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 286415, "what": "Reliquary of Tyr", "stops": ["Elder Shaman Bloodmane"]}
 			] }
 		},
+		"blackrockdepths": {
+			"96075": { "title": "In Demand - Blackrock Legal Records", "goals": [
+				{"kind": "item", "count": 1, "n": 3, "of": 3, "id": 272019, "what": "Bronzebeard Wedding Contract", "stops": ["Emperor Dagran Thaurissan"]}
+			] },
+			"97197": { "title": "Fragment of the Firelands", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 277129, "what": "Fragment of the Firelands", "stops": ["Magmus"]}
+			] }
+		},
 		"dalaran": {
 			"92456": { "title": "A Green Sample", "goals": [
 				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 251983, "what": "Fel Infused Blossom"}
@@ -100,6 +108,21 @@
 			] },
 			"96988": { "title": "Source of Power", "goals": [
 				{"kind": "item", "count": 6, "n": 1, "of": 1, "id": 275997, "what": "Cracked Sentry Core"}
+			] }
+		},
+		"diremaul_east": {
+			"96076": { "title": "In Demand - Ancient Elven Curiosities", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 3, "id": 272020, "what": "Felvine Seed", "stops": ["Alzzin the Wildshaper"]}
+			] }
+		},
+		"diremaul_north": {
+			"96076": { "title": "In Demand - Ancient Elven Curiosities", "goals": [
+				{"kind": "item", "count": 1, "n": 2, "of": 3, "id": 272022, "what": "Earthstone Diamond Pinky Ring", "stops": ["King Gordok"]}
+			] }
+		},
+		"diremaul_west": {
+			"96076": { "title": "In Demand - Ancient Elven Curiosities", "goals": [
+				{"kind": "item", "count": 1, "n": 3, "of": 3, "id": 272021, "what": "Ancient Memento", "stops": ["Prince Tortheldrin"]}
 			] }
 		},
 		"drownedcity": {
@@ -201,6 +224,16 @@
 				{"kind": "monster", "count": 1, "n": 1, "of": 1, "what": "Zalfan Moonshadow", "stops": ["Zalfan Moonshadow"]}
 			] }
 		},
+		"lowerblackrock": {
+			"96075": { "title": "In Demand - Blackrock Legal Records", "goals": [
+				{"kind": "item", "count": 1, "n": 2, "of": 3, "id": 272018, "what": "Overseer's License", "stops": ["Overlord Wyrmthalak"]}
+			] }
+		},
+		"razorfenkraul": {
+			"96264": { "title": "Elemental Aid", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 274463, "what": "Tattered Note", "stops": ["Charlga Razorflank"]}
+			] }
+		},
 		"ruinsoflordaeron": {
 			"92401": { "title": "A Frightened Request", "goals": [
 				{"kind": "event", "count": 1, "n": 1, "of": 1}
@@ -257,6 +290,66 @@
 			"96088": { "title": "In Demand - Titan Relics", "goals": [
 				{"kind": "item", "count": 1, "n": 1, "of": 3, "id": 272026, "what": "Ysera's Tear", "stops": ["Shade of Eranikus"]}
 			] }
+		},
+		"upperblackrock": {
+			"96075": { "title": "In Demand - Blackrock Legal Records", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 3, "id": 272017, "what": "Nefarion's Remit", "stops": ["General Drakkisath"]}
+			] }
+		},
+		"zulfarrak": {
+			"96770": { "title": "The Witch Doctor's Head", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 277112, "what": "Zum'rah's Head", "stops": ["Witch Doctor Zum'rah"]}
+			] },
+			"96775": { "title": "Zum'rah's Head", "goals": [
+				{"kind": "item", "count": 1, "n": 1, "of": 1, "id": 277112, "what": "Zum'rah's Head", "stops": ["Witch Doctor Zum'rah"]}
+			] }
 		}
+	},
+	"aliases": {
+		"3911": 7201,
+		"7487": 7848,
+		"84147": 8905,
+		"84148": 8906,
+		"84149": 8907,
+		"84150": 8908,
+		"84151": 8909,
+		"84152": 8910,
+		"84153": 8911,
+		"84154": 8912,
+		"84155": 8913,
+		"84156": 8914,
+		"84157": 8915,
+		"84158": 8916,
+		"84159": 8917,
+		"84160": 8918,
+		"84161": 8919,
+		"84162": 8920,
+		"84163": 8926,
+		"84164": 8931,
+		"84165": 8932,
+		"84166": 8933,
+		"84167": 8934,
+		"84168": 8935,
+		"84169": 8936,
+		"84170": 8937,
+		"84179": 8951,
+		"84180": 8952,
+		"84181": 8953,
+		"84182": 8954,
+		"84183": 8955,
+		"84184": 8956,
+		"84186": 8959,
+		"84195": 8999,
+		"84196": 9000,
+		"84198": 9002,
+		"84200": 9004,
+		"84202": 9006,
+		"97168": 7667,
+		"97179": 7642,
+		"97411": 8908,
+		"97412": 8933,
+		"97414": 9002,
+		"97447": 8918,
+		"97448": 8942
 	}
 }
