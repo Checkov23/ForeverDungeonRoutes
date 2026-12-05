@@ -17,11 +17,12 @@ Quest goals on the map. For the quests in your quest log, the map shows where in
   Its tooltip says whether they show. The same works on the LibDBIcon button and in broker bars (Titan Panel and the
   like).
 - The places come from the CMaNGOS world database for classic WoW; in WoW: Forever some may differ or be missing. The
-  tooltip of a yellow dot says so, and a dot that stands for a boss the route shown lacks names the boss.
+  tooltip of a yellow dot tells where the places come from, and a dot that stands for a boss the route shown lacks
+  names the boss.
 - The nine new Forever dungeons have quest goals too, from Forever quest databases and with no places: a stop whose
   boss a quest needs gets the yellow dot at its corner, and goals without a boss stand only in the list at the "!". In
   the Sunken Temple, Shade of Eranikus is marked for Ysera's Tear (In Demand - Titan Relics).
-- Six of Forever's new quests in classic dungeons whose goal a boss drops have quest goals too: In Demand -
+- Six more of Forever's new quests in classic dungeons whose goal a boss drops have quest goals too: In Demand -
   Blackrock Legal Records, In Demand - Ancient Elven Curiosities, Fragment of the Firelands, The Witch Doctor's
   Head, Zum'rah's Head and Elemental Aid. The boss's stop gets the yellow dot at its corner; the two In Demand
   quests mark in each dungeon only the boss there.
@@ -45,10 +46,10 @@ Quest goals on the map. For the quests in your quest log, the map shows where in
   doors and corners on both map levels; the level change now sits in the middle of the ramp.
 - Dire Maul North (tribute run) and Dire Maul West: the route no longer cuts a wall corner.
 - Your own copies of these routes keep the old way: copy the standard route again.
-- License: from this version on the addon is under the GNU GPL (version 3 or later), as the quest data comes from
-  CMaNGOS (GPL). Versions up to 1.5.6 keep the MIT license.
-- Two new files since 1.5.6: quit and restart the game once, a /reload is not enough. Coming from 1.6.0-beta.1 or
-  beta.2: /reload is enough.
+- License: from this version on the addon is under the GNU GPL (version 3 or later), as the quest goals of the
+  classic dungeons come from CMaNGOS (GPL); the README has the details. Versions up to 1.5.6 keep the MIT license.
+- Two new code files since 1.5.6: quit and restart the game once, a /reload is not enough. Coming from 1.6.0-beta.1
+  or beta.2: /reload is enough.
 
 ## 1.6.0-beta.2
 
