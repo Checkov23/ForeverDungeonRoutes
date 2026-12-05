@@ -158,7 +158,7 @@ replace them.
 - The weekly quest of Booty Bay on the screen (since 1.3.14, level 60): a very small display of which quest Pix
   Xizzix has this week, whether you have accepted it and which of its three dungeons are done. Drag it where you
   like; the X hides it until next week, a right-click on the X switches it off.
-- Quest goals on the map (since 1.6.0, beta): for the quests in your quest log, yellow dots mark where in the
+- Quest goals on the map (since 1.6.0): for the quests in your quest log, yellow dots mark where in the
   dungeon to find what they need, and a stop whose boss a quest needs gets a yellow dot at its corner, on the
   map and in the stop list. Hover for the quest and your progress. The "!" left of the padlock stands in every
   dungeon with quest goals: it lists the quests of your log that still need something there and shows or hides

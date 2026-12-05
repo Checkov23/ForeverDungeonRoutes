@@ -1,5 +1,55 @@
 # Changelog
 
+## 1.6.0
+
+Quest goals on the map. For the quests in your quest log, the map shows where in the dungeon to find what they need.
+
+- Yellow dots mark where the monsters, items or objects a quest asks for are found. A stop of the route whose boss a
+  quest needs, or whose boss drops what it needs, gets a yellow dot at its corner, also in the stop list; if the route
+  shown has no stop for that boss, a dot marks where the standard route has it. Hover over a dot or stop for the quest
+  and your progress.
+- Where the game does not tell the progress of a goal, its dots stay and the tooltip says the progress is unknown.
+- The "!" left of the padlock on the map shows or hides them, as does "Quest goals on the map" in the gear menu (on by
+  default). The "!" stands in every dungeon the addon has quest goals for, also while no quest in your log needs
+  anything there. Its tooltip lists the quests of your log that still need something in the dungeon, with your
+  progress, and names the map level where a goal lies only on another level.
+- Minimap button: "Quest goals on the map" in its right-click menu, and a Shift-click shows or hides the quest goals.
+  Its tooltip says whether they show. The same works on the LibDBIcon button and in broker bars (Titan Panel and the
+  like).
+- The places come from the CMaNGOS world database for classic WoW; in WoW: Forever some may differ or be missing. The
+  tooltip of a yellow dot says so, and a dot that stands for a boss the route shown lacks names the boss.
+- The nine new Forever dungeons have quest goals too, from Forever quest databases and with no places: a stop whose
+  boss a quest needs gets the yellow dot at its corner, and goals without a boss stand only in the list at the "!". In
+  the Sunken Temple, Shade of Eranikus is marked for Ysera's Tear (In Demand - Titan Relics).
+- Six of Forever's new quests in classic dungeons whose goal a boss drops have quest goals too: In Demand -
+  Blackrock Legal Records, In Demand - Ancient Elven Curiosities, Fragment of the Firelands, The Witch Doctor's
+  Head, Zum'rah's Head and Elemental Aid. The boss's stop gets the yellow dot at its corner; the two In Demand
+  quests mark in each dungeon only the boss there.
+- Some classic quests that, according to quest databases, WoW: Forever also has under a new number or as a version
+  for the other faction show the goals of the classic quest under the new number too: many of the tier 0.5
+  (dungeon set 2) quests (An Earnest Proposition, Just Compensation, Anthion's Parting Words, Saving the Best for
+  Last), Material Assistance, Collection of Goods, The Last Element and Attunement to the Core. The raids have no
+  quest goals yet.
+- `/fdr quests` prints what the addon knows about the quests in your log for the dungeon on the map, or the one you
+  are in while the map is closed, and tells when the addon has no quest goals there (helps with bug reports).
+- The English combat hint on the map is shorter ("Position paused in combat"), to leave room for the "!" on the small
+  map.
+- Blackrock Depths: the route was checked against the floors and walls in the game files. The line now goes through
+  the middle of doors and gates instead of along their frames and keeps clear of wall corners, pillars and stair
+  edges, among others at the doors between Lord Incendius and the Hall of Crafting, the exit of the Ring of Law, the
+  stairs and back door of the Grim Guzzler, the loop to Pyromancer Loregrain, the door after the Seven, the stairs to
+  the Lyceum, the door to Magmus and the dashed way to the Vault. The route now starts on the dungeon side of the
+  entrance portal.
+- Dire Maul East: the route now takes the ramp up to the gallery where Lethtendris stands, and her stop sits where she
+  stands. For Pusillin it now follows the ramp up to where his chase ends, and his stop sits there. Smaller fixes at
+  doors and corners on both map levels; the level change now sits in the middle of the ramp.
+- Dire Maul North (tribute run) and Dire Maul West: the route no longer cuts a wall corner.
+- Your own copies of these routes keep the old way: copy the standard route again.
+- License: from this version on the addon is under the GNU GPL (version 3 or later), as the quest data comes from
+  CMaNGOS (GPL). Versions up to 1.5.6 keep the MIT license.
+- Two new files since 1.5.6: quit and restart the game once, a /reload is not enough. Coming from 1.6.0-beta.1 or
+  beta.2: /reload is enough.
+
 ## 1.6.0-beta.2
 
 Beta: 1.6.0-beta.1 with the route fixes of 1.5.6 in Dire Maul and Blackrock Depths.
