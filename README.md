@@ -124,7 +124,7 @@ replace them.
   flight master is in front of you, the arrow points the way you walk. Without a place it rests a few seconds after
   each round while you stand, and where too few flight masters answer it stops for that dungeon. Only your own
   position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it was; in a
-  fight the lower left corner of the map says "Position paused during the fight" while your arrow waits there (since
+  fight the lower left corner of the map says "Position paused in combat" while your arrow waits there (since
   1.5.5; where the name of your room stands, it stays). The
   technique comes from Dungeon Maps Navigation by Stiven_RS (see Credits). A patch of the game may stop this; the
   addon then switches it off by itself, and the map shows your room as before.
@@ -160,9 +160,15 @@ replace them.
   like; the X hides it until next week, a right-click on the X switches it off.
 - Quest goals on the map (since 1.6.0, beta): for the quests in your quest log, yellow dots mark where in the
   dungeon to find what they need, and a stop whose boss a quest needs gets a yellow dot at its corner, on the
-  map and in the stop list. Hover for the quest and your progress. The "!" left of the padlock shows or
-  hides them. The places come from the CMaNGOS world database for classic WoW, so in WoW: Forever some
-  may differ or be missing; the nine new dungeons and the raids have none yet.
+  map and in the stop list. Hover for the quest and your progress. The "!" left of the padlock stands in every
+  dungeon with quest goals: it lists the quests of your log that still need something there and shows or hides
+  the goals, as does a Shift-click on the minimap button. The places come from the CMaNGOS world database for
+  classic WoW, so in WoW: Forever some may differ or be missing. The quests of the nine new dungeons, and seven new
+  Forever quests in classic dungeons whose goal a boss drops, come from Forever quest databases, with no places: their
+  bosses get the yellow dot at their stop, and goals without a boss stand only in the list at the "!". Many of the
+  tier 0.5 (dungeon set 2) quests and a few other classic quests, which WoW: Forever also has under a new number or
+  as a version for the other faction, show the goals of the classic quest under the new number too. The raids have
+  no quest goals yet.
 - Route from the last run: the addon notes where the bosses fell; one click makes a route of it.
 - Route editor: paths, side paths, stops and notes; drag to move, undo. Editing a standard route
   creates a copy.
@@ -175,10 +181,10 @@ replace them.
 - Four window styles: gilded (the default: a beveled gold frame on a dark ground, with a title plate,
   the map levels as tabs, gold-framed buttons and a footer), dark, parchment (light like the map art)
   and classic (the game's gold frame).
-- Button at the minimap (right-click for a few switches), an entry in broker bars (Titan Panel, ChocolateBar,
-  ElvUI datatexts and the like), slash command and key binding. Since 1.5.0 the button keeps to the edge of a
-  square minimap, and where another addon brought LibDBIcon it is one of its buttons, so collectors of minimap
-  buttons (EllesmereUI and others) take it.
+- Button at the minimap (right-click for a few switches, Shift-click for the quest goals), an entry in broker
+  bars (Titan Panel, ChocolateBar, ElvUI datatexts and the like), slash command and key binding. Since 1.5.0 the
+  button keeps to the edge of a square minimap, and where another addon brought LibDBIcon it is one of its
+  buttons, so collectors of minimap buttons (EllesmereUI and others) take it.
 - English, German, French, Spanish, Portuguese, Russian, Korean and Chinese (simplified and
   traditional). Names of bosses, dungeons, map levels and rooms come from the game in the language
   of your client; the translations of the addon's own texts are welcome to be corrected (issues).
@@ -199,11 +205,12 @@ By hand:
 ## Use
 
 - The button at the minimap or `/fdr` opens or closes the map. Drag the button to move it around
-  the minimap; right-click it for the small display, the weekly quest and the route list channel. There is also a
+  the minimap; right-click it for the small display, the weekly quest, the route list channel and the quest goals
+  on the map; Shift-click it to show or hide the quest goals (its tooltip says whether they show). There is also a
   key binding (Key Bindings, section AddOns).
 - With a display addon for LibDataBroker (Titan Panel, ChocolateBar, ElvUI datatexts and the like) the addon
-  also shows up in its bar: a click and a right-click work there as on the minimap button. The display brings
-  LibDataBroker along; the addon does not ship it.
+  also shows up in its bar: a click, a Shift-click and a right-click work there as on the minimap button. The
+  display brings LibDataBroker along; the addon does not ship it.
 - Choose the dungeon and the map level in the header. Inside a dungeon the window opens on the
   level of the room you are in, else of the next open boss.
 - Mouse wheel zooms, dragging moves the map, right-click zooms out. After you choose a level by
@@ -260,8 +267,8 @@ By hand:
   best time (the mouse on them shows your last ten runs), and outside the dungeon its entrance. A
   click on the entrance sets the map pin.
 - The gear button holds the settings: stop list, rooms glow on the map, your group on the map,
-  map from the game's minimap, boss pictures on the map (since 1.5.0), tick off bosses automatically, what shows on
-  entering a dungeon (small map, route map or
+  map from the game's minimap, boss pictures on the map (since 1.5.0), quest goals on the map, tick off bosses
+  automatically, what shows on entering a dungeon (small map, route map or
   nothing), button at the minimap, small display in dungeons, weekly quest on the screen, route list over the server
   channel,
   route line (width, colour, arrows, since 1.3.12 fading up to the last stop ticked off), text size of
@@ -304,8 +311,9 @@ run, `/fdr pos` prints the position data, the state of the position in dungeons 
 `/fdr report` (or "Report a problem or idea" at the bottom of the gear menu) shows a text to copy
 into a comment on CurseForge or an issue on GitHub: the versions of the addon and the game, the
 language of the client, the map on screen and the settings that change it, nothing about you.
-`/fdr quests` prints the quests of your log with goals in the shown dungeon, what the addon knows about
-them and the progress the game reports (helps with bug reports about quest goals).
+`/fdr quests` prints the quests of your log with goals in the dungeon (the one on the map while it is open, else
+the one you are in), what the addon knows about them and the progress the game reports (helps with bug reports
+about quest goals).
 
 ## Dungeons with a standard route
 
@@ -396,6 +404,10 @@ the stairs and ramps where you really take them. The short tips at the bosses fo
 guides of method.gg, wow.gg and Warcraft Tavern and the Warcraft Wiki, in our own words.
 
 The quest goals on the map come from classic-db, the world database of the CMaNGOS project (GPL v3), see License.
+Those of WoW: Forever's own quests (the nine new dungeons and, in classic dungeons, seven new quests whose goal a boss
+drops) and the pairs of classic quests that Forever also has under a new number or as a version for the other
+faction were compiled from public quest databases (Wowhead, WarcraftDB, Warcraft Tavern, foreverchanges.pro,
+QuestieDB), only facts such as which boss a quest needs.
 
 That the Russian, Spanish (Mexico) and Italian game clients lack the tiles of the classic maps was found
 by the authors of [OpenMap](https://github.com/openmap-world/openmap) and RADD95's OpenMap TextureFix.
@@ -436,7 +448,11 @@ The quest goals in `ForeverDungeonRoutes/Data/Quests.lua` are made from classic-
 under the GPL v3; as classic-db names no later version, this file is under version 3 of the GPL. Its license,
 its authors, its note on Blizzard's material and what was changed are in
 [Data/classic-db](ForeverDungeonRoutes/Data/classic-db/README.txt); the file is made by
-[tools/quest_export.py](tools/quest_export.py).
+[tools/quest_export.py](tools/quest_export.py). The goals of WoW: Forever's own quests in the same file, which
+classic-db does not know, come from [tools/forever_quests.json](tools/forever_quests.json): IDs, counts, order and
+which boss is the goal or drops it, compiled from public quest databases, no places. The same table lists some
+classic quests that WoW: Forever also has under a new number or as a version for the other faction; for these the
+file gives the new number the goals that classic-db has for the old one.
 
 The map pictures by Santiago Reyes in `ForeverDungeonRoutes/maps/` are not covered by the GPL, see
 [maps/CREDITS.txt](ForeverDungeonRoutes/maps/CREDITS.txt) for which ones they are. Neither are the map

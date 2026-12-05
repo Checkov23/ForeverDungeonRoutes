@@ -126,7 +126,7 @@ function DR:WingFromMap(instanceID)
 end
 
 -- The wing by the door used (since 1.2.2). In the antechambers of Scarlet Monastery the game names
--- neither a room nor the wing's map (Oliver, 14.11.2026), but outside, right before the loading
+-- neither a room nor the wing's map, but outside, right before the loading
 -- screen, the player stood in one of the wings' portals (Data/Entrances.lua: WingPortals). Where the
 -- player stands on a zone map with such portals is noted before each loading screen and twice a
 -- second outside instances; the portal nearest to it (within PORTAL_NEAR yards, seen in the last

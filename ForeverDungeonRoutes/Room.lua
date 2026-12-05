@@ -13,8 +13,8 @@ local current, currentKey -- room of Data/Rooms.lua the player is in, and its du
 -- Rooms that tell no wing (since 1.5.2), by their English name in Data/Rooms.lua: Blackrock Spire's entrance hall
 -- bears the name of the instance and lies on the way into both parts, and in the upper part the bridge from the Furnace
 -- to the Spire Throne belongs to the game's building part Hordemar City of the lower one. Named by the game there, they
--- made the map jump to the lower part in the middle of a run of the upper one (Oliver, 30.11.2026: "in ubrs war etwas
--- durcheinander"). Such a room lights up in its own wing, and it switches to it only as long as no surer sign has shown
+-- made the map jump to the lower part in the middle of a run of the upper one.
+-- Such a room lights up in its own wing, and it switches to it only as long as no surer sign has shown
 -- the wing on this visit: a room of the wing that is not one of these, or a boss of it (Room:Confirm). So a run of the
 -- lower part after one of the upper part still switches at the entrance hall, and in the middle of a run nothing jumps.
 -- The idea of telling sure from unsure signs comes from OneForAll (OneForAll © Smoergi); the code is this addon's own.

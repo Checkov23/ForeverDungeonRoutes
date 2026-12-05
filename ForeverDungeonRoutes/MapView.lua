@@ -29,7 +29,7 @@ local ROOM_PULSE = 0.3      -- ... and how much brighter it gets
 local ROOM_COLOR = { 1.00, 0.80, 0.30 }
 local ROOM_GLOW = 1.35      -- the soft glow over a part of a room is this much larger, its edge fades out
 -- A room whose glow covers more of the map than this (Chapel Gardens in the Cathedral, Ironclad Cove, Shadowforge
--- City, the Spiral of Thorns ...) glows faint and still: pulsing it would pulse the whole map (Oliver, 14.11.2026).
+-- City, the Spiral of Thorns ...) glows faint and still: pulsing it would pulse the whole map.
 local BIG_ROOM, BIG_ROOM_ALPHA = 0.3, 0.2
 local HELP_MIN_W = 240      -- the "?" of the key to the signs only on a map at least this wide (since 1.3.0)
 local SWITCH_H, SWITCH_PAD = 20, 9 -- the switch between minimap pictures and drawn map (since 1.3.7): height, room
@@ -404,7 +404,14 @@ end
 -- dragged over the dots and Shift-click still sets the own marker there.
 local function questOnEnter(pin)
 	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+	-- since the quest work of 04.12.2026: the boss a dot stands for (the stop of the default route, which the route shown
+	-- lacks) as at the stop, and where the places come from, as at the "!" (narrow maps do not show the "!")
+	local boss = pin.boss and DR.LocText(pin.boss, "name")
+	if boss and boss ~= "" then
+		GameTooltip:AddLine(boss, 1, 0.82, 0)
+	end
 	DR.QuestGoals:AddLines(GameTooltip, pin.goals)
+	GameTooltip:AddLine(L["Places from CMaNGOS (classic) and Forever quest databases; some may differ or be missing."], 0.6, 0.6, 0.6, true)
 	GameTooltip:Show()
 end
 
@@ -460,7 +467,7 @@ local function createLinkPin(view)
 	return pin
 end
 
--- The start of the route (since 1.3.8, Oliver 22.11.2026: "den start einer route besser dargestellt"): a round sign in
+-- The start of the route (since 1.3.8, to show it better): a round sign in
 -- the colour of the line where it begins, the arrow inside pointing the way; only shows a tooltip, a click goes through
 -- to the map (Shift-click for the own marker, dragging the map).
 local function startOnEnter(pin)
@@ -522,12 +529,14 @@ local function legendOnEnter(button)
 	end
 	GameTooltip:AddLine(L["Hover over a stop for its tips"], 0.4, 0.8, 1, true)
 	-- since 1.5.5 the key to the own marker stands here only: the band at the top of the map that told it from 1.3.2
-	-- until the first marker is gone (Oliver, 03.12.2026: the map less full)
+	-- until the first marker is gone (the map less full)
 	GameTooltip:AddLine(L["Shift-click on the map: your own marker (drag it along, right-click removes it)"], 0.4, 0.8, 1, true)
 	GameTooltip:Show()
 end
 
--- The "!" left of the padlock (since 1.6.0): the quest goals on the map on or off.
+-- The "!" left of the padlock (since 1.6.0): the quest goals on the map on or off. Its tooltip names the quests of the
+-- log that need something here, each open goal with its progress and, where it shows only on other levels of the map,
+-- which; with none of them it says so, but only where the game tells what the log holds (unknown is not none).
 local function questToggleOnEnter(button)
 	GameTooltip:SetOwner(button, "ANCHOR_LEFT")
 	if DR.db.showQuests == false then
@@ -538,7 +547,13 @@ local function questToggleOnEnter(button)
 		GameTooltip:AddLine(L["Yellow dots: where in this dungeon to find what the quests in your log need. Click to hide them."],
 			0.9, 0.9, 0.9, true)
 	end
-	GameTooltip:AddLine(L["Places from the CMaNGOS database (classic); in Forever some may differ or be missing."], 0.6, 0.6, 0.6, true)
+	local goals = DR.QuestGoals and View.key and DR.QuestGoals:Open(View.key) or {}
+	if #goals > 0 then
+		DR.QuestGoals:AddLines(GameTooltip, goals, View.floor, View.route)
+	elseif DR.QuestGoals and DR.QuestGoals:LogAnswers(View.key) then
+		GameTooltip:AddLine(L["None of your quests needs anything here right now."], 0.9, 0.9, 0.9, true)
+	end
+	GameTooltip:AddLine(L["Places from CMaNGOS (classic) and Forever quest databases; some may differ or be missing."], 0.6, 0.6, 0.6, true)
 	GameTooltip:Show()
 end
 
@@ -562,9 +577,8 @@ local function lockOnEnter(button)
 end
 
 -- The switch between the game's minimap pictures and the drawn map (since 1.3.4 a small round button beside the
--- padlock, Oliver: a button on the map rather than the box behind the gear button; since 1.3.7 two words in the upper
--- left corner, on every map and the small map too, Oliver 22.11.2026: "einen umschalter direkt per button auf der map"
--- and "den schalter auch in der verkleinerten karte"). The tooltip tells what a click does; on the word of what the map
+-- padlock: a button on the map rather than the box behind the gear button; since 1.3.7 two words in the upper
+-- left corner, on every map and the small map too). The tooltip tells what a click does; on the word of what the map
 -- shows already only for the minimap pictures, what they are.
 local function switchOnEnter(button)
 	local shows = View.artSource == "minimap" -- what the map shows, not only the setting (UpdateArtToggle)
@@ -904,8 +918,9 @@ function View:Create(parent)
 	self.lock = lock
 	self:UpdateLock()
 	-- the quest goals on or off (since 1.6.0): a "!" in the quest
-	-- yellow left of the padlock and in its look, only while a quest of the log needs something in the dungeon shown
-	-- (Layout); the same setting as the box behind the gear button
+	-- yellow left of the padlock and in its look, wherever the addon knows quest goals in the dungeon shown, whatever the
+	-- log holds (Layout; since the quest review of 04.12.2026); the same setting as the box behind the gear button and
+	-- the button at the minimap
 	local quest = CreateFrame("Button", nil, frame)
 	quest:SetSize(26, 26)
 	quest:SetPoint("RIGHT", lock, "LEFT", -4, 0)
@@ -992,8 +1007,8 @@ end
 -- North up (since 1.3.5): on nine levels of the new dungeons Santiago's map is turned against north (Data/Pictures.lua,
 -- frame: Alcaz Prison by 89 degrees, the Depths of Forbidden Magic by 167), and so were the minimap pictures laid on it.
 -- Where Data/Minimaps.lua has them north up as well (DR.MinimapArtNorth, over a rectangle of the world around the
--- building, the route and the rooms), the view with the minimap pictures shows them so, like the minimap in the game
--- (Oliver, 19.11.2026), and turns everything on the map with them. Routes, rooms, markers and the group keep the drawn
+-- building, the route and the rooms), the view with the minimap pictures shows them so, like the minimap in the game,
+-- and turns everything on the map with them. Routes, rooms, markers and the group keep the drawn
 -- map's coordinates (saved routes, export strings and group messages stay as they are); only the drawing converts
 -- them (View:ToCanvas, View:FromCanvas).
 local turns = {} -- [floor] = the turn of northTurn, worked out once
@@ -1095,8 +1110,10 @@ function View:UpdateExtent()
 		end
 		local marker = self.key and DR:GetMarker(self.key)
 		if marker and marker.floor == floor then add(marker.x, marker.y) end
-		-- not the quest dots (since 1.6.0): no floor turned north has quest goals; should one get them, add the places
-		-- of DR.QuestGoals:Places here, else a dot outside the north rectangle would be cut off
+		-- not the quest dots (since 1.6.0): no floor turned north has quest places. Goals there (the new dungeons, since
+		-- the quest work of 04.12.2026) name stops of the standard route, which the north rectangle frames, so a dot at
+		-- such a stop stays inside it (szenario.lua checks it, PR14). Should a turned floor get places, add those of
+		-- DR.QuestGoals:Places here, else a dot outside the north rectangle would be cut off
 	end
 	local e = self.extent
 	if e and e[1] == x0 and e[2] == y0 and e[3] == x1 and e[4] == y1 then return false end
@@ -1136,8 +1153,8 @@ function View:Layout()
 	-- enough, the small map only at about its first size)
 	self.help:SetShown(w >= HELP_MIN_W)
 	self.lock:SetShown(w >= HELP_MIN_W) -- the padlock with it (since 1.3.2)
-	-- the quest goals on or off beside it (since 1.6.0), while a quest of the log needs something here
-	self.questToggle:SetShown(w >= HELP_MIN_W and self.questOpen == true)
+	-- the quest goals on or off beside it (since 1.6.0), wherever the addon knows quest goals in this dungeon
+	self.questToggle:SetShown(w >= HELP_MIN_W and self.questData == true)
 	self:UpdateQuestToggle()
 	self:SizeQuestPins()
 	self.width = w
@@ -1427,9 +1444,9 @@ function View:UpdateRoom()
 	end
 	if self.roomNameFight and self.roomNameArrow and not text then
 		-- in a fight the locator rests and the arrow stays faint where it was (Locator.lua): the otherwise empty line says
-		-- so until the fight is over (Oliver, 03.12.2026). A room's name standing here stays, as it goes on during the
+		-- so until the fight is over. A room's name standing here stays, as it goes on during the
 		-- fight, and without the arrow there is no place that waits (review of 03.12.2026)
-		text = L["Position paused during the fight"]
+		text = L["Position paused in combat"]
 	end
 	if text then
 		self.status:SetText(text)
@@ -1614,8 +1631,8 @@ function View:UpdateArt()
 			picture, minimap = nil, minimapArt
 		end
 	end
-	-- North up (since 1.3.5 the minimap pictures, since 1.3.7 the drawn map too, on every picture floor, Oliver
-	-- 22.11.2026: "minimaps und unsere karten müssen immer deckungsgleich sein mit der ausrichtung"): the same turn for
+	-- North up (since 1.3.5 the minimap pictures, since 1.3.7 the drawn map too, on every picture floor, so that both
+	-- always line up): the same turn for
 	-- both, so the switch between them keeps everything in place; the minimap pictures from DR.MinimapArtNorth, the
 	-- drawn map turned through its texture coordinates (PlacePicture), the route and everything else with them (SetTurn)
 	local turn = (minimap or picture) and northTurn(floor) or nil
@@ -1683,6 +1700,7 @@ end
 function View:Refresh()
 	self.route = self.key and DR:GetActiveRoute(self.key)
 	self.questOpen = self.key ~= nil and DR.QuestGoals ~= nil and DR.QuestGoals:HasOpen(self.key)
+	self.questData = self.key ~= nil and DR.QuestGoals ~= nil and DR.QuestGoals:Has(self.key) -- the "!" (Layout)
 	self:ReleasePins()
 	if self.route and self.floor then
 		self:AddPins()
@@ -1690,7 +1708,7 @@ function View:Refresh()
 	if self.floor then
 		self:AddMapNotes()
 	end
-	-- since 1.6.0 the places of the quest goals (Quests.lua); questOpen also shows the "!" (Layout)
+	-- since 1.6.0 the places of the quest goals (Quests.lua)
 	if self.floor and self.questOpen and DR.db.showQuests ~= false then
 		self:AddQuestPins()
 	end
@@ -1815,7 +1833,7 @@ end
 -- The others in the group ----------------------------------------------------------------------
 -- Every addon in the group tells the room its player is in (Group.lua). Since 1.2.4 a setting of its own (showGroup,
 -- on at first), and nothing over the map but a small number in each room someone is in (as far as the game names
--- rooms there), with a legend in the lower left corner: number, name, room (Oliver, 14.11.2026: nothing over the
+-- rooms there), with a legend in the lower left corner: number, name, room (nothing over the
 -- map, rather a legend). Where the rooms glow (showRoom) their rooms glow blue as well.
 
 local LEGEND_LINES = 5              -- players in the legend, the others count as "+n"
@@ -2107,8 +2125,8 @@ function View:DrawMainPath(path, k, walked)
 		end
 		piece(i, 0, -7, width, r, g, b, 1)
 	end
-	-- the arrows (since 1.3.8 bigger and in two tones, Oliver 22.11.2026: "die pfeile etwas eindeutiger (gehen etwas
-	-- unter)"): a light chevron with a dark edge, wider than the line with its edge, so it stands out on every line colour
+	-- the arrows (since 1.3.8 bigger and in two tones, so they stand out more
+	-- clearly): a light chevron with a dark edge, wider than the line with its edge, so it stands out on every line colour
 	-- and map picture. Each arm runs half its width past the tip, so the two arms (nearly at right angles) meet in a point.
 	if DR.db.showArrows then
 		local w = DR.db.lineWidth or 3
@@ -2438,7 +2456,7 @@ end
 function View:AddQuestPins()
 	for _, place in ipairs(DR.QuestGoals:Places(self.key, self.floor, self.route)) do
 		local pin = acquire(self, self.questPins, "numQuests", createQuestPin)
-		pin.goals = place.goals
+		pin.goals, pin.boss = place.goals, place.boss
 		self:PlacePin(pin, place.u, place.v)
 	end
 	self.questDot = nil -- the dots just placed get their size

@@ -1654,7 +1654,7 @@ end
 -- the same on several floors does not tell the level (Uldaman's Hall of the Crafters runs from the upper level down to
 -- Archaedas; Blackrock Depths' Shadowforge City, Gnomeregan's halls and 19 more): there the floor of the route's next
 -- open boss where the room reaches it, else the shown floor where it has the room, else the floor with most of it.
--- Since 1.3.6; before, the shown floor won, and going down in Uldaman the map stayed up (Oliver, 19.11.2026).
+-- Since 1.3.6; before, the shown floor won, and going down in Uldaman the map stayed up.
 local function floorOfRoom(key, room)
 	local nextFloor = nextBossFloor(key)
 	if nextFloor and DR.Room:OnFloor(room, nextFloor) then
@@ -1847,10 +1847,18 @@ end
 DR:On("ROUTE_CHANGED", refreshIfShown)
 DR:On("PROGRESS_CHANGED", refreshIfShown)
 -- since 1.6.0 (Quests.lua); not while a stop or note is dragged in the editor (drawing the pins again would drop it):
--- after it is let go
+-- after it is let go. Since the quest work of 04.12.2026 one wait at a time, and none with the map closed (opening it
+-- draws anyway).
+local questsWaiting = false
 local function questsChanged(key)
+	if not Window:IsShown() then return end
 	if DR.MapView:IsDragging() then
-		C_Timer.After(0.5, function() questsChanged(key) end)
+		if not questsWaiting then
+			questsWaiting = pcall(C_Timer.After, 0.5, function()
+				questsWaiting = false
+				questsChanged()
+			end)
+		end
 		return
 	end
 	refreshIfShown(key)

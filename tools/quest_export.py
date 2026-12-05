@@ -1,4 +1,4 @@
-"""Schreibt die Questziele der klassischen Dungeons und Schlachtzüge als Lua-Datei ins Addon (Data/Quests.lua).
+"""Schreibt die Questziele der Dungeons als Lua-Datei ins Addon (Data/Quests.lua).
 
 Quelle: die Welt-Datenbank von CMaNGOS, classic-db (GPL-3.0, https://github.com/cmangos/classic-db), fest
 auf Commit 04bc476 und dessen Vollstand Full_DB/ClassicDB_1_12_1_z2815.sql.gz (SHA-256 geprüft). Die
@@ -14,8 +14,11 @@ Je Quest die Ziele wie im Questlog, mit Anzahl, und wo sie in der Instanz zu fin
   - Orte erkunden: Bereichsauslöser (areatrigger_involvedrelation, Lage aus AreaTrigger des Forever-Clients)
 Steht die Quelle als Halt in der Standardroute (gleicher englischer Name), kommt statt ihrer Spawns der
 Halt (stops), auch wenn die Quelle keinen Spawn hat (Bosse, die erst gerufen werden, wie Rend oder Gahz'rilla).
-Lassen mehr als MAX_HALTE Bosse und dazu weitere Gegner einen Gegenstand fallen (Dunkeleisenabschaum), ist kein
-Boss das Ziel: ihre Halte werden Punkte wie die übrigen Quellen. Die übrigen Spawns werden Punkte auf den Kartenebenen: Ebene nach dem Kartenrechteck, wo
+Das gilt auch, wenn mehr als MAX_HALTE Bosse und dazu weitere Gegner einen Gegenstand fallen lassen
+(Dunkeleisenabschaum): seit dem 04.12.2026 bekommen ihre Halte die Marke wie die übrigen, der Bericht nennt solche
+Ziele (vorher kopierte das Werkzeug ihre Lage als Punkte, die nach einer Routenänderung veraltete, danach zeigte die
+Laufzeit sie kurz als Punkte unter dem Halt). Die übrigen Spawns werden Punkte auf den Kartenebenen: Ebene nach dem
+Kartenrechteck, wo
 mehrere passen nach der Gebäudegruppe (Retail-UiMapAssignment mit Höhengrenze, neu nummerierte Kopien
 über die Lage wie in raeume_export.py, Obere Schwarzfelsspitze über die Raumnamen), sonst nach der
 Auffangzeile der Karte (WMOGroupID 0). Was auf keiner Ebene liegt oder unklar bleibt, fällt weg und
@@ -28,13 +31,29 @@ Allerweltsbeute dann erst ab ANTEIL_ZONE in Dungeons) oder
 mindestens die Hälfte seiner Spawns in Dungeons liegt (Schlachtzüge zählen ohne MIT_RAIDS als draußen); so
 bleiben Allerweltsziele wie Stoff draußen. Je Ziel steht seine Stelle unter den Zielen seiner Art (n) und deren
 Zahl (of), damit die Laufzeit die Stelle nur nutzt, wo das Spiel ebenso viele listet. Ein Gegenstand, der die Quest selbst
-startet (item_template.startquest), ist kein Ziel: wer die Quest hat, hat ihn. Die neuen Dungeons von
-Forever fehlen in der Quelle.
+startet (item_template.startquest), ist kein Ziel: wer die Quest hat, hat ihn.
 
-Aufruf: python -I quest_export.py <projektordner>
-Ergebnis: addon/ForeverDungeonRoutes/Data/Quests.lua, addon/ForeverDungeonRoutes/Data/classic-db/
+Die Quests, die WoW Forever neu eingeführt hat (die der neun neuen Dungeons und neue Quests mit Zielen in alten
+Dungeons), kennt die Quelle nicht. Sie stehen von Hand gesammelt in der Handtabelle tools/forever_quests.json des
+Addon-Repos (neben dem Addon-Ordner; Fakten aus Wowhead, WarcraftDB, Warcraft Tavern und foreverchanges.pro vom
+04.12.2026): Art, Anzahl, Stelle, Gegenstand und die Halte der Standardroute, keine Orte.
+Das Werkzeug prüft sie (Schlüssel und Halte wie im Addon, Art, Anzahl, Stelle, Gegenstandsnummer, keine Quest, die
+die Quelle kennt) und bricht bei einem Fehler ab, statt ein Ziel still wegzulassen; dann kommen sie zu den Zielen
+aus der Quelle. Ein Ziel ohne Halt steht im Spiel nur in der Liste am „!“.
+Seit dem 05.12.2026 nennt die Handtabelle unter aliases klassische Quests, die WoW Forever auch unter einer neuen
+Nummer führt oder als eigene Quest für die andere Fraktion: Die neue Nummer bekommt in jedem Dungeon, in dem die alte
+Ziele hat, dieselben Ziele, in Data/Quests.lua
+als Verweis am Ende (die Einträge der alten bleiben, wie sie sind). Geprüft wird: Nummern ohne führende Null, die neue
+weder eine Quest der Quelle noch unter quests, die alte eine Quest der Quelle mit Zielen in einem Dungeon (damit kann
+keine alte Nummer selbst ein Alias sein).
+
+Aufruf: python -I quest_export.py <projektordner> [<addon-ordner> [<berichtsordner>]]
+Ergebnis (Handtabelle aus <addon-ordner>/../tools/forever_quests.json):
+addon/ForeverDungeonRoutes/Data/Quests.lua, addon/ForeverDungeonRoutes/Data/classic-db/
 (LICENSE.md und AUTHORS der Quelle unverändert, README.txt mit Herkunft und Änderungen),
-Bericht arbeit/quests/bericht.txt und arbeit/quests/quests.json (für die Prüfungen).
+Bericht arbeit/quests/bericht.txt und arbeit/quests/quests.json (für die Prüfungen). Ein anderer Addon-Ordner
+(etwa ein Arbeitsbaum des Addon-Repos) und ein anderer Berichtsordner lassen sich angeben, die Quelldaten bleiben
+unter <projektordner>/quelle.
 
 Eingaben: Im Projektordner liegt das Addon-Repo als Unterordner addon/, die Quelldaten unter quelle/. Selbst lädt
 das Werkzeug classic-db (nach quelle/cmangos) und über wago.tools mit den Hilfen aus raeume_export.py die Tabellen
@@ -85,12 +104,14 @@ MIT_RAIDS = False  # Schlachtzüge: Ruf- und Setquests verlangen dort Beute von 
 ANTEIL = 0.5       # Mindestanteil der Spawns in Instanzen, wenn das Questlog die Quest woanders einordnet
 ANTEIL_ZONE = 0.2  # ordnet das Questlog sie hier ein: Mindestanteil für Allerweltsbeute (keine Questbeute); gemessen
                    # 03.12.2026: Manatrank 3 %, Sternrubin 10 %, Süßer Nektar 13 % draußen, Zerbrochene Halskette 25 % drin
-MAX_HALTE = 3      # mehr Bosse, die einen Gegenstand fallen lassen, und dazu weitere Gegner: Punkte statt Halte
+MAX_HALTE = 3      # mehr Bosse, die einen Gegenstand fallen lassen, und dazu weitere Gegner: im Bericht genannt
 # Questlog-Zonen der Dungeons, die als Gebiet vor dem Eingang auf dem Kontinent stehen: Schwarzfelsspitze,
 # Schwarzfelstiefen, Gnomeregan, Zul'Farrak, Uldaman, Kral der Klingenhauer
 ZONEN_VOR = {1583: 229, 1584: 230, 133: 90, 978: 209, 1517: 70, 1717: 47}
 DREHUNG = "A"      # wie raeume_export.py (dort liegen damit 99.7 % der Routenpunkte in Gebäudegruppen)
 ART = {"monster": 0, "object": 1, "item": 2, "event": 3}
+HANDTABELLE = "forever_quests.json"  # im Ordner tools/ des Addon-Repos, neben dem Addon-Ordner
+WORT = {"monster": "Gegner", "object": "Objekt", "item": "Gegenstand", "event": "Ereignis"}
 
 
 # ---------------------------------------------------------------- Quelle laden
@@ -232,6 +253,142 @@ def lies_addon(addon: Path):
             halte[m.group(1)].append(dict(art=s.group(1), ebene=int(s.group(2)), u=float(s.group(3)),
                                           v=float(s.group(4)), name=s.group(5).replace('\\"', '"')))
     return dungeons, rechtecke, halte
+
+
+def lies_handtabelle(pfad: Path, dungeons, halte, quelle_ids):
+    """Die von Hand gesammelten Ziele der Forever-eigenen Quests (tools/forever_quests.json), geprüft.
+
+    Gibt ({Schlüssel: {Quest: [Ziel, ...]}}, {Quest: Titel}, {neue Nummer: alte Nummer}) mit Zielen im Format derer
+    aus der Quelle zurück (ohne Punkte). Jeder Fehler bricht ab: ein Tippfehler im Halt gäbe sonst still keine Marke,
+    eine falsche Stelle ein falsch zugeordnetes Ziel. Ob die alte Nummer eines Alias Ziele in einem Dungeon hat, prüft
+    main, sobald die Ziele aus der Quelle feststehen.
+    """
+    if not pfad.is_file():
+        sys.exit(f"Handtabelle fehlt: {pfad}")
+    doppelt = []
+
+    def ohne_doppelte(paare):   # json behielte von doppelten Schlüsseln still nur den letzten
+        obj = {}
+        for k, v in paare:
+            if k in obj:
+                doppelt.append(k)
+            obj[k] = v
+        return obj
+
+    try:
+        roh = json.loads(pfad.read_text(encoding="utf-8"), object_pairs_hook=ohne_doppelte)
+    except ValueError as e:  # JSONDecodeError (auch BOM, führende Null in einer Zahl) und UnicodeDecodeError
+        sys.exit(f"Handtabelle {pfad} fehlerhaft: kein gültiges JSON in UTF-8 ohne BOM ({e})")
+    if (not isinstance(roh, dict) or set(roh) - {"about", "fields", "quests", "aliases"}
+            or not isinstance(roh.get("quests"), dict)):
+        sys.exit(f"Handtabelle {pfad} fehlerhaft: oben nur about, fields, quests (Pflicht, ein Objekt) und aliases")
+    keys = {d["key"] for d in dungeons}
+    raids = {d["key"] for d in dungeons if d["raid"]}
+    fehler, daten, titel = [], {}, {}
+    if doppelt:
+        fehler.append(f"doppelte Schlüssel {sorted(set(doppelt))}")
+    arten_je_quest = defaultdict(dict)   # Quest -> {Art: Zahl der Art (of)}, über alle Dungeons gleich
+    stellen_je_quest = defaultdict(set)  # Quest -> {(Art, Stelle)}, jede Stelle nur in einem Dungeon
+    for key, quests in sorted(roh["quests"].items()):
+        if key not in keys:
+            fehler.append(f"{key}: kein Dungeon des Addons")
+            continue
+        if key in raids and not MIT_RAIDS:
+            fehler.append(f"{key}: Schlachtzug, die gehen ohne MIT_RAIDS nicht in die Questdaten")
+            continue
+        if not isinstance(quests, dict):
+            fehler.append(f"{key}: die Quests sind kein Objekt")
+            continue
+        namen = {h["name"] for h in halte.get(key, [])}
+        for qid_text, q in sorted(quests.items()):
+            if not re.fullmatch(r"[1-9][0-9]*", qid_text):  # nur ASCII-Ziffern, wie bei den Aliasen
+                fehler.append(f"{key} {qid_text}: keine Questnummer (Ziffern ohne führende Null)")
+                continue
+            qid = int(qid_text)
+            if not isinstance(q, dict) or set(q) - {"title", "goals"} or not isinstance(q.get("goals"), list):
+                fehler.append(f"{key} {qid}: eine Quest hat nur title und goals (eine Liste)")
+                continue
+            if qid in quelle_ids:
+                fehler.append(f"{key} {qid}: die Quelle kennt die Quest, sie gehört nicht in die Handtabelle")
+            name = q.get("title")
+            if not isinstance(name, str) or not name.strip():
+                fehler.append(f"{key} {qid}: Titel fehlt")
+            elif any(ord(c) < 32 for c in name):
+                fehler.append(f"{key} {qid}: Steuerzeichen im Titel (er steht als Kommentar in Data/Quests.lua)")
+            elif titel.get(qid, name) != name:
+                fehler.append(f"{key} {qid}: anderer Titel als in einem anderen Dungeon")
+            titel[qid] = name
+            ziele = []
+            for i, g in enumerate(q["goals"], 1):
+                wo = f"{key} {qid} Ziel {i}"
+                if not isinstance(g, dict):
+                    fehler.append(f"{wo}: kein Objekt")
+                    continue
+                unbekannt = set(g) - {"kind", "count", "n", "of", "id", "what", "stops"}
+                if unbekannt:
+                    fehler.append(f"{wo}: unbekannte Felder {sorted(unbekannt)}")
+                art, anzahl, n, von, ding = g.get("kind"), g.get("count"), g.get("n"), g.get("of"), g.get("id")
+                if art not in ART:
+                    fehler.append(f"{wo}: Art {art!r}")
+                    continue
+                if type(anzahl) is not int or anzahl < 1:
+                    fehler.append(f"{wo}: Anzahl {anzahl!r}")
+                if type(n) is not int or type(von) is not int or not 1 <= n <= von:
+                    fehler.append(f"{wo}: Stelle {n!r} von {von!r}")
+                else:
+                    if arten_je_quest[qid].setdefault(art, von) != von:
+                        fehler.append(f"{wo}: andere Zahl der Art {art} als ein anderes Ziel der Quest")
+                    if (art, n) in stellen_je_quest[qid]:
+                        fehler.append(f"{wo}: Stelle {n} der Art {art} schon vergeben (je Quest gilt jede Stelle nur"
+                                      " einmal, auch über die Dungeons hinweg)")
+                    stellen_je_quest[qid].add((art, n))
+                if art == "item" and (type(ding) is not int or ding < 1):
+                    fehler.append(f"{wo}: Gegenstand ohne Nummer")
+                if art != "item" and ding is not None:
+                    fehler.append(f"{wo}: Nummer nur bei Gegenständen")
+                was = g.get("what")
+                if was is not None and (not isinstance(was, str) or any(ord(c) < 32 for c in was)):
+                    fehler.append(f"{wo}: what kein Text oder mit Steuerzeichen")
+                stops = g.get("stops", [])
+                if (not isinstance(stops, list) or not all(isinstance(s, str) for s in stops)
+                        or len(set(stops)) != len(stops)):
+                    fehler.append(f"{wo}: Halte keine Liste von Namen oder doppelt")
+                    stops = []
+                for s in stops:
+                    if s not in namen:
+                        fehler.append(f"{wo}: Halt {s!r} nicht in der Standardroute von {key}")
+                ziele.append(dict(art=art, anzahl=anzahl, nr=n, von=von, id=ding, stops=list(stops), pts={},
+                                  text=f"{WORT[art]} {g.get('what') or ding or ''}".strip() + " (Handtabelle)",
+                                  ordnung=len(ziele)))
+            if not ziele:
+                fehler.append(f"{key} {qid}: keine Ziele")
+            daten.setdefault(key, {})[qid] = ziele
+    # Aliase {neue Nummer: alte Nummer}: klassische Quests, die WoW Forever auch unter einer neuen Nummer führt oder
+    # als eigene Quest für die andere Fraktion
+    aliase = {}
+    roh_aliase = roh.get("aliases", {})
+    if not isinstance(roh_aliase, dict):
+        fehler.append("aliases ist kein Objekt")
+        roh_aliase = {}
+    for neu_text, alt in sorted(roh_aliase.items()):
+        wo = f"aliases {neu_text}"
+        if not re.fullmatch(r"[1-9][0-9]*", neu_text):
+            fehler.append(f"{wo}: keine Questnummer (Ziffern ohne führende Null)")
+            continue
+        neu = int(neu_text)
+        if type(alt) is not int or alt < 1:
+            fehler.append(f"{wo}: alte Nummer {alt!r} ist keine Questnummer")
+            continue
+        if neu in quelle_ids:
+            fehler.append(f"{wo}: die Quelle kennt die neue Nummer, der Alias verdeckte ihre Ziele")
+        if neu in titel:
+            fehler.append(f"{wo}: die neue Nummer steht schon unter quests")
+        if alt not in quelle_ids:   # die neue nie, die alte immer aus der Quelle: so gibt es keine Ketten
+            fehler.append(f"{wo}: alte Nummer {alt} ist keine Quest der Quelle")
+        aliase[neu] = alt
+    if fehler:
+        sys.exit(f"Handtabelle {pfad} fehlerhaft:\n  " + "\n  ".join(fehler))
+    return daten, titel, aliase
 
 
 def norm(name: str) -> str:
@@ -480,15 +637,26 @@ def zahl(v: float) -> str:
     return t if t not in ("", "-0") else "0"
 
 
-def schreibe_lua(ziel: Path, daten, titel, heute):
+def schreibe_lua(ziel: Path, daten, titel, heute, aliase):
+    """aliase: {Schlüssel: [(neue Nummer, alte Nummer), ...]}, am Ende als Verweis auf die Ziele der alten."""
     z = [
-        "-- Quest goals of the classic dungeons: what to kill, loot or use, and where.",
+        "-- Quest goals of the dungeons: what to kill, loot or use, and where.",
         "-- Generated by tools/quest_export.py from the CMaNGOS world database classic-db",
         f"-- (https://github.com/cmangos/classic-db, commit {COMMIT[:7]}, {DUMP}), released under the GPL v3;",
         "-- this file is under the GPL v3 as well, see Data/classic-db/LICENSE.md. Changed by Checkov23 on " + heute + ":",
         "-- only the quest goals of these instances, reduced to kind, count, order and item; spawn positions turned into",
         f"-- points on the addon's map floors (rounded, merged when closer than {MERGE_PX} map pixels); bosses on the default",
         "-- route as stop names.",
+        "-- WoW Forever's own quests, which classic-db does not know (the nine new dungeons and, in classic dungeons, some",
+        f"-- new quests whose goal a boss drops), come from tools/{HANDTABELLE}: compiled from public quest databases, facts",
+        "-- only, no places; their goals name stops or stand only in the list at the \"!\".",
+    ]
+    if aliase:
+        z += [
+            "-- Some classic quests that WoW Forever also lists under a new number, or as a quest of its own for the other",
+            f"-- faction, get the goals of the old number under the new one too (pairs from tools/{HANDTABELLE}, at the end).",
+        ]
+    z += [
         "-- Do not edit by hand.",
         "local _, DR = ...",
         "",
@@ -499,7 +667,7 @@ def schreibe_lua(ziel: Path, daten, titel, heute):
         "-- count: how many the quest asks for; n: its place among the quest's objectives of its kind, of: how many of its",
         "-- kind the quest has (also those not found in a dungeon); id: the item of",
         "-- an item goal (its name finds the objective in the game's list); stops: English names of route stops that",
-        "-- drop or are the goal;",
+        "-- drop or are the goal (the mark at the stop, also where many bosses drop it);",
         "-- pts: where the goal (or what drops it) is found, u and v from 0 to 1 on the floor map. Places that",
         "-- several goals share (the same drop for several quests) stand once in P.",
     ]
@@ -545,6 +713,15 @@ def schreibe_lua(ziel: Path, daten, titel, heute):
             z.append("\t\t},")
         z.append("\t},")
     z.append("}")
+    if aliase:
+        z.append("")
+        z.append("-- Classic quests that WoW Forever also lists under a new number, or as a quest of its own for the other faction")
+        z.append(f"-- (pairs from tools/{HANDTABELLE}): the new number gets the goals of the old one (the same table) in each")
+        z.append("-- dungeon where the old one has goals; [new] = [old] -- title of the old quest")
+        z.append("local Q = DR.QuestData")
+        for key in sorted(aliase):
+            for neu, alt in aliase[key]:
+                z.append(f"Q.{key}[{neu}] = Q.{key}[{alt}] -- {titel[alt]}")
     ziel.write_text("\n".join(z) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -552,7 +729,8 @@ def schreibe_lua(ziel: Path, daten, titel, heute):
 
 def main() -> None:
     projekt = Path(sys.argv[1])
-    addon = projekt / "addon" / "ForeverDungeonRoutes"
+    addon = Path(sys.argv[2]) if len(sys.argv) > 2 else projekt / "addon" / "ForeverDungeonRoutes"
+    berichte = Path(sys.argv[3]) if len(sys.argv) > 3 else projekt / "arbeit" / "quests"
     ordner = projekt / "quelle" / "cmangos"
     hole_quelle(ordner)
     db = ordner / "classicdb_z2815.sqlite"
@@ -562,12 +740,13 @@ def main() -> None:
     q = con.execute
 
     dungeons, rechtecke, halte = lies_addon(addon)
+    hand, hand_titel, aliase = lies_handtabelle(addon.parent / "tools" / HANDTABELLE, dungeons, halte,
+                                                {r[0] for r in q("SELECT entry FROM quest_template")})
     klassisch = {d["instanz"] for d in dungeons if d["instanz"] < 1000}
     raid_karten = {d["instanz"] for d in dungeons if d["raid"]}
     besitzer = {e: d["key"] for d in dungeons for e in d["ebenen"]}
     ebenen_je, wege = lade_ebenen(projekt, [d for d in dungeons if MIT_RAIDS or not d["raid"]], rechtecke)
     halt_namen = {d["key"]: {norm(h["name"]): h["name"] for h in halte.get(d["key"], [])} for d in dungeons}
-    halt_von = {d["key"]: {h["name"]: h for h in reversed(halte.get(d["key"], []))} for d in dungeons}
     dungeon_von = {d["key"]: d for d in dungeons}
     heute = time.strftime("%Y-%m-%d")
 
@@ -686,27 +865,28 @@ def main() -> None:
                             ohne_halt[key][nm] += 1
                     u, v = ebenen_je[m].karte(e, x, y)
                     ergebnis[key]["pts"][e].add((u, v))
-            # Bosse ohne Spawn in der Quelle: der Halt gleichen Namens, nach denselben Regeln wie ein Spawn
+            # Bosse ohne Spawn in der Quelle: der Halt gleichen Namens, nach denselben Regeln wie ein Spawn. Ganz ohne
+            # Spawn (anteil None) nur, wenn das Questlog die Quest keinem anderen Dungeon zuordnet (seit dem 04.12.2026:
+            # sonst kam die Valthalak-Kette 8966 bis 8968 an Kormok in Scholomance, ihr Boss wird woanders gerufen)
             for key, halt in ohne_spawn:
                 d = dungeon_von[key]
                 m = d["instanz"]
                 if m not in ebenen_je or (d["raid"] and not MIT_RAIDS):
                     continue
-                if zone_karte == m or anteil is None or anteil >= ANTEIL:
+                if zone_karte == m or (anteil is None and zone_karte is None) or (anteil is not None and anteil >= ANTEIL):
                     ergebnis[key]["stops"].add(halt)
                     halte_ohne_spawn.append(f"{key}: {qid} {r['Title']}: {text}: Halt {halt}")
                 else:
-                    raus[m].append(f"{qid} {r['Title']}: {text} (Halt {halt} ohne Spawn, {100 * anteil:.0f} % in Dungeons)")
+                    grund = (f"{100 * anteil:.0f} % in Dungeons" if anteil is not None
+                             else "kein Spawn, das Questlog nennt einen anderen Dungeon")
+                    raus[m].append(f"{qid} {r['Title']}: {text} (Halt {halt} ohne Spawn, {grund})")
             vorher = geschrieben
             for key, inhalt in ergebnis.items():
                 stops = sorted(inhalt["stops"])
                 if art == "item" and len(stops) > MAX_HALTE and any(inhalt["pts"].values()):
-                    # viele Bosse und dazu weitere Gegner lassen es fallen: kein Boss ist das Ziel, die Halte werden Punkte
-                    viele_halte.append(f"{key}: {qid} {r['Title']}: {text}: {len(stops)} Halte als Punkte")
-                    for name in stops:
-                        h = halt_von[key][name]
-                        inhalt["pts"][h["ebene"]].add((h["u"], h["v"]))
-                    stops = []
+                    # viele Bosse und dazu weitere Gegner lassen es fallen: alle ihre Halte bekommen die Marke (seit
+                    # dem 04.12.2026, vorher Punkte), der Bericht nennt das Ziel
+                    viele_halte.append(f"{key}: {qid} {r['Title']}: {text}: {len(stops)} Halte")
                 pts = {e: zusammenlegen(p) for e, p in inhalt["pts"].items() if p}
                 if not pts and not stops:
                     continue
@@ -721,7 +901,25 @@ def main() -> None:
         if geschrieben and offen:
             ohne_ort.append(f"{qid} {r['Title']}: " + "; ".join(offen))
 
-    schreibe_lua(addon / "Data" / "Quests.lua", daten, titel, heute)
+    # die Forever-eigenen Quests der Handtabelle dazu (die Quelle kennt sie nicht, lies_handtabelle prüft das)
+    for key, qs in hand.items():
+        for qid, ziele in qs.items():
+            daten[key][qid] = ziele
+            titel[qid] = hand_titel[qid]
+            stat["Ziele Handtabelle"] += len(ziele)
+            stat["Halte Handtabelle"] += sum(len(z["stops"]) for z in ziele)
+    # die Aliase der Handtabelle: die neue Nummer in jedem Dungeon, in dem die alte Ziele hat (ohne einen bricht ab)
+    alias_je_key, ohne_ziele = defaultdict(list), []
+    for neu, alt in sorted(aliase.items()):
+        keys = [key for key in sorted(daten) if alt in daten[key]]
+        if not keys:
+            ohne_ziele.append(f"{neu} = {alt}")
+        for key in keys:
+            alias_je_key[key].append((neu, alt))
+    if ohne_ziele:
+        sys.exit(f"Handtabelle tools/{HANDTABELLE}: Aliase, deren alte Nummer in keinem Dungeon Ziele hat: "
+                 + ", ".join(ohne_ziele))
+    schreibe_lua(addon / "Data" / "Quests.lua", daten, titel, heute, alias_je_key)
     lizenz = addon / "Data" / "classic-db"
     lizenz.mkdir(exist_ok=True)
     for name in ("LICENSE.md", "AUTHORS", "COPYRIGHT.md"):
@@ -738,12 +936,25 @@ def main() -> None:
         "order and item; the positions where the goals spawn were turned into points on this addon's map floors,\n"
         f"rounded to 0.001 and merged when closer than {MERGE_PX} map pixels; goals dropped by a boss on the addon's\n"
         "default route point to that stop instead. The tool that does this is tools/quest_export.py in\n"
-        "https://github.com/Checkov23/ForeverDungeonRoutes.\n",
+        "https://github.com/Checkov23/ForeverDungeonRoutes.\n\n"
+        "Data/Quests.lua also holds the goals of WoW Forever's own quests, which classic-db does not know (the quests\n"
+        "of the nine new dungeons and, in classic dungeons, some new quests whose goal a boss drops). They do not come\n"
+        f"from classic-db: tools/{HANDTABELLE} in the same repository lists them, compiled from public quest\n"
+        "databases (only facts such as IDs, counts, order and which boss is the goal or drops it, no places).\n"
+        + ("\nWoW Forever also lists some classic quests under a new number, or as a quest of its own for the other\n"
+           f"faction. For these (pairs of numbers in tools/{HANDTABELLE}, aliases) Data/Quests.lua gives the new\n"
+           "number the goals that classic-db has for the old one, in the same dungeons.\n" if alias_je_key else ""),
         encoding="utf-8", newline="\n")
 
     # Bericht
     bericht.append(f"Quelle: classic-db {COMMIT[:7]} {DUMP}; {q('SELECT * FROM db_version').fetchone()[0]}")
-    bericht.append(f"Ziele {stat['Ziele']}, Punkte {stat['Punkte']}, Quests {len(titel)}, Schlüssel {len(daten)}")
+    bericht.append(f"Aus der Quelle: Ziele {stat['Ziele']}, Punkte {stat['Punkte']}; mit der Handtabelle: Quests "
+                   f"{len(titel)}, Schlüssel {len(daten)}")
+    bericht.append(f"Handtabelle tools/{HANDTABELLE}: {len(hand_titel)} Quests, {stat['Ziele Handtabelle']} Ziele, "
+                   f"{stat['Halte Handtabelle']} Halte, {len(hand)} Schlüssel ({', '.join(sorted(hand))})")
+    bericht.append(f"Aliase der Handtabelle (neue Nummer mit den Zielen der alten): {len(aliase)}, als "
+                   f"{sum(len(v) for v in alias_je_key.values())} Verweise in {len(alias_je_key)} Schlüsseln "
+                   f"({', '.join(sorted(alias_je_key))})")
     bericht.append(f"Beutequellen unter {MIN_CHANCE} % (keine Questbeute) weggelassen: {gering}; "
                    f"Startgegenstände übersprungen: {stat['Startgegenstand übersprungen']}; Schlachtzüge: {'ja' if MIT_RAIDS else 'nein'}")
     bericht.append("Ebenenwahl je Spawn: " + ", ".join(f"{w} {n}" for w, n in weg_stat.most_common()))
@@ -766,12 +977,14 @@ def main() -> None:
                 pts = ", ".join(f"{e}: {len(p)}" for e, p in sorted(z["pts"].items()))
                 bericht.append(f"      {z['art']} x{z['anzahl']} {z['text']}" + (f"; Halt {', '.join(z['stops'])}" if z["stops"] else "")
                                + (f"; Punkte {pts}" if pts else ""))
+        for neu, alt in alias_je_key.get(key, ()):
+            bericht.append(f"  {neu} Alias: die Ziele von {alt} {titel[alt]}")
         if ohne_halt.get(key):
             bericht.append("  Elite-Quellen mit 1-2 Spawns ohne Halt: " + ", ".join(f"{n} ({c})" for n, c in ohne_halt[key].most_common()))
         bericht.append("")
     bericht.append(f"Bosse ohne Spawn in der Quelle, als Halt übernommen ({len(halte_ohne_spawn)}):")
     bericht.extend("    " + t_ for t_ in halte_ohne_spawn)
-    bericht.append(f"Mehr als {MAX_HALTE} Bosse und weitere Gegner, Halte als Punkte ({len(viele_halte)}):")
+    bericht.append(f"Mehr als {MAX_HALTE} Bosse und weitere Gegner, alle Halte mit Marke ({len(viele_halte)}):")
     bericht.extend("    " + t_ for t_ in viele_halte)
     bericht.append(f"Nur über die Questlog-Zone übernommen, unter {100 * ANTEIL:.0f} % in Dungeons ({len(ueber_zone)}):")
     bericht.extend("    " + t_ for _, t_ in sorted(ueber_zone))
@@ -781,14 +994,14 @@ def main() -> None:
     for m in sorted(raus):
         bericht.append(f"Instanz {m}, nicht übernommen (Questlog woanders, unter {100 * ANTEIL:.0f} % in Dungeons):")
         bericht.extend("    " + t for t in sorted(set(raus[m])))
-    (projekt / "arbeit" / "quests").mkdir(parents=True, exist_ok=True)
-    (projekt / "arbeit" / "quests" / "bericht.txt").write_text("\n".join(bericht) + "\n", encoding="utf-8")
-    (projekt / "arbeit" / "quests" / "quests.json").write_text(json.dumps(
+    berichte.mkdir(parents=True, exist_ok=True)
+    (berichte / "bericht.txt").write_text("\n".join(bericht) + "\n", encoding="utf-8")
+    (berichte / "quests.json").write_text(json.dumps(
         {k: {str(qid): [dict(art=z["art"], anzahl=z["anzahl"], n=z["nr"], of=z["von"], id=z["id"], stops=z["stops"],
                              pts={str(e): p for e, p in z["pts"].items()}) for z in zs]
              for qid, zs in v.items()} for k, v in daten.items()}, ensure_ascii=False, indent=0), encoding="utf-8")
     print("\n".join(bericht[:12]))
-    print(f"... Bericht: {projekt / 'arbeit' / 'quests' / 'bericht.txt'}")
+    print(f"... Bericht: {berichte / 'bericht.txt'}")
 
 
 if __name__ == "__main__":
