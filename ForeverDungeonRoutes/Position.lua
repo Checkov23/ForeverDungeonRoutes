@@ -6,7 +6,7 @@ local _, DR = ...
 -- position as long as it lies on it and its route is not clearly farther away than another one's.
 -- Inside dungeons the game gives addons no position (nil since patch 7.1, secret values under
 -- the Midnight rules); since 1.4.0 the locator (Locator.lua) works out the player's own position
--- there from the game's distances to flight masters, while a map is shown. Without it nothing is
+-- there from the projected navigation markers of flight masters, while a map is shown. Without it nothing is
 -- shown and the window follows the boss kills instead.
 
 local MARGIN = 0.02      -- a position this far outside a floor still counts as on it

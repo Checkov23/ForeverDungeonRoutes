@@ -1,45 +1,19 @@
 local _, DR = ...
 
--- Where the player stands inside a dungeon (since 1.4.0). Inside instances the game gives addons no position
--- (UnitPosition and the map position stay empty), but it still says how far it is to the map pin the player tracks
--- (C_Navigation.GetDistance). The locator has the game track a few flight masters in turn (super-tracking a map pin
--- of the kind TaxiNode), reads the distance to each and works out the position from these distances and the places
--- of the flight masters (Data/TaxiNodes.lua, from the game's TaxiNodes table). Assumed: the game measures the
--- straight distance between the two points in world coordinates, also from inside an instance; a fix whose distances
--- do not fit one place (MAX_RESIDUAL) is dropped, so a wrong assumption shows nothing instead of a wrong place.
+-- Where the player stands inside a dungeon. Since 1.6.1 the locator uses the two-dimensional screen
+-- position of the navigation marker instead of C_Navigation.GetDistance. It tracks known flight masters in turn,
+-- reads each marker after the game has drawn the change, and Projection.lua fits player position, camera yaw and
+-- pitch to those observations. Markers clamped to a screen edge contribute too. A fix is accepted only when at
+-- least six current markers agree; secret marker data stops locating for this game session without errors.
 --
--- The technique is the one of the addon Dungeon Maps Navigation by Stiven_RS (CurseForge); since 1.4.1 this file also
--- follows it in reading a distance within the call that switches the pin, in hiding the game's navigation marker
--- while it measures and in taking moving and standing from the game's events. Dungeon Maps Navigation © Stiven_RS.
--- Since 1.5.0 it follows the dungeon map of the addon OneForAll by Smoergi: it measures all the time while the map is
--- open, also while the player walks, gives the player's own tracking back only when it stops, takes the view
--- direction from where the game puts its navigation marker on the screen, and else the way the player walks over a
--- few yards. OneForAll © Smoergi. Written anew for this addon; of Dungeon Maps Navigation only its ideas, while some
--- lines and numbers follow OneForAll closely (marked there).
--- Since 1.5.3 it follows OneForAll's map more closely, where the locating runs smoother
--- (OneForAll © Smoergi): walking, four distances make a place (a new place after nearly every distance; such a place
--- only near the last one, as far as the player can have walked), only six flight masters take turns, and the place
--- turns faint only after three seconds without a new one. Standing, the flight master whose marker is in view stays
--- tracked (the view every frame), else the next ones are tried on and on, nearest to the view first. The map's arrow
--- glides to each new place and turn (MapView.lua, the addon's own).
+-- The old distance solver remains as a compatibility fallback for clients without marker geometry. The technique
+-- follows Dungeon Maps Navigation by Stiven_RS and OneForAll by Smoergi in principle only; the projection and solver
+-- are implemented for this addon. Dungeon Maps Navigation © Stiven_RS, OneForAll © Smoergi.
 --
--- How it runs (since 1.5.0). While one of the addon's maps is shown inside a dungeon and the setting is on (gear
--- button; off at first since 1.4.1, as 1.4.0 made the minimap arrows flicker, the game stutter and tooltips vanish for
--- some players), a session holds the game's tracking: the player's own (quest, map pin, waypoint) is noted when it
--- starts and given back when it ends (map closed, a fight, the world map opened, the setting off, leaving). Where the
--- game answers within the call, a whole round of flight masters runs within one frame, before the game draws: every
--- BURST seconds while the player walks, once more a moment after the player stops, then none while the place holds.
--- Otherwise one flight master after the other, the way of 1.4.0 (the distances of the last moments together). The
--- last flight master of a round is the one nearest the view, so the game's (hidden) navigation marker of it tells the
--- view direction until the next round. No switching while a tooltip is shown, no session in combat or as a ghost.
--- While the world map with its quest log is open nothing changes, not even the giving back, until it closes: each
--- change of the tracking closes its quest details (GitHub issue 3). Before each switch the session checks that the
--- flight master it set is still tracked; anything else is the player's choice, which stays. The game's own upkeep of
--- the tracking (a new quest tracked, one turned in let go) is done to the noted tracking meanwhile. One after the
--- other, a round without a place while standing rests the switching; with too few flight masters answering, the
--- session ends for that instance. The field of view of the camera is learned from two markers read one after the
--- other while standing (a few extra switches per stand until it is known). Should the game stop answering (a patch can
--- close this), the locator stops for the game session, without errors.
+-- A session runs only while this addon's map is shown in a known instance and the opt-in setting is on. It hides the
+-- game's marker while measuring, pauses for combat, ghosts, tooltips and the world map, and restores the player's
+-- quest, map pin or waypoint when it ends. Quest changes during a session are applied to the saved tracking. Before
+-- every switch it verifies that nobody else changed the tracking; a foreign choice is left untouched.
 
 local Locator = {}
 DR.Locator = Locator
@@ -123,6 +97,8 @@ local seen            -- the last reading of the marker: { id, bearing, off, t }
 local calibrating     -- a switch of calibrate: { from = the reading before it, at = when }
 local leftover        -- a flight master of a session the game kept tracked after the giving back
 local fovLearned = { ks = {} } -- the field of view found on the screen: ks (estimates), k, key (setting and shape)
+local projectionFor = {} -- [instanceID .. faction] = anchors and the instance's world rectangle
+local lastOutside -- last world position the game revealed before the instance
 
 local function now()
 	return GetTime and GetTime() or time()
@@ -137,7 +113,8 @@ end
 
 local function supported()
 	return C_SuperTrack and C_Navigation and type(C_SuperTrack.SetSuperTrackedMapPin) == "function"
-		and type(C_SuperTrack.GetSuperTrackedMapPin) == "function" and type(C_Navigation.GetDistance) == "function"
+		and type(C_SuperTrack.GetSuperTrackedMapPin) == "function"
+		and (type(C_Navigation.GetFrame) == "function" or type(C_Navigation.GetDistance) == "function")
 		and DR.TaxiNodes ~= nil
 end
 
@@ -722,6 +699,151 @@ local function track(id)
 	call(C_SuperTrack.SetSuperTrackedMapPin, TAXI, id)
 end
 
+local function projectionSetup(instanceID)
+	local faction = DR.Safe(UnitFactionGroup and UnitFactionGroup("player"))
+	local side = faction == "Alliance" and 1 or faction == "Horde" and 2 or 3
+	local cacheKey = tostring(instanceID) .. ":" .. side
+	local cached = projectionFor[cacheKey]
+	if cached then return cached.anchors, cached.home end
+	local home = { minX = math.huge, minY = math.huge, maxX = -math.huge, maxY = -math.huge, tall = 1600 }
+	for _, dungeon in ipairs(DR:GetDungeonsForInstance(instanceID)) do
+		for _, floor in ipairs(dungeon.floors) do
+			local info = DR.Floors[floor]
+			local w, f = info and info.world, info and info.frame
+			if w then
+				home.minX, home.maxX = math.min(home.minX, w[1]), math.max(home.maxX, w[3])
+				home.minY, home.maxY = math.min(home.minY, w[2]), math.max(home.maxY, w[4])
+			elseif f then
+				local det = f[1] * f[5] - f[2] * f[4]
+				if det ~= 0 then
+					for _, p in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+						local du, dv = p[1] - f[3], p[2] - f[6]
+						local x, y = (du * f[5] - f[2] * dv) / det, (f[1] * dv - du * f[4]) / det
+						home.minX, home.maxX = math.min(home.minX, x), math.max(home.maxX, x)
+						home.minY, home.maxY = math.min(home.minY, y), math.max(home.maxY, y)
+					end
+				end
+			end
+		end
+	end
+	if home.minX == math.huge then return nil end
+	home.x, home.y = (home.minX + home.maxX) / 2, (home.minY + home.maxY) / 2
+	home.z = fix and fix.instance == instanceID and fix.z or lastOutside and lastOutside.z or 0
+	if lastOutside and lastOutside.x >= home.minX - 100 and lastOutside.x <= home.maxX + 100
+		and lastOutside.y >= home.minY - 100 and lastOutside.y <= home.maxY + 100 then
+		home.x, home.y = lastOutside.x, lastOutside.y
+	end
+	local list = {}
+	for id, node in pairs(DR.TaxiNodes) do
+		if node[2] == 3 or side == 3 or node[2] == side then
+			local dx = math.max(home.minX - node[3], 0, node[3] - home.maxX)
+			local dy = math.max(home.minY - node[4], 0, node[4] - home.maxY)
+			if dx * dx + dy * dy >= 500 * 500 then
+				list[#list + 1] = { id = id, d = (node[3] - home.x) ^ 2 + (node[4] - home.y) ^ 2 }
+			end
+		end
+	end
+	table.sort(list, function(a, b) return a.d < b.d end)
+	local anchors = {}
+	for i = 1, math.min(24, #list) do anchors[i] = list[i].id end
+	projectionFor[cacheKey] = { anchors = anchors, home = home }
+	return anchors, home
+end
+
+local function markerCenter(nav)
+	local result = { pcall(nav.GetCenter, nav) }
+	if not result[1] then return nil end
+	if issecretvalue and (issecretvalue(result[2]) or issecretvalue(result[3])) then return false end
+	local x, y = DR.Safe(result[2]), DR.Safe(result[3])
+	if type(x) ~= "number" or type(y) ~= "number" then return nil end
+	return x, y
+end
+
+local function projectionSwitch(r, t)
+	if not stillOurs() then return end
+	for _ = 1, #r.anchors do
+		r.cursor = r.cursor % #r.anchors + 1
+		local id = r.anchors[r.cursor]
+		if not refused[id] then
+			track(id)
+			if running ~= r then return end
+			r.current = { id = id, at = t, frames = 0 }
+			lastSwitch = t
+			return
+		end
+	end
+	gaveUp[r.instance] = true
+	stop()
+end
+
+local function projectionStep(r, t)
+	local current = r.current
+	if not current then projectionSwitch(r, t) return end
+	current.frames = current.frames + 1
+	if not trackedIs(current.id) then
+		if t - current.at >= 0.5 then
+			if stillOurs() then
+				refused[current.id] = true
+				projectionSwitch(r, t)
+			end
+		end
+		return
+	end
+	local g = DR.Projection.Geometry()
+	if g == false then
+		blocked = "secret marker size"
+		stop()
+		return
+	end
+	if not g then
+		if t - current.at >= 0.8 then
+			silent = silent + 1
+			if silent >= SILENT_SWITCHES then blocked = "no navigation marker" stop() return end
+			projectionSwitch(r, t)
+		end
+		return
+	end
+	local nav = call(C_Navigation.GetFrame)
+	local x, y
+	if nav then x, y = markerCenter(nav) end
+	if x == false then
+		blocked = "secret marker position"
+		stop()
+		return
+	end
+	if x and DR.Safe(call(C_Navigation.HasValidScreenPosition)) ~= false then
+		if current.x and (math.abs(x - current.x) > 3 or math.abs(y - current.y) > 3) then
+			r.samples = {} -- the camera moved: old markers belong to another view
+			current.frames = 1
+		end
+		current.x, current.y = x, y
+		if current.frames >= 2 then
+			local n = DR.TaxiNodes[current.id]
+			r.samples[current.id] = { id = current.id, x = x, y = y, xw = n[3], yw = n[4], zw = n[5],
+				zoom = DR.Safe(call(GetCameraZoom)) or 0, kind = DR.Projection.Kind({ x = x, y = y }, g), t = t }
+			silent = 0
+		end
+	end
+	if current.frames < 2 then return end
+	local list = {}
+	local oldest = moving and t - 0.5 or t - 1.2
+	for _, s in pairs(r.samples) do if s.t >= oldest then list[#list + 1] = s end end
+	table.sort(list, function(a, b) return a.id < b.id end)
+	if #list >= 6 and t - r.solveAt >= 0.1 then
+		r.solveAt = t
+		local px, py, pz, yaw, pitch, residual, count = DR.Projection.Solve(list, g, r.home, r.estimate)
+		if px then
+			setFix(px, py, pz, residual, count, r.instance)
+			fix.projection = true
+			view.yaw, view.at = yaw, t
+			r.estimate = { px, py, pz, yaw, pitch }
+		end
+		last = { readings = #list, residual = residual, anchors = #r.anchors, refused = refusedCount(),
+			why = px and "fix" or "no consistent projection", projection = true }
+	end
+	projectionSwitch(r, t)
+end
+
 -- A whole round within one frame, where the game answers within the call: each flight master in turn, its distance
 -- read right after the switch (it jumps away from the one before). A round that gives no place ends this way for the
 -- game session: then one flight master after the other.
@@ -952,7 +1074,14 @@ end
 
 local function begin(t)
 	local instanceID = DR.currentInstanceID
-	local anchors = pickAnchors(instanceID)
+	local nav = call(C_Navigation.GetFrame)
+	local projected = DR.Projection ~= nil and nav ~= nil and type(nav.GetSize) == "function"
+	local anchors, home
+	if projected then
+		anchors, home = projectionSetup(instanceID)
+	else
+		anchors = pickAnchors(instanceID)
+	end
 	if not anchors or #anchors < MIN_READINGS then
 		waitUntil = t + BACK_OFF
 		return
@@ -970,7 +1099,8 @@ local function begin(t)
 	leftover = nil -- used once: a later choice of the same flight master is the player's
 	local mx, my = instanceMiddle(instanceID)
 	-- start: what was tracked, unchanged, for stillOurs
-	running = { anchors = anchors, saved = saved, start = noteTracking(), instance = instanceID, mx = mx, my = my }
+	running = { anchors = anchors, saved = saved, start = noteTracking(), instance = instanceID, mx = mx, my = my,
+		projection = projected, home = home, samples = {}, cursor = 0, solveAt = 0 }
 	readings, cur, lastValue, lastBurst, tries, tried = {}, 0, nil, 0, 0, {}
 	showMarker(false)
 end
@@ -1033,6 +1163,11 @@ frame:SetScript("OnUpdate", function()
 	local m = movingNow()
 	if m ~= nil then setMoving(m) end
 	local t = now()
+	if DR.Safe(IsInInstance()) ~= true then
+		local x, y, z = UnitPosition("player")
+		x, y, z = DR.Safe(x), DR.Safe(y), DR.Safe(z)
+		if type(x) == "number" and type(y) == "number" then lastOutside = { x = x, y = y, z = z or 0, t = t } end
+	end
 	givePendingBack()
 	if t < waitUntil then return end
 	if not Locator:Wanted() then
@@ -1051,6 +1186,10 @@ frame:SetScript("OnUpdate", function()
 	if not running then
 		begin(t)
 		if not running then return end
+	end
+	if running.projection then
+		if not tooltipShown() then projectionStep(running, t) end
+		return
 	end
 	readView(t)
 	if tooltipShown() then return end -- no switching while a tooltip is shown
@@ -1106,14 +1245,19 @@ function Locator:Describe()
 	local state = DR.db and DR.db.locate == false and "off" or "on"
 	local text = "locator: " .. state
 	if fix then
-		text = text .. (", fix %.1fs old, misfit %.1f yd from %d distances"):format(now() - fix.t, fix.residual, fix.n)
+		if fix.projection then
+			text = text .. (", fix %.1fs old, marker error %.1f px from %d markers"):format(now() - fix.t, fix.residual, fix.n)
+		else
+			text = text .. (", fix %.1fs old, misfit %.1f yd from %d distances"):format(now() - fix.t, fix.residual, fix.n)
+		end
 		if self:Held() then
 			text = text .. (inCombat() and ", kept through the fight" or ", kept until you stand still")
 		end
 	end
 	if last then
 		local frames = last.frames and (" in %d frame%s"):format(last.frames, last.frames == 1 and "" or "s") or ""
-		text = text .. (", last round %s: %d distances%s, %d flight masters, %d refused"):format(tostring(last.why),
+		local unit = last.projection and "markers" or "distances"
+		text = text .. (", last round %s: %d " .. unit .. "%s, %d flight masters, %d refused"):format(tostring(last.why),
 			last.readings, frames, last.anchors, last.refused)
 	end
 	if running then text = text .. ", live" end
@@ -1145,5 +1289,6 @@ function Locator:Reset()
 	anchorsFor, refused, bench = {}, {}, {}
 	tries, restUntil, calibrations, gaveUp, seen, fovLearned = 0, 0, 0, {}, nil, { ks = {} }
 	calibrating, leftover = nil, nil
+	projectionFor, lastOutside = {}, nil
 	showMarker(true)
 end

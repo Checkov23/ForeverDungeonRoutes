@@ -13,7 +13,7 @@
 ## Author: Checkov23
 ## X-Copyright: Copyright (c) 2026 Checkov23
 ## X-License: GPL-3.0-or-later
-## Version: 1.6.0
+## Version: 1.6.1
 ## Category: Map
 ## Category-deDE: Karte
 ## Category-frFR: Carte
@@ -45,6 +45,7 @@ Data\Quests.lua
 Routes.lua
 Serialize.lua
 Position.lua
+Projection.lua
 Locator.lua
 Room.lua
 Entrance.lua

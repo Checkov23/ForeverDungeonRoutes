@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.1
+
+Your position in dungeons works again after the game stopped answering `C_Navigation.GetDistance`.
+
+- The locator now fits your position and camera direction from the two-dimensional navigation markers of known flight
+  masters, including markers clamped to an edge of the screen. It no longer calls the distance function in this mode.
+- The existing tracking safeguards remain: your quest, map pin or waypoint is restored when the map closes, a fight
+  starts or you leave; your own tracking changes are respected. Secret marker data disables locating safely.
+- New code file `Projection.lua`: quit and restart the game once after this update; a /reload is not enough.
+
 ## 1.6.0
 
 Quest goals on the map. For the quests in your quest log, the map shows where in the dungeon to find what they need.

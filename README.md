@@ -111,23 +111,18 @@ replace them.
   pulsing). Between named rooms the map follows your run: after a boss kill it shows the level of
   the next open boss, and when a boss fight starts the level of that boss.
 - Your position in dungeons (experimental, since 1.4.0; since 1.4.1 off at first, gear button: "My position in
-  dungeons (experimental)"): inside dungeons the map shows where you stand, since 1.5.0 live while you walk, as the
-  arrow of the game's minimap pointing where you look (before the first look or walk a dot with a ring). The game
-  gives addons no position there, so the addon works it out from the distances the game reports to a few flight
-  masters: while the map or the small map is open, it has the game track them in turn, every quarter of a second
-  while you walk and once more when you stop; where the game answers at once, a whole round takes a single frame.
-  Meanwhile the game's navigation marker is hidden and the game tracks a flight master instead of your quest or
-  waypoint; both come back when you close the map or a fight starts. With the world map open nothing changes until
-  it closes, so quest details opened there stay open; a quest turned in or untracked meanwhile does not come back, one
-  accepted is tracked as the game would do. Which way you look follows from where the game puts its (hidden)
-  navigation marker on the screen (the width of your view it learns from two markers while you stand); where no
-  flight master is in front of you, the arrow points the way you walk. Without a place it rests a few seconds after
-  each round while you stand, and where too few flight masters answer it stops for that dungeon. Only your own
-  position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it was; in a
-  fight the lower left corner of the map says "Position paused in combat" while your arrow waits there (since
-  1.5.5; where the name of your room stands, it stays). The
-  technique comes from Dungeon Maps Navigation by Stiven_RS (see Credits). A patch of the game may stop this; the
-  addon then switches it off by itself, and the map shows your room as before.
+  dungeons (experimental)"): inside dungeons the map shows where you stand, live while you walk, as the arrow of the
+  game's minimap pointing where you look (before the first fix a dot with a ring). Since 1.6.1 the addon works this
+  out from the two-dimensional navigation markers of known flight masters, including those clamped to a screen edge;
+  it no longer needs the distance function blocked by the game's hotfix. While the map or small map is open, the game
+  tracks those flight masters in turn and its navigation marker is hidden. Your quest or waypoint comes back when you
+  close the map or a fight starts. With the world map open nothing changes until it closes, so quest details stay open;
+  quest changes meanwhile are respected, and a tracking choice of yours or another addon stops the session instead of
+  being overwritten. The arrow points where the camera looks, or the way you walk when no view has been measured.
+  Only your own position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it
+  was; in a fight the lower left corner says "Position paused in combat". Secret marker data or too few answering
+  flight masters disable locating safely. The technique follows Dungeon Maps Navigation by Stiven_RS (see Credits),
+  with an independent projection and solver.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
   grey when they are on another level or the game names no room), so nothing else covers the map. On
@@ -343,8 +338,8 @@ The classic dungeon and raid maps are Blizzard's own map tiles; which tiles make
 comes from Blizzard's map tables (`Data/Floors.lua`). Since 1.3.3 the addon brings these tiles along
 (`tiles/`, copied unchanged from the game files) and uses them on every client: the Russian, Spanish
 (Mexico) and Italian game clients do not have them and showed the maps green. Inside dungeons the game gives addons
-no position, only the name of the room you are in (the own position of 1.4.0 is worked out from distances the game
-reports, see above). Where the rooms lie (`Data/Rooms.lua`) is
+no position, only the name of the room you are in (the own position is worked out from navigation markers, see above).
+Where the rooms lie (`Data/Rooms.lua`) is
 generated from the game's building files: each named part of a dungeon building with its outline,
 placed on the map level where the game's own map shows it. Rooms come with all dungeons except
 Shadowfang Keep, Stormwind Stockade, Razorfen Kraul, Zul'Farrak and Dire Maul (there only the entrance

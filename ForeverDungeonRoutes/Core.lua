@@ -9,7 +9,7 @@ local DB_DEFAULTS = {
 	showArrows = true,
 	gameMinimap = true, -- the game's minimap pictures instead of the map art (Data/Minimaps.lua); since 1.3.7 the default
 	showPlayer = true,  -- own position and group on the map, where the game reveals it (not in dungeons)
-	locate = false,     -- the own position inside dungeons from the game's distances to flight masters (since 1.4.0,
+	locate = false,     -- the own position inside dungeons from flight-master navigation markers (since 1.4.0,
 	                    -- Locator.lua; gear button "My position in dungeons"); since 1.4.1 off at first
 	showStops = true,   -- stop list beside the map
 	showRoom = false,   -- rooms glow on the map: the player's own (gold) and, with showGroup, the group's (blue);
