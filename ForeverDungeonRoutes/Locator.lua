@@ -6,7 +6,7 @@ local _, DR = ...
 -- pitch to those observations. Markers clamped to a screen edge contribute too. A fix is accepted only when at
 -- least six current markers agree; secret marker data stops locating for this game session without errors.
 --
--- The old distance solver remains as a compatibility fallback for clients without marker geometry. The technique
+-- The old distance solver remains only for clients without C_Navigation.GetFrame. The technique
 -- follows Dungeon Maps Navigation by Stiven_RS and OneForAll by Smoergi in principle only; the projection and solver
 -- are implemented for this addon. Dungeon Maps Navigation © Stiven_RS, OneForAll © Smoergi.
 --
@@ -59,6 +59,7 @@ local K_MIN, K_MAX = 0.45, 2.55 -- tan of half the view across the screen: about
 local QUEST_OFFER = (Enum and Enum.SuperTrackingMapPinType and Enum.SuperTrackingMapPinType.QuestOffer) or 1
 -- the game's alphas of its navigation marker per state (SuperTrackedFrame.lua of 1.60.1.71091), back after a session
 local NAV_ALPHA = { Occluded = 0.6, InRange = 1.0 }
+local SOLVE_BUDGET = 2 -- milliseconds of projection work per frame; the search resumes on the next frame
 
 local fix          -- { x, y, z, instance, t, residual, n }
 local heading      -- { x, y }: the way the player walks, a unit vector in world coordinates (x north, y west)
@@ -423,6 +424,9 @@ end
 local function setMoving(on)
 	if on == moving then return end
 	moving = on
+	if running then
+		running.samples, running.search, running.solveAt = {}, nil, 0
+	end
 	if on then
 		calibrations, restUntil, calibrating, standMoved = 0, 0, nil, false
 		if next(tried) then tried = {} end
@@ -776,7 +780,32 @@ local function projectionSwitch(r, t)
 	stop()
 end
 
+local function projectionSearch(r, t)
+	local search = r.search
+	if not search then return end
+	local px, py, pz, yaw, pitch, residual, count = DR.Projection.Step(search, SOLVE_BUDGET)
+	if not search.done then return end
+	r.search, r.solveAt = nil, t
+	if search.error then
+		blocked = "projection error"
+		stop()
+		if geterrorhandler then geterrorhandler()(search.error) end
+		return
+	end
+	local fresh = not moving or t - search.newest <= 0.8
+	if px and fresh then
+		setFix(px, py, pz, residual, count, r.instance)
+		fix.projection = true
+		view.yaw, view.at = yaw, t
+		r.estimate = { px, py, pz, yaw, pitch }
+	end
+	last = { readings = search.count, residual = residual, anchors = #r.anchors, refused = refusedCount(),
+		why = px and (fresh and "fix" or "old search") or "no consistent projection", projection = true }
+end
+
 local function projectionStep(r, t)
+	projectionSearch(r, t)
+	if running ~= r then return end
 	local current = r.current
 	if not current then projectionSwitch(r, t) return end
 	current.frames = current.frames + 1
@@ -813,7 +842,7 @@ local function projectionStep(r, t)
 	end
 	if x and DR.Safe(call(C_Navigation.HasValidScreenPosition)) ~= false then
 		if current.x and (math.abs(x - current.x) > 3 or math.abs(y - current.y) > 3) then
-			r.samples = {} -- the camera moved: old markers belong to another view
+			r.samples, r.search = {}, nil -- the camera moved: old markers and an old search belong to another view
 			current.frames = 1
 		end
 		current.x, current.y = x, y
@@ -829,17 +858,10 @@ local function projectionStep(r, t)
 	local oldest = moving and t - 0.5 or t - 1.2
 	for _, s in pairs(r.samples) do if s.t >= oldest then list[#list + 1] = s end end
 	table.sort(list, function(a, b) return a.id < b.id end)
-	if #list >= 6 and t - r.solveAt >= 0.1 then
-		r.solveAt = t
-		local px, py, pz, yaw, pitch, residual, count = DR.Projection.Solve(list, g, r.home, r.estimate)
-		if px then
-			setFix(px, py, pz, residual, count, r.instance)
-			fix.projection = true
-			view.yaw, view.at = yaw, t
-			r.estimate = { px, py, pz, yaw, pitch }
-		end
-		last = { readings = #list, residual = residual, anchors = #r.anchors, refused = refusedCount(),
-			why = px and "fix" or "no consistent projection", projection = true }
+	if #list >= 6 and not r.search and t - r.solveAt >= 0.1 then
+		r.search = DR.Projection.Start(list, g, r.home, r.estimate)
+		r.search.newest = 0
+		for _, s in ipairs(list) do r.search.newest = math.max(r.search.newest, s.t) end
 	end
 	projectionSwitch(r, t)
 end
@@ -1074,8 +1096,7 @@ end
 
 local function begin(t)
 	local instanceID = DR.currentInstanceID
-	local nav = call(C_Navigation.GetFrame)
-	local projected = DR.Projection ~= nil and nav ~= nil and type(nav.GetSize) == "function"
+	local projected = DR.Projection ~= nil and type(C_Navigation.GetFrame) == "function"
 	local anchors, home
 	if projected then
 		anchors, home = projectionSetup(instanceID)
@@ -1260,7 +1281,7 @@ function Locator:Describe()
 		text = text .. (", last round %s: %d " .. unit .. "%s, %d flight masters, %d refused"):format(tostring(last.why),
 			last.readings, frames, last.anchors, last.refused)
 	end
-	if running then text = text .. ", live" end
+	if running then text = text .. (running.search and ", live, searching within the frame budget" or ", live") end
 	if pending then text = text .. ", gives the tracking back when the world map closes" end
 	if DR.currentInstanceID and gaveUp[DR.currentInstanceID] then text = text .. ", too few flight masters answer here" end
 	if running and not moving and now() < restUntil then text = text .. ", rests after a round without a place" end

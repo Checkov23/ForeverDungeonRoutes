@@ -111,6 +111,12 @@ function DR.UpgradeSettings(db)
 		db.locate = false
 		db.locateOptIn = true
 	end
+	-- Since 1.6.2 off once again: the first projection version could exceed the game's script time limit. The search
+	-- now works within a small frame budget, but nobody has to try it: turning it on again in the gear menu stays on.
+	if not db.locateProjectionOptIn then
+		db.locate = false
+		db.locateProjectionOptIn = true
+	end
 end
 
 -- The stops of Razorfen Kraul's standard route changed places: in 1.5.1 Roogug moved from first to after Overlord Ramtusk,

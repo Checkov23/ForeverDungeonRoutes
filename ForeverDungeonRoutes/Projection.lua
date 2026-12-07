@@ -10,6 +10,17 @@ local EYE = 2
 local MIN_SAMPLES = 6
 local MAX_ERROR = 4
 
+local checkpoints = 0
+local function checkpoint()
+	local thread, main = coroutine.running()
+	if not thread or main then return end
+	checkpoints = checkpoints + 1
+	if checkpoints >= 4 then
+		checkpoints = 0
+		coroutine.yield()
+	end
+end
+
 local function wrap(a)
 	return (a + PI) % (2 * PI) - PI
 end
@@ -186,6 +197,7 @@ local function residuals(q, samples, g, prior, out)
 		local s = samples[i]
 		local x, y = Projection.Project(q, s, g)
 		out[2 * i - 1], out[2 * i] = x - s.x, y - s.y
+		checkpoint()
 	end
 	if prior then
 		local n = 2 * #samples
@@ -205,6 +217,14 @@ local function cost(q, samples, g, prior)
 	return sum
 end
 
+local function rankCandidates(candidates, samples, g)
+	for _, q in ipairs(candidates) do
+		q.score = cost(q, samples, g)
+		checkpoint()
+	end
+	table.sort(candidates, function(a, b) return a.score < b.score end)
+end
+
 local function refine(q, samples, g, prior)
 	local r, trialR = {}, {}
 	local lambda = 0.01
@@ -218,6 +238,7 @@ local function refine(q, samples, g, prior)
 			t[k] = t[k] + d
 			residuals(t, samples, g, prior, trialR)
 			for i = 1, n do columns[k][i] = (trialR[i] - r[i]) / d end
+			checkpoint()
 		end
 		local A, b = {}, {}
 		for i = 1, 5 do
@@ -247,13 +268,16 @@ local function refine(q, samples, g, prior)
 				end
 			end
 			lambda = lambda * 10
+			checkpoint()
 		end
 		if not improved then break end
+		checkpoint()
 	end
 	local sum = 0
 	for _, s in ipairs(samples) do
 		local x, y = Projection.Project(q, s, g)
 		sum = sum + (x - s.x) ^ 2 + (y - s.y) ^ 2
+		checkpoint()
 	end
 	return q, math.sqrt(sum / (2 * #samples))
 end
@@ -294,6 +318,7 @@ local function viewAt(x, y, z, pitch, samples, g)
 		result = best
 		if math.abs(wrap(best - assumed)) < 0.005 then break end
 		assumed = best
+		checkpoint()
 	end
 	return result
 end
@@ -307,7 +332,7 @@ local function within(q, hint)
 		and math.abs(q[3] - (hint.z or 0)) <= (hint.tall or 1600)
 end
 
-function Projection.Solve(samples, g, hint, previous)
+local function solveNow(samples, g, hint, previous)
 	if #samples < MIN_SAMPLES then return nil end
 	local candidates = {}
 	local function add(q)
@@ -315,6 +340,25 @@ function Projection.Solve(samples, g, hint, previous)
 	end
 	if previous then
 		local prior = { previous[1], previous[2], previous[3], flat = 0.05, tall = 0.01 }
+		local warm = {}
+		local pitches = { previous[5], previous[5] - math.rad(15), previous[5] + math.rad(15),
+			previous[5] - math.rad(30), previous[5] + math.rad(30) }
+		for _, pitch in ipairs(pitches) do
+			if math.abs(pitch) < math.rad(85) then
+				for yaw = -PI, PI - 1e-6, math.rad(15) do
+					warm[#warm + 1] = { previous[1], previous[2], previous[3], yaw, pitch }
+					checkpoint()
+				end
+			end
+		end
+		rankCandidates(warm, samples, g)
+		for i = 1, math.min(4, #warm) do
+			local q, err = refine(warm[i], samples, g, prior)
+			if within(q, hint) and err <= MAX_ERROR then
+				return q[1], q[2], q[3], q[4], q[5], err, #samples
+			end
+			checkpoint()
+		end
 		local q, err = refine({ previous[1], previous[2], previous[3], previous[4], previous[5] }, samples, g, prior)
 		if within(q, hint) and err <= MAX_ERROR then return q[1], q[2], q[3], q[4], q[5], err, #samples end
 	end
@@ -322,22 +366,27 @@ function Projection.Solve(samples, g, hint, previous)
 	for _, s in ipairs(samples) do if s.kind == "free" then free = free + 1 end end
 	if free >= 3 then
 		for pitch = math.rad(-10), math.rad(70) + 1e-6, math.rad(10) do
-			for yaw = -PI, PI - 1e-6, math.rad(15) do add(freeCamera(samples, g, yaw, pitch)) end
+			for yaw = -PI, PI - 1e-6, math.rad(15) do
+				add(freeCamera(samples, g, yaw, pitch))
+				checkpoint()
+			end
 		end
 	end
 	if #candidates == 0 and hint then
 		for _, pitch in ipairs({ math.rad(-10), math.rad(10), math.rad(30), math.rad(50), math.rad(70) }) do
 			for yaw = -PI, PI - 1e-6, math.rad(30) do
 				add({ hint.x, hint.y, hint.z or 0, yaw, pitch })
+				checkpoint()
 			end
 		end
 	end
-	table.sort(candidates, function(a, b) return cost(a, samples, g) < cost(b, samples, g) end)
+	rankCandidates(candidates, samples, g)
 	local best, bestErr
 	for i = 1, math.min(8, #candidates) do
 		local q, err = refine(candidates[i], samples, g)
 		if within(q, hint) and (not bestErr or err < bestErr) then best, bestErr = q, err end
 		if bestErr and bestErr <= 0.5 then break end
+		checkpoint()
 	end
 	if (not best or bestErr > MAX_ERROR) and hint then
 		candidates = {}
@@ -351,19 +400,51 @@ function Projection.Solve(samples, g, hint, previous)
 						local y = hint.minY + (j - 0.5) * (hint.maxY - hint.minY) / ny
 						local yaw = viewAt(x, y, z, pitch, samples, g)
 						if yaw then add({ x, y, z, yaw, pitch }) end
+						checkpoint()
 					end
 				end
 			end
 		end
-		table.sort(candidates, function(a, b) return cost(a, samples, g) < cost(b, samples, g) end)
+		rankCandidates(candidates, samples, g)
 		for i = 1, math.min(12, #candidates) do
 			local q, err = refine(candidates[i], samples, g)
 			if within(q, hint) and (not bestErr or err < bestErr) then best, bestErr = q, err end
 			if bestErr and bestErr <= 0.5 then break end
+			checkpoint()
 		end
 	end
 	if not best or bestErr > MAX_ERROR then return nil end
 	return best[1], best[2], best[3], best[4], best[5], bestErr, #samples
+end
+
+function Projection.Solve(samples, g, hint, previous)
+	return solveNow(samples, g, hint, previous)
+end
+
+function Projection.Start(samples, g, hint, previous)
+	local search = { count = #samples, pulses = 0 }
+	search.thread = coroutine.create(function()
+		search.result = { solveNow(samples, g, hint, previous) }
+	end)
+	return search
+end
+
+function Projection.Step(search, budget)
+	if not search or search.done then return nil end
+	local started = debugprofilestop and debugprofilestop() or nil
+	while search.thread do
+		local ok, err = coroutine.resume(search.thread)
+		search.pulses = search.pulses + 1
+		if not ok then
+			search.done, search.error, search.thread = true, tostring(err), nil
+			return nil
+		end
+		if coroutine.status(search.thread) == "dead" then
+			search.done, search.thread = true, nil
+			return unpack(search.result)
+		end
+		if not started or debugprofilestop() - started >= (budget or 2) then return nil end
+	end
 end
 
 Projection.Wrap = wrap

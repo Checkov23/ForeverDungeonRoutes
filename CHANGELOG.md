@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.2
+
+Fixes the "script ran too long" error from the first projection locator.
+
+- The position and camera search is split into small pieces that continue over multiple frames, with a two-millisecond
+  budget per frame, instead of running a whole search in one `OnUpdate`. Candidate costs are also calculated only once
+  before sorting. A camera turn cancels an obsolete search.
+- The dungeon locator is switched off once for everyone on this update. New installations already had it off by default.
+  If you want to use it, enable "My position in dungeons (experimental)" again in the gear menu; that choice stays on.
+- Coming from 1.6.1 there are no new files, so /reload is enough. From 1.6.0 or older, quit and restart the game once
+  because 1.6.1 added `Projection.lua`.
+
 ## 1.6.1
 
 Your position in dungeons works again after the game stopped answering `C_Navigation.GetDistance`.

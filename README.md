@@ -120,8 +120,9 @@ replace them.
   quest changes meanwhile are respected, and a tracking choice of yours or another addon stops the session instead of
   being overwritten. The arrow points where the camera looks, or the way you walk when no view has been measured.
   Only your own position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it
-  was; in a fight the lower left corner says "Position paused in combat". Secret marker data or too few answering
-  flight masters disable locating safely. The technique follows Dungeon Maps Navigation by Stiven_RS (see Credits),
+  was; in a fight the lower left corner says "Position paused in combat". Version 1.6.2 switches the experimental
+  locator off once on update after its first projection version could exceed the game's script time limit; turning it
+  on again stays on. Secret marker data or too few answering flight masters disable locating safely. The technique follows Dungeon Maps Navigation by Stiven_RS (see Credits),
   with an independent projection and solver.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
