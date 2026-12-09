@@ -10,7 +10,8 @@ local _, DR = ...
 -- follows Dungeon Maps Navigation by Stiven_RS and OneForAll by Smoergi in principle only; the projection and solver
 -- are implemented for this addon. Dungeon Maps Navigation © Stiven_RS, OneForAll © Smoergi.
 --
--- A session runs only while this addon's map is shown in a known instance and the opt-in setting is on. It hides the
+-- A session runs only while this addon's map is shown in a known instance (or a group member asks for positions there)
+-- and the opt-in setting is on. It hides the
 -- game's marker while measuring, pauses for combat, ghosts, tooltips and the world map, and restores the player's
 -- quest, map pin or waypoint when it ends. Quest changes during a session are applied to the saved tracking. Before
 -- every switch it verifies that nobody else changed the tracking; a foreign choice is left untouched.
@@ -100,6 +101,7 @@ local leftover        -- a flight master of a session the game kept tracked afte
 local fovLearned = { ks = {} } -- the field of view found on the screen: ks (estimates), k, key (setting and shape)
 local projectionFor = {} -- [instanceID .. faction] = anchors and the instance's world rectangle
 local lastOutside -- last world position the game revealed before the instance
+local watched = false -- a group member has this dungeon's map open (Group.lua)
 
 local function now()
 	return GetTime and GetTime() or time()
@@ -372,11 +374,12 @@ local function dead()
 	return DR.Safe(UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) == true
 end
 
--- Whether the locator is on and needed now, fight and death aside: in a dungeon with the map open, where the game
--- tells no place.
+-- Whether the locator is on and needed now, fight and death aside: in a dungeon with the map open, or requested by
+-- a group member looking at it, where the game tells no place.
 local function needed()
 	if blocked or not supported() or not DR.db or DR.db.locate == false or not DR.db.showPlayer then return false end
-	if not DR.currentKey or not DR.currentInstanceID or not DR.Window or not DR.Window:IsShown() then return false end
+	if not DR.currentKey or not DR.currentInstanceID or not DR.Window then return false end
+	if not watched and not DR.Window:IsShown() then return false end
 	if gaveUp[DR.currentInstanceID] then return false end -- too few flight masters answer here (afterTry)
 	local inInstance = DR.Safe(IsInInstance())
 	if inInstance ~= true then return false end
@@ -477,6 +480,7 @@ local function setFix(x, y, z, residual, n, instance)
 			ref = { x = x, y = y }
 		end
 	end
+	DR:Fire("POSITION_CHANGED", Locator:Spot())
 end
 
 -- Where the game's navigation marker of the tracked flight master stands across the screen: -1 the left edge, 1 the
@@ -1243,6 +1247,21 @@ function Locator:Get()
 	return fix.x, fix.y, fix.instance
 end
 
+-- Group.lua asks for positions only while somebody watches the same instance. It is deliberately separate from
+-- Window:IsShown: receiving a request must not open the map, and closing it must not discard the last known place.
+function Locator:Watched(on)
+	watched = on and true or false
+end
+
+-- A copy for sharing, never the solver's own state. A fix found before combat or a walk without a session is marked
+-- as a last known place instead of a live one.
+function Locator:Spot()
+	local x, y, instance = self:Get()
+	if not x then return nil end
+	local hx, hy = self:Heading()
+	return { x = x, y = y, z = fix.z, instance = instance, t = fix.t, hx = hx, hy = hy, live = not self:Held() }
+end
+
 -- When the place of Get was found (since 1.5.3: the map's arrow takes a new place in the same frame), nil without one.
 function Locator:FixTime()
 	if not self:Get() then return nil end
@@ -1311,5 +1330,6 @@ function Locator:Reset()
 	tries, restUntil, calibrations, gaveUp, seen, fovLearned = 0, 0, 0, {}, nil, { ks = {} }
 	calibrating, leftover = nil, nil
 	projectionFor, lastOutside = {}, nil
+	watched = false
 	showMarker(true)
 end

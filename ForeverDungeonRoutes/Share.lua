@@ -84,10 +84,10 @@ local function pump()
 	end
 end
 
-local function enqueue(channel, texts, done, prefix, target)
+local function enqueue(channel, texts, done, prefix, target, latestKey)
 	for i, text in ipairs(texts) do
 		queue[#queue + 1] = { channel = channel, text = text, done = i == #texts and done or nil,
-			prefix = prefix, target = target, quiet = prefix ~= nil }
+			prefix = prefix, target = target, quiet = prefix ~= nil, latestKey = latestKey }
 	end
 	if not sending then
 		sending = true
@@ -99,6 +99,25 @@ end
 -- target is the player for "WHISPER". Failures there stay quiet.
 function Share:Queue(prefix, channel, texts, target)
 	enqueue(channel, texts, nil, prefix, target)
+end
+
+-- A live position is obsolete as soon as a newer one exists. Replace the one pending item instead of building a
+-- backlog behind the route and room messages. Items already sent cannot arrive twice through this queue.
+function Share:Latest(prefix, channel, text, key)
+	for _, item in ipairs(queue) do
+		if item.prefix == prefix and item.latestKey == key then
+			item.text, item.channel, item.target = text, channel, nil
+			return
+		end
+	end
+	enqueue(channel, { text }, nil, prefix, nil, key)
+end
+
+function Share:CancelLatest(prefix, key)
+	for i = #queue, 1, -1 do
+		local item = queue[i]
+		if item.prefix == prefix and item.latestKey == key then table.remove(queue, i) end
+	end
 end
 
 -- Sends a route to the group, or to the guild with channel "GUILD". Returns true when sending started.
@@ -197,7 +216,7 @@ end
 
 local function isMe(sender)
 	local me = DR.Safe(UnitName("player"))
-	return me ~= nil and senderName(sender) == me
+	return type(me) == "string" and type(sender) == "string" and senderName(sender) == me
 end
 Share.SenderName, Share.IsMe = senderName, isMe
 

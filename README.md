@@ -99,8 +99,8 @@ replace them.
   crosshair on the map explains these signs. Where the drawn map of a dungeon
   comes from a later version of the game and marks a boss that WoW: Forever does not have there, a
   note says so.
-- Where you are: WoW gives addons no position inside dungeons (since patch 7.1), so there is no arrow
-  for you or your group; since 1.4.0 the addon works out your own position (next point). The game names the room you are in
+- Where you are: WoW normally gives addons no position inside dungeons (since patch 7.1). Since 1.4.0 the addon can work
+  out your own position (next point), and since 1.6.4 consenting group members can share theirs. The game names the room you are in
   (the text above the minimap). The addon knows where these rooms lie: the name of your room stands
   below the map ("You are in: ...") while the map shows no arrow of yours (gear button, "Always show the name of your
   room": always), and the map follows you to the level of your room. Where the game
@@ -119,7 +119,7 @@ replace them.
   close the map or a fight starts. With the world map open nothing changes until it closes, so quest details stay open;
   quest changes meanwhile are respected, and a tracking choice of yours or another addon stops the session instead of
   being overwritten. The arrow points where the camera looks, or the way you walk when no view has been measured.
-  Only your own position, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it
+  Your position is worked out locally, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it
   was; in a fight the lower left corner says "Position paused in combat". Version 1.6.2 switches the experimental
   locator off once on update after its first projection version could exceed the game's script time limit; turning it
   on again stays on. Secret marker data or too few answering flight masters disable locating safely. The technique follows Dungeon Maps Navigation by Stiven_RS (see Credits),
@@ -128,8 +128,11 @@ replace them.
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
   grey when they are on another level or the game names no room), so nothing else covers the map. On
   at first (gear button, "Show your group on the map (players with this addon)"); with "Rooms glow on
-  the map" their rooms glow blue as well. Ticks by hand reach the whole group, and Alt-click shows a
-  stop to all.
+  the map" their rooms glow blue as well. Since 1.6.4 they can also appear as class-colored live points with name,
+  direction and smooth movement: only when both sides enable the experimental dungeon navigation, and only while someone
+  looks at that dungeon. Receiving points also works with your own locator off. Positions are not saved, fade after
+  12 seconds and disappear after 60 seconds or when the sender opts out; nothing is sent in combat. Ticks by hand reach
+  the whole group, and Alt-click shows a stop to all.
 - Stop list with checkmarks per character. Bosses tick themselves off when the game reports the
   kill; rares without a boss fight are ticked by hand. "New run" clears the checkmarks, an old run
   is cleared after three hours, and after a reset of the dungeon they start over: when the game

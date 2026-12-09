@@ -1783,6 +1783,7 @@ function Window:Open(key, floor)
 	view:Layout()
 	-- the sidebar is visible only now, so the run time can be filled in
 	self:UpdateTime()
+	DR:Fire("MAP_WINDOW_SHOWN")
 end
 
 -- Shows the map as the small map, the window closes: on entering a dungeon and with "-" in the window.
@@ -1808,6 +1809,7 @@ function Window:OpenMini(key)
 	mini:Show()
 	self:ShowDungeon(key)
 	view:Layout()
+	DR:Fire("MAP_WINDOW_SHOWN")
 end
 
 -- The map inside the small map: under its bar, at the sides inside the frame (in the style "Gilded"
@@ -1825,6 +1827,7 @@ function Window:CloseMini()
 	if not self:IsMini() then return end
 	mini:Hide()
 	mapToWindow()
+	DR:Fire("MAP_WINDOW_SHOWN")
 end
 
 -- The key binding, /fdr and the minimap button: the small map grows into the window.

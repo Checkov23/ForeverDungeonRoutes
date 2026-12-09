@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.6.4
+
+Optional live group positions and a one-time update offer with a small map preview.
+
+- Group members who enable the experimental dungeon navigation share their position only with their group and only
+  while somebody is looking at that dungeon. Requests renew every ten seconds and expire after 25 seconds; there is no
+  continuous background locating just in case somebody might need it.
+- Class-colored points with names and direction appear on the correct map level and glide to new positions. A last known
+  position fades after 12 seconds and is forgotten after 60 seconds. You can receive these positions even with your own
+  locator switched off. No position is saved, nothing is sent in combat, and switching your locator off asks the group to
+  remove your position.
+- Coming from 1.6.3 with the locator off, a one-time dialog offers to try it and shows where to switch it on or off later
+  (the gear menu). The preview uses the existing map art. New installations and anyone already using it get no prompt;
+  "Not now" keeps it off.
+- The locator's solver and its two-millisecond frame budget are unchanged. Received group points use their own small
+  display pool; their per-frame smoothing does not query the game or run the solver.
+- No new files: /reload is enough.
+
 ## 1.6.3
 
 Stability improvements for the experimental dungeon locator and a quicker way to hide the stop list.

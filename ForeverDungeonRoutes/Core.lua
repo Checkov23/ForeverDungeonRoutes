@@ -18,7 +18,7 @@ local DB_DEFAULTS = {
 	                    -- 1.3.0 always, since 1.5.3 at first only while the map shows no arrow of the player (the arrow
 	                    -- shows where one is, and the map is less full); this setting shows it always
 	showGroup = true,   -- the others in the group with this addon (since 1.2.4): a small number in their room and a
-	                    -- legend in the corner of the map with name and room
+	                    -- legend in the corner of the map with name and room; since 1.6.4 also their shared position
 	onEnter = "mini",   -- on entering a dungeon: "mini" (small map), "window" (the route map) or "none"
 	mini = {},          -- point, relativePoint, x, y, width, height of the small map
 	autoCheck = true,   -- tick bosses off when the game reports the kill
@@ -79,7 +79,12 @@ local OBSOLETE_CHAR = { "ping" }
 
 -- 1.0.1: "open automatically in dungeons" became the choice what shows on entering a dungeon; who
 -- had it on keeps the route map, everyone else gets the small map.
+local positionPromptPending = false
+
 function DR.UpgradeSettings(db)
+	-- Only players coming from the version with the projection locator get this offer, not a fresh install.
+	-- The choice remains off unless the player explicitly accepts it in the dialog below.
+	positionPromptPending = db.locateProjectionOptIn == true and db.locate == false and db.positionPromptShown ~= true
 	if db.onEnter == nil and db.autoOpen ~= nil then
 		db.onEnter = db.autoOpen and "window" or "mini"
 	end
@@ -136,6 +141,30 @@ function DR.UpgradeCharacter(cdb)
 		cdb.kraulStops = KRAUL_STOPS
 	end
 	cdb.kraulRoogugMoved = nil
+end
+
+-- One explicit invitation after the update. If another dialog is open, wait rather than replace it;
+-- only an actually shown invitation is remembered, and accepting it is the only thing that turns locating on.
+function DR:OfferPositionNavigation()
+	if not positionPromptPending or not self.db then return end
+	if self.db.locate ~= false or not self.Locator or not self.Dialog then
+		positionPromptPending = false
+		return
+	end
+	if self.Dialog.IsShown() then
+		C_Timer.After(3, function() DR:OfferPositionNavigation() end)
+		return
+	end
+	positionPromptPending = false
+	self.db.positionPromptShown = true
+	self.Dialog.Confirm(L["Try experimental dungeon navigation?"],
+		L["Find your position in the dungeon again, and see group members who also use this feature."]
+			.. "\n" .. L["Your position is shared only with your group, only while someone is watching this dungeon. Nothing is stored."]
+			.. "\n" .. L["You can switch it anytime: %s > %s."]:format(L["Settings"], L["My position in dungeons (experimental)"]),
+		function()
+			DR.db.locate = true
+			DR:Fire("SETTINGS_CHANGED", "locate")
+		end, L["Try it"], L["Not now"], "navigation")
 end
 
 -- Progress older than this is considered a finished run and is cleared on the next visit.
@@ -261,6 +290,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, arg5)
 		DR:InitEditor()
 		DR:UpdateMinimapButton()
 		frame:UnregisterEvent("ADDON_LOADED")
+		C_Timer.After(1, function() DR:OfferPositionNavigation() end)
 	elseif DR.db then
 		DR:OnZoneChanged()
 		if event == "PLAYER_ENTERING_WORLD" then

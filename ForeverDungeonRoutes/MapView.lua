@@ -2,8 +2,8 @@ local _, DR = ...
 local L = DR.L
 
 -- The dungeon map inside the window: the game's own map art, the route on top, stops, notes,
--- floor links, and the own position and group where the game reveals them (not inside
--- dungeons). The art comes in twelve tiles of 256 pixels
+-- floor links, the own position where it is known, and native or addon-shared group positions.
+-- The art comes in twelve tiles of 256 pixels
 -- (4 across, 3 down) of which the map uses the top left 1002 by 668 pixels; route coordinates
 -- are 0..1 across that part. Mouse wheel zooms, dragging pans.
 
@@ -623,6 +623,41 @@ local function createMarker(view, size, level)
 	return marker
 end
 
+local function createRemoteMember(view)
+	local pin = CreateFrame("Button", nil, view.canvas)
+	pin:SetSize(24, 24)
+	pin:SetFrameLevel(view.canvas:GetFrameLevel() + 19)
+	pin.Dot = pin:CreateTexture(nil, "ARTWORK")
+	pin.Dot:SetTexture(MEDIA .. "circle")
+	pin.Dot:SetSize(13, 13)
+	pin.Dot:SetPoint("CENTER")
+	pin.Ring = pin:CreateTexture(nil, "OVERLAY")
+	pin.Ring:SetTexture(MEDIA .. "ring")
+	pin.Ring:SetVertexColor(0.05, 0.04, 0.03, 1)
+	pin.Ring:SetSize(13, 13)
+	pin.Ring:SetPoint("CENTER")
+	pin.Arrow = pin:CreateTexture(nil, "OVERLAY", nil, 1)
+	DR.SetPlayerArrow(pin.Arrow)
+	pin.Arrow:SetSize(28, 28)
+	pin.Arrow:SetPoint("CENTER")
+	for _, texture in ipairs({ pin.Dot, pin.Ring, pin.Arrow }) do
+		if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
+		if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
+	end
+	pin:SetScript("OnEnter", function(self)
+		local m = self.member
+		if not m then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(m.name, m.r, m.g, m.b)
+		GameTooltip:AddLine(m.alpha < 1 and L["Last known position"] or L["Live position"], 0.8, 0.8, 0.8, true)
+		GameTooltip:AddLine(L["Position updated %ds ago"]:format(math.floor(m.age + 0.5)), 0.65, 0.65, 0.65, true)
+		GameTooltip:Show()
+	end)
+	pin:SetScript("OnLeave", GameTooltip_Hide)
+	pin:Hide()
+	return pin
+end
+
 -- Floor changes along the main path get a link pin at both ends, so the next floor is one
 -- click away. Explicit links stored in the route are shown as well; where one of them already
 -- marks that change (a stair "v", a portal "P"), no second pin goes on top of it, and the one at
@@ -740,6 +775,7 @@ function View:Create(parent)
 		if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
 	end
 	self.party = {}
+	self.remoteParty = {} -- positions shared by group members, even where the game gives none
 	-- the own marker (since 1.3.2): Shift-click puts it on the map (OnMouseUp), the mouse drags it (OnUpdate), a
 	-- right-click takes it away; green dot with the arrow of the player's own position outside
 	local own = CreateFrame("Button", nil, canvas)
@@ -1027,6 +1063,7 @@ function View:Create(parent)
 	DR:On("HIGHLIGHT_STOP", function(index) View:HighlightStop(index) end)
 	DR:On("MARKER_CHANGED", function(key) if key == View.key then View:UpdateOwnMarker() end end)
 	DR:On("GROUP_ROOMS_CHANGED", function() View:UpdateMembers() end)
+	DR:On("GROUP_POSITIONS_CHANGED", function() View:UpdateRemoteMembers() end)
 	DR:On("GROUP_STOP_SHOWN", function() View:UpdatePing() end)
 	return frame
 end
@@ -1171,6 +1208,7 @@ function View:SetTurn(turn)
 	end
 	self:UpdateRoom()
 	self:UpdateMembers()
+	self:UpdateRemoteMembers()
 end
 
 function View:UpdateStopToggle()
@@ -1365,6 +1403,7 @@ function View:OnUpdate(elapsed)
 		self:UpdateGroup()
 	end
 	self:GlidePlayer(elapsed)
+	self:GlideRemoteMembers(elapsed)
 	if self.ping:IsShown() then
 		self.pingPulse = (self.pingPulse or 0) + elapsed
 		local k = 0.5 + 0.5 * math.sin(self.pingPulse * 5)
@@ -2388,6 +2427,9 @@ function View:PlaceAllPins()
 			self:PlacePin(dot, dot.u, dot.v)
 		end
 	end
+	for _, dot in ipairs(self.remoteParty or {}) do
+		if dot:IsShown() and dot.u then self:PlacePinAt(dot, dot.du or dot.u, dot.dv or dot.v) end
+	end
 	for _, label in ipairs(self.memberLabels or {}) do
 		if label:IsShown() and label.u then
 			self:PlacePin(label, label.u, label.v)
@@ -2548,14 +2590,72 @@ function View:HighlightStop(index)
 end
 
 -- Own position and group ----------------------------------------------------------------------
--- Inside dungeons the game gives addons no positions (since patch 7.1), so this usually shows
--- nothing there; it stays for places where the game does reveal them.
+-- Native positions stay in self.party. Received dungeon positions have their own pin pool: they
+-- also work with the own locator off, but only while "Show your group on the map" is on.
+
+function View:UpdateRemoteMembers()
+	if not self.remoteParty then return end
+	local members = self.remoteMembers or {}
+	self.remoteMembers = members
+	for i = #members, 1, -1 do members[i] = nil end
+	if self.key == DR.currentKey and self.floor and DR.db.showGroup then
+		local list = DR.Group:PositionsOnFloor(self.key, self.floor)
+		for i, member in ipairs(list) do members[i] = member end
+	end
+	for i, member in ipairs(members) do
+		local dot = self.remoteParty[i]
+		if not dot then
+			dot = createRemoteMember(self)
+			self.remoteParty[i] = dot
+		end
+		local changed = dot.player ~= member.player or dot.floor ~= self.floor
+		local jump = changed or not dot:IsShown() or not dot.du
+			or math.abs(member.u - dot.du) + math.abs(member.v - dot.dv) > GLIDE_JUMP
+		dot.member, dot.player, dot.floor = member, member.player, self.floor
+		dot.u, dot.v = member.u, member.v
+		dot:SetAlpha(member.alpha)
+		dot.Dot:SetVertexColor(member.r, member.g, member.b, 1)
+		local angle
+		if member.hu and member.hv then
+			local x1, y1 = self:ToCanvas(member.u, member.v)
+			local x2, y2 = self:ToCanvas(member.u + member.hu, member.v + member.hv)
+			if (x2 - x1) ^ 2 + (y2 - y1) ^ 2 > 1e-12 then
+				angle = math.atan2(-(x2 - x1), -(y2 - y1))
+			end
+		end
+		dot.angle = angle
+		dot.Arrow:SetShown(angle ~= nil)
+		if angle then
+			dot.Arrow:SetVertexColor(member.r, member.g, member.b, 1)
+			if changed or not dot.da then
+				dot.da = angle
+				dot.Arrow:SetRotation(angle)
+			end
+		else
+			dot.da = nil
+		end
+		dot:Show()
+		if jump then
+			dot.du, dot.dv = member.u, member.v
+			self:PlacePinAt(dot, dot.du, dot.dv)
+		end
+	end
+	for i = #members + 1, #self.remoteParty do
+		local dot = self.remoteParty[i]
+		dot:Hide()
+		dot.member, dot.player, dot.du, dot.da = nil, nil, nil, nil
+	end
+end
 
 function View:HideGroup()
 	self.player:Hide()
 	self.player.du, self.player.da = nil, nil -- shown again, it starts at its place (no glide from an old one)
 	for _, dot in ipairs(self.party) do
 		dot:Hide()
+	end
+	for _, dot in ipairs(self.remoteParty or {}) do
+		dot:Hide()
+		dot.member, dot.player, dot.du, dot.da = nil, nil, nil, nil
 	end
 	self:SyncRoomName()
 end
@@ -2580,7 +2680,10 @@ function View:UpdateGroup()
 	end
 	local _, floor, u, v = DR:LocatePlayer(self.floor)
 	if not floor then
-		self:HideGroup()
+		self.player:Hide()
+		self.player.du, self.player.da = nil, nil
+		self:UpdateRemoteMembers()
+		self:SyncRoomName()
 		return
 	end
 	if floor ~= self.floor then
@@ -2632,6 +2735,7 @@ function View:UpdateGroup()
 	for i = #members + 1, #self.party do
 		self.party[i]:Hide()
 	end
+	self:UpdateRemoteMembers()
 	self:SyncRoomName()
 end
 
@@ -2689,6 +2793,32 @@ function View:GlidePlayer(elapsed)
 	end
 	player.da = wrapAngle(drawn + d * (1 - math.exp(-elapsed / GLIDE_TURN)))
 	player.Arrow:SetRotation(player.da)
+end
+
+-- Only the already received points move here; no game API queries, conversion or solver work per frame.
+function View:GlideRemoteMembers(elapsed)
+	if elapsed <= 0 then return end
+	for _, dot in ipairs(self.remoteParty or {}) do
+		if dot:IsShown() and dot.du then
+			local u, v = dot.u, dot.v
+			if dot.du ~= u or dot.dv ~= v then
+				local k = 1 - math.exp(-elapsed / GLIDE)
+				local du, dv = dot.du + (u - dot.du) * k, dot.dv + (v - dot.dv) * k
+				if math.abs(u - du) + math.abs(v - dv) < 2e-4 then du, dv = u, v end
+				dot.du, dot.dv = du, dv
+				self:PlacePinAt(dot, du, dv)
+			end
+			if dot.angle and dot.da then
+				local d = wrapAngle(dot.angle - dot.da)
+				if math.abs(d) < 2e-3 then
+					dot.da = dot.angle
+				else
+					dot.da = wrapAngle(dot.da + d * (1 - math.exp(-elapsed / GLIDE_TURN)))
+				end
+				dot.Arrow:SetRotation(dot.da)
+			end
+		end
+	end
 end
 
 -- Where the player stands on the shown floor, if known.

@@ -6,6 +6,59 @@ local L = DR.L
 
 local dialog
 
+-- A small live illustration for the navigation opt-in, not another map window. It uses the tiles
+-- already shipped for the Deadmines, so updating the addon adds neither media nor another saved setting.
+local function navigationIllustration(parent)
+	local preview = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+	DR.StyleBox(preview, 1, "input")
+	local width, scale = 340, 340 / 1002
+	preview:SetSize(width, 668 * scale)
+	preview:SetClipsChildren(true)
+	local floor = DR.Floors[291]
+	for i, id in ipairs(floor and floor.tiles or {}) do
+		local row, col = math.floor((i - 1) / 4), (i - 1) % 4
+		local w, h = math.min(256, 1002 - col * 256), math.min(256, 668 - row * 256)
+		local tile = preview:CreateTexture(nil, "BACKGROUND")
+		tile:SetTexture("Interface\\AddOns\\ForeverDungeonRoutes\\tiles\\" .. id)
+		tile:SetTexCoord(0, w / 256, 0, h / 256)
+		tile:SetSize(w * scale, h * scale)
+		tile:SetPoint("TOPLEFT", col * 256 * scale, -row * 256 * scale)
+	end
+	local routes = DR:GetBuiltInRoutes("deadmines")
+	local route = routes and routes[1]
+	for _, path in ipairs(route and route.paths or {}) do
+		if path.floor == 291 then
+			for i = 1, #path.pts - 3, 2 do
+				local line = preview:CreateLine(nil, "ARTWORK")
+				line:SetStartPoint("TOPLEFT", preview, path.pts[i] * width, -path.pts[i + 1] * 668 * scale)
+				line:SetEndPoint("TOPLEFT", preview, path.pts[i + 2] * width, -path.pts[i + 3] * 668 * scale)
+				line:SetThickness(path.kind == "main" and 2 or 1)
+				line:SetColorTexture(0.25, 0.85, 0.85, path.kind == "main" and 1 or 0.7)
+			end
+		end
+	end
+	local function point(u, v, color, arrow)
+		local pin = preview:CreateTexture(nil, "OVERLAY")
+		pin:SetTexture(arrow and "Interface\\Minimap\\MinimapArrow" or "Interface\\AddOns\\ForeverDungeonRoutes\\media\\circle")
+		if arrow and DR.SetPlayerArrow then DR.SetPlayerArrow(pin) end
+		pin:SetSize(arrow and 30 or 12, arrow and 30 or 12)
+		pin:SetPoint("CENTER", preview, "TOPLEFT", u * width, -v * 668 * scale)
+		pin:SetVertexColor(color[1], color[2], color[3], 1)
+		return pin
+	end
+	point(0.46, 0.54, { 1, 0.84, 0.36 }, true)
+	local mage = RAID_CLASS_COLORS and RAID_CLASS_COLORS.MAGE
+	local priest = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PRIEST
+	point(0.58, 0.44, mage and { mage.r, mage.g, mage.b } or { 0.25, 0.78, 0.92 })
+	point(0.68, 0.61, priest and { priest.r, priest.g, priest.b } or { 1, 1, 1 })
+	preview.Caption = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	preview.Caption:SetPoint("TOPLEFT", preview, "BOTTOMLEFT", 0, -6)
+	preview.Caption:SetPoint("TOPRIGHT", preview, "BOTTOMRIGHT", 0, -6)
+	preview.Caption:SetJustifyH("LEFT")
+	DR.ThemeText(preview.Caption, "muted")
+	return preview
+end
+
 local function build()
 	local f = CreateFrame("Frame", "ForeverDungeonRoutesDialog", UIParent, "BackdropTemplate")
 	DR.StyleBox(f)
@@ -100,6 +153,9 @@ local function build()
 	f.Error:SetPoint("BOTTOMLEFT", 14, 18)
 	f.Error:SetPoint("RIGHT", f.Cancel, "LEFT", -8, 0)
 	f.Error:SetJustifyH("LEFT")
+	f.Navigation = navigationIllustration(f)
+	f.Navigation:Hide()
+	f.Navigation.Caption:Hide()
 	return f
 end
 
@@ -111,6 +167,7 @@ local function open(opts)
 	f.Error:SetText("")
 	f.Single:Hide()
 	f.Scroll:Hide()
+	f:SetWidth(opts.mode == "multi" and 500 or 420)
 	local textHeight = (opts.text and opts.text ~= "") and (f.Text:GetStringHeight() + 8) or 0
 	local height = 64 + textHeight
 	if opts.mode == "single" then
@@ -141,10 +198,18 @@ local function open(opts)
 	else
 		f:SetWidth(420)
 	end
+	f.Navigation:SetShown(opts.illustration == "navigation")
+	f.Navigation.Caption:SetShown(opts.illustration == "navigation")
+	if opts.illustration == "navigation" then
+		f.Navigation:ClearAllPoints()
+		f.Navigation:SetPoint("TOPLEFT", 14, -(36 + textHeight))
+		f.Navigation.Caption:SetText(L["Example: your arrow and your group on the dungeon map"])
+		height = height + 668 * (340 / 1002) + 28
+	end
 	f:SetHeight(height)
 	f.Accept:SetText(opts.acceptText or OKAY or L["OK"])
 	f.Accept:SetShown(opts.onAccept ~= nil)
-	f.Cancel:SetText(opts.onAccept and (CANCEL or L["Cancel"]) or (CLOSE or L["Close"]))
+	f.Cancel:SetText(opts.cancelText or (opts.onAccept and (CANCEL or L["Cancel"]) or (CLOSE or L["Close"])))
 	f.Accept:SetScript("OnClick", function()
 		local value
 		if opts.mode == "single" then
@@ -181,8 +246,9 @@ function DR.Dialog.AskText(title, text, onAccept, acceptText)
 	open({ mode = "multi", title = title, text = text, value = "", onAccept = onAccept, acceptText = acceptText })
 end
 
-function DR.Dialog.Confirm(title, text, onAccept, acceptText)
-	open({ title = title, text = text, onAccept = function() onAccept() end, acceptText = acceptText })
+function DR.Dialog.Confirm(title, text, onAccept, acceptText, cancelText, illustration)
+	open({ title = title, text = text, onAccept = function() onAccept() end, acceptText = acceptText,
+		cancelText = cancelText, illustration = illustration })
 end
 
 -- Menus in the game's controller mode -------------------------------------------------------------
