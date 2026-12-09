@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.5
+
+Fixes the small map preview in the update offer: the player's arrow and both group points now sit on the standard route
+instead of decorative positions beside it. The arrow points along the route. The dialog also invites feedback with
+`/fdr report`, in all supported languages. No other feature or locator code changes; /reload is enough.
+
 ## 1.6.4
 
 Optional live group positions and a one-time update offer with a small map preview.

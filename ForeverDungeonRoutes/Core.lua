@@ -160,7 +160,8 @@ function DR:OfferPositionNavigation()
 	self.Dialog.Confirm(L["Try experimental dungeon navigation?"],
 		L["Find your position in the dungeon again, and see group members who also use this feature."]
 			.. "\n" .. L["Your position is shared only with your group, only while someone is watching this dungeon. Nothing is stored."]
-			.. "\n" .. L["You can switch it anytime: %s > %s."]:format(L["Settings"], L["My position in dungeons (experimental)"]),
+			.. "\n" .. L["You can switch it anytime: %s > %s."]:format(L["Settings"], L["My position in dungeons (experimental)"])
+			.. "\n" .. L["Problems? Please report them with /fdr report."],
 		function()
 			DR.db.locate = true
 			DR:Fire("SETTINGS_CHANGED", "locate")

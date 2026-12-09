@@ -46,11 +46,13 @@ local function navigationIllustration(parent)
 		pin:SetVertexColor(color[1], color[2], color[3], 1)
 		return pin
 	end
-	point(0.46, 0.54, { 1, 0.84, 0.36 }, true)
+	-- All three markers are vertices of the standard route on this floor; the arrow points along it.
+	local own = point(0.3739, 0.6146, { 1, 0.84, 0.36 }, true)
+	own:SetRotation(math.atan2(-(0.4534 - 0.3739) * 1002, -(0.5891 - 0.6146) * 668))
 	local mage = RAID_CLASS_COLORS and RAID_CLASS_COLORS.MAGE
 	local priest = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PRIEST
-	point(0.58, 0.44, mage and { mage.r, mage.g, mage.b } or { 0.25, 0.78, 0.92 })
-	point(0.68, 0.61, priest and { priest.r, priest.g, priest.b } or { 1, 1, 1 })
+	point(0.4534, 0.5891, mage and { mage.r, mage.g, mage.b } or { 0.25, 0.78, 0.92 })
+	point(0.4765, 0.6519, priest and { priest.r, priest.g, priest.b } or { 1, 1, 1 })
 	preview.Caption = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	preview.Caption:SetPoint("TOPLEFT", preview, "BOTTOMLEFT", 0, -6)
 	preview.Caption:SetPoint("TOPRIGHT", preview, "BOTTOMRIGHT", 0, -6)
