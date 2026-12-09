@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.3
+
+Stability improvements for the experimental dungeon locator and a quicker way to hide the stop list.
+
+- The arrow glides over position corrections up to a fifth of the map width instead of teleporting immediately. Its
+  timing and the locator's solver and two-millisecond frame budget are unchanged from 1.6.2.
+- New small chevron button beside the quest goals, lock and help buttons: show or hide the stop list with one click.
+  The existing setting in the gear menu does the same and the state is kept.
+- No new files: /reload is enough.
+
 ## 1.6.2
 
 Fixes the "script ran too long" error from the first projection locator.

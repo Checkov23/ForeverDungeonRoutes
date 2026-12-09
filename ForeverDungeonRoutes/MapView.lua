@@ -18,7 +18,7 @@ local HELD_ALPHA = 0.45     -- the own place kept through a fight or, since 1.4.
 -- found last, instead of jumping ten times a second; a place farther away than GLIDE_JUMP is drawn at once.
 local GLIDE = 0.1           -- seconds: in this time the drawn arrow closes about two thirds of the way to a new place
 local GLIDE_TURN = 0.08     -- seconds: the same for its turn
-local GLIDE_JUMP = 0.08     -- map widths: a new place farther than this is a jump (another floor, a long gap), no walk
+local GLIDE_JUMP = 0.20     -- map widths: a new place farther than this is a jump (another floor, a long gap), no walk
 local PLAYER_ARROW = "Interface\\Minimap\\MinimapArrow" -- since 1.5.0 the arrow of the game's minimap for the player
 local PLAYER_ARROW_SIZE = 38                          -- its size (the marker of the player is 28)
 local PLAYER_GLOW = { 0.55, 0.85, 1.00, 0.65 }        -- and the soft glow under it
@@ -944,6 +944,35 @@ function View:Create(parent)
 	quest:SetScript("OnLeave", GameTooltip_Hide)
 	quest:Hide()
 	self.questToggle = quest
+	-- The stop list beside the map: the same setting as in the gear menu, as a small chevron beside it.
+	local stopToggle = CreateFrame("Button", nil, frame)
+	stopToggle:SetSize(26, 26)
+	stopToggle:SetPoint("RIGHT", quest, "LEFT", -4, 0)
+	stopToggle:SetFrameLevel(frame:GetFrameLevel() + 40)
+	stopToggle.Back = stopToggle:CreateTexture(nil, "BACKGROUND")
+	stopToggle.Back:SetTexture(MEDIA .. "circle")
+	stopToggle.Back:SetAllPoints()
+	stopToggle.Back:SetVertexColor(0.05, 0.05, 0.06, 0.85)
+	stopToggle.Icon = stopToggle:CreateTexture(nil, "ARTWORK")
+	stopToggle.Icon:SetTexture(MEDIA .. "chevron")
+	stopToggle.Icon:SetSize(15, 15)
+	stopToggle.Icon:SetPoint("CENTER")
+	stopToggle.Icon:SetVertexColor(1, 0.84, 0.36)
+	stopToggle.Highlight = stopToggle:CreateTexture(nil, "HIGHLIGHT")
+	stopToggle.Highlight:SetTexture(MEDIA .. "glow")
+	stopToggle.Highlight:SetBlendMode("ADD")
+	stopToggle.Highlight:SetAllPoints()
+	stopToggle:SetScript("OnClick", function()
+		DR.db.showStops = not DR.db.showStops
+		DR:Fire("SETTINGS_CHANGED", "showStops")
+	end)
+	stopToggle:SetScript("OnEnter", function(button)
+		GameTooltip:SetOwner(button, "ANCHOR_LEFT")
+		GameTooltip:SetText(L["Stop list beside the map"], 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	stopToggle:SetScript("OnLeave", GameTooltip_Hide)
+	self.stopToggle = stopToggle
 	-- the switch between the game's minimap pictures and the drawn map (since 1.3.7, switchOnEnter): "Minimap | Map" in
 	-- the upper left corner, the word of what the map shows bright on a gold ground; the same setting as the box
 	-- behind the gear button
@@ -1144,6 +1173,13 @@ function View:SetTurn(turn)
 	self:UpdateMembers()
 end
 
+function View:UpdateStopToggle()
+	if self.stopToggle then
+		self.stopToggle.Icon:SetRotation(DR.db.showStops and math.rad(-90) or math.rad(90))
+		self.stopToggle.Icon:SetShown(DR.MediaReady())
+	end
+end
+
 function View:Layout()
 	local w, h = self.frame:GetWidth(), self.frame:GetHeight()
 	if not w or w <= 0 or not h or h <= 0 then return end
@@ -1155,6 +1191,8 @@ function View:Layout()
 	self.lock:SetShown(w >= HELP_MIN_W) -- the padlock with it (since 1.3.2)
 	-- the quest goals on or off beside it (since 1.6.0), wherever the addon knows quest goals in this dungeon
 	self.questToggle:SetShown(w >= HELP_MIN_W and self.questData == true)
+	self.stopToggle:SetShown(w >= HELP_MIN_W)
+	self:UpdateStopToggle()
 	self:UpdateQuestToggle()
 	self:SizeQuestPins()
 	self.width = w
@@ -1818,7 +1856,7 @@ function View:FitStatus()
 	local status, frame = self.status, self.frame
 	if not status or not frame then return end
 	local right = BUTTON_MARGIN
-	for _, button in ipairs({ self.locate, self.help, self.lock, self.questToggle }) do
+	for _, button in ipairs({ self.locate, self.help, self.lock, self.questToggle, self.stopToggle }) do
 		if button and button:IsShown() then
 			right = right + button:GetWidth() + BUTTON_GAP
 		end
@@ -2529,6 +2567,7 @@ function View:SyncRoomName()
 end
 
 function View:UpdateGroup()
+	self:UpdateStopToggle()
 	local inside = self.key ~= nil and self.key == DR.currentKey
 	-- the crosshair inside every dungeon the addon knows, also while the map shows another one: a click finds
 	-- the dungeon again (for a player who loaded the addon inside and sees the wrong one)
