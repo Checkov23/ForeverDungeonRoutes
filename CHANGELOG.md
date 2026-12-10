@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.7.0
+
+The two new raids of WoW: Forever: **The Barrow Deeps** and **Hyjal Summit**, with maps, routes and notes.
+
+- The Barrow Deeps on one map, Hyjal Summit on four: the summit, The Undergrove, The Rootspire and the Dreambound
+  Pinnacle. The game has no maps for these raids, so the addon brings its own, drawn from the floors in the game's
+  files. For The Barrow Deeps and the summit there are the game's minimap pictures too; they come first, as everywhere.
+- The way from boss to boss, with notes in every language of the game: 13 bosses on Hyjal Summit, 8 in The Barrow Deeps.
+  The places and the order come from public raid logs of opening night; we have not checked them in the game ourselves yet.
+- Bosses tick themselves off when they die, and in these two raids the checkmarks stay until the weekly reset. The run
+  time counts your raid evenings, not the days between.
+- After Bandalar, Hyjal Summit has three wings that can be done in any order. Once a boss of a wing is down, the next
+  stop is the next boss of that wing. Copies, exported and shared routes keep the wings.
+- Not known yet: the exact places of Ravus and Darlissa, Del'lynar Songwood and Sonya Darkhallow behind the gate of
+  Vor'danaar Prison (until then they stand side by side in its big room), and how you get from Nythus to The Wild King.
+  If you have been there, tell us in an issue or a comment.
+- The submenu "Raids" starts with the three raids that are open in WoW: Forever: The Barrow Deeps, Hyjal Summit and
+  Onyxia's Lair.
+- Shared and exported routes keep long notes in full. Before, a note lost its end after 200 bytes, in Russian almost
+  every third one.
+- A note you change in a copy of a route now shows in every language, before only in English and German.
+- "Route from the last run" puts a boss whose room spans two levels on the level where the boss stands.
+- Through a door into the next instance (from Blackmaw Hold into The Barrow Deeps) the map follows you again, even if you
+  had picked a level by hand.
+- New map files: quit the game completely and start it again, /reload is not enough.
+
 ## 1.6.6
 
 Makes the update offer unmistakable: its title now says **Forever Dungeon Routes**, with the question about the

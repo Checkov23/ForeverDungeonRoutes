@@ -281,6 +281,7 @@ local function moveStop(index, delta)
 	if target < 1 or target > #stops then return end
 	snapshot()
 	stops[index], stops[target] = stops[target], stops[index]
+	for _, stop in ipairs(stops) do stop.wing = nil end -- from now on the player's order counts, not the wings (Hyjal Summit)
 	DR:ResetProgress(state.key)
 	changed()
 end
@@ -314,7 +315,7 @@ function Editor:OnStopClicked(pin, button)
 			DR.Dialog.AskLine(L["Note for this stop"], L["Shown in the tooltip."], DR.LocText(stop, "note") or "", function(text)
 				snapshot()
 				stop.note = text ~= "" and text or nil
-				stop.noteDE = nil
+				DR.SetNames(stop, nil, "note") -- the old text in the other languages (until 1.6.6 only the German one went)
 				changed()
 			end)
 		end)
@@ -375,7 +376,7 @@ function Editor:OnNoteClicked(pin, button)
 		if text == "" then return L["Please enter a text."] end
 		snapshot()
 		note.text = text
-		note.textDE = nil
+		DR.SetNames(note, nil, "text")
 		changed()
 	end)
 end

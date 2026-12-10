@@ -4,15 +4,18 @@ local L = DR.L
 -- Export format: "!FDR1!" followed by base64 of a small line based text:
 --   K <key>            dungeon key
 --   N <name>
---   P <kind> <floor> <x,y,x,y,...> [title]
---   S <kind> <floor> <x> <y> <name> [note] [encounterID,encounterID,...]
+--   P <kind> <floor> <x,y,x,y,...> [title] [wing]
+--   S <kind> <floor> <x> <y> <name> [note] [encounterID,encounterID,...] [wing]
 --   O <floor> <x> <y> <text>                 (note)
 --   L <floor> <x> <y> <to> <label>           (link to another floor)
--- Fields are tab separated, coordinates are integers 0..10000.
+-- Fields are tab separated, coordinates are integers 0..10000. The wing (wings in any order, DR:GetNextStopIndex) is only
+-- written where there is one.
 
 local PREFIX = "!FDR1!"
 local SCALE = 10000
-local LIMITS = { paths = 300, points = 20000, stops = 120, notes = 200, links = 60, text = 200 }
+-- text: bytes, not letters. The longest notes of the standard routes have 220 letters, which take up to three bytes each
+-- (until 1.6.6 the limit was 200, and many Russian notes lost their end).
+local LIMITS = { paths = 300, points = 20000, stops = 120, notes = 200, links = 60, text = 800 }
 
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 local B64_DECODE = {}
@@ -70,6 +73,10 @@ local function int(v)
 	return tostring(math.floor(DR.Clamp(v, 0, 1) * SCALE + 0.5))
 end
 
+local function withWing(line, entry)
+	return entry.wing and line .. "\t" .. entry.wing or line
+end
+
 function DR:ExportRoute(key, route)
 	local lines = { "K\t" .. clean(key), "N\t" .. clean(self:GetRouteName(route)) }
 	for _, path in ipairs(route.paths) do
@@ -77,15 +84,16 @@ function DR:ExportRoute(key, route)
 		for i = 1, #path.pts do
 			nums[i] = int(path.pts[i])
 		end
-		lines[#lines + 1] = table.concat({ "P", path.kind, tostring(path.floor), table.concat(nums, ","), clean(path.title) }, "\t")
+		lines[#lines + 1] = withWing(table.concat({ "P", path.kind, tostring(path.floor), table.concat(nums, ","),
+			clean(path.title) }, "\t"), path)
 	end
 	for _, stop in ipairs(route.stops) do
 		local fights = {}
 		for i, id in ipairs(stop.encounters or {}) do
 			fights[i] = tostring(id)
 		end
-		lines[#lines + 1] = table.concat({ "S", stop.kind, tostring(stop.floor), int(stop.x), int(stop.y),
-			clean(stop.name), clean(self.LocText(stop, "note")), table.concat(fights, ",") }, "\t")
+		lines[#lines + 1] = withWing(table.concat({ "S", stop.kind, tostring(stop.floor), int(stop.x), int(stop.y),
+			clean(stop.name), clean(self.LocText(stop, "note")), table.concat(fights, ",") }, "\t"), stop)
 	end
 	for _, note in ipairs(route.notes) do
 		lines[#lines + 1] = table.concat({ "O", tostring(note.floor), int(note.x), int(note.y),
@@ -120,6 +128,11 @@ local function floorID(text)
 	local n = tonumber(text)
 	if not n or n < 1 or n ~= math.floor(n) then return nil end
 	return n
+end
+
+local function wingOf(text)
+	local n = tonumber(text)
+	return n and n >= 1 and n <= 20 and n == math.floor(n) and n or nil
 end
 
 local function validKey(key)
@@ -158,13 +171,13 @@ function DR:ImportRoute(text)
 			if #pts >= 4 and #pts % 2 == 0 then
 				points = points + #pts / 2
 				local title = f[5] ~= "" and f[5] or nil
-				table.insert(route.paths, { kind = f[2], floor = floor, title = title, pts = pts })
+				table.insert(route.paths, { kind = f[2], floor = floor, title = title, pts = pts, wing = wingOf(f[6]) })
 			end
 		elseif tag == "S" then
 			local floor, x, y = floorID(f[3]), coord(f[4]), coord(f[5])
 			if not VALID_STOP[f[2]] or not floor or not x or not y then return nil, L["The text is damaged or incomplete."] end
 			local note = f[7] ~= "" and f[7] or nil
-			local stop = { kind = f[2], floor = floor, x = x, y = y, name = f[6] or "", note = note }
+			local stop = { kind = f[2], floor = floor, x = x, y = y, name = f[6] or "", note = note, wing = wingOf(f[9]) }
 			for id in (f[8] or ""):gmatch("%d+") do
 				stop.encounters = stop.encounters or {}
 				if #stop.encounters < 8 then

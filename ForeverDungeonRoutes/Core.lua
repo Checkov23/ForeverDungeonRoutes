@@ -172,6 +172,14 @@ end
 -- Progress older than this is considered a finished run and is cleared on the next visit.
 DR.PROGRESS_MAX_AGE = 3 * 60 * 60
 
+-- Is what was last noted at this time from an earlier run? A raid with a weekly lockout (weekly in Data/Dungeons.lua)
+-- keeps its dead bosses until the weekly reset, so the ticks last over several evenings there.
+function DR:IsOldRun(key, noted)
+	if time() - noted <= DR.PROGRESS_MAX_AGE then return false end
+	local week = self:GetDungeon(key).weekly and DR.Weekly.ThisWeek()
+	return not week or noted < week
+end
+
 local function applyDefaults(target, defaults)
 	for k, v in pairs(defaults) do
 		if target[k] == nil then
@@ -253,6 +261,7 @@ frame:RegisterEvent("ENCOUNTER_END")
 frame:RegisterEvent("BOSS_KILL")
 frame:RegisterEvent("ENCOUNTER_START")
 frame:RegisterEvent("CHAT_MSG_SYSTEM")
+frame:RegisterEvent("PLAYER_LEAVING_WORLD")
 frame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, arg5)
 	if event == "ENCOUNTER_END" or event == "BOSS_KILL" then
 		-- ENCOUNTER_END: encounterID, name, difficulty, group size, success (1 = kill)
@@ -270,6 +279,12 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, arg5)
 	if event == "CHAT_MSG_SYSTEM" then
 		-- "<instance> has been reset."
 		if DR.db then DR:OnSystemMessage(arg1) end
+		return
+	end
+	if event == "PLAYER_LEAVING_WORLD" then
+		-- a loading screen, /reload or logout: until when the player was inside (DR:StartRun)
+		local progress = DR.currentKey and DR.cdb.progress[DR.currentKey]
+		if progress then progress.left = time() end
 		return
 	end
 	if event == "ADDON_LOADED" then
@@ -346,7 +361,7 @@ function DR:OnZoneChanged()
 	end
 	if not key then return end
 	local progress = DR.cdb.progress[key]
-	if progress and progress.time and (time() - progress.time) > DR.PROGRESS_MAX_AGE then
+	if progress and progress.time and DR:IsOldRun(key, progress.time) then
 		DR.cdb.progress[key] = nil
 		DR:Fire("PROGRESS_CHANGED", key)
 	end

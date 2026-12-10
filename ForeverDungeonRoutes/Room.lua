@@ -9,6 +9,7 @@ local Room = {}
 DR.Room = Room
 
 local current, currentKey -- room of Data/Rooms.lua the player is in, and its dungeon
+local currentSky -- whether the game says indoors, only where that tells the floor (skyTells)
 
 -- Rooms that tell no wing (since 1.5.2), by their English name in Data/Rooms.lua: Blackrock Spire's entrance hall
 -- bears the name of the instance and lies on the way into both parts, and in the upper part the bridge from the Furnace
@@ -79,11 +80,13 @@ function Room:OnFloor(room, floor)
 	return false
 end
 
--- The floor that shows most of the room.
-function Room:MainFloor(room)
+-- The floor that shows most of the room (of those for which fits, if given, says yes).
+function Room:MainFloor(room, fits)
 	local area, best, bestArea = {}, nil, nil
 	for _, box in ipairs(room.boxes) do
-		area[box[1]] = (area[box[1]] or 0) + box[4] * box[5]
+		if not fits or fits(box[1]) then
+			area[box[1]] = (area[box[1]] or 0) + box[4] * box[5]
+		end
 	end
 	for floor, a in pairs(area) do
 		if not bestArea or a > bestArea or (a == bestArea and floor < best) then
@@ -91,6 +94,30 @@ function Room:MainFloor(room)
 		end
 	end
 	return best
+end
+
+-- The floor of a dungeon in the open air, if it has one (outdoors in Data/Pictures.lua: Hyjal Summit). Every other place
+-- there has a name, so where the game names none and says outdoors, the player is on this floor.
+function Room:OpenFloor(key)
+	local dungeon = key and DR:GetDungeon(key)
+	for _, floor in ipairs(dungeon and dungeon.floors or {}) do
+		if DR.Floors[floor] and DR.Floors[floor].outdoors then return floor end
+	end
+	return nil
+end
+
+-- Does the open sky tell the floor here (outdoors, indoors in Data/Pictures.lua)? Hyjal Summit's Undergrove is the lake and,
+-- under the same name, the shaft and the tunnel below it: there going in or out counts as a new room. Without a room it
+-- tells the floor where the dungeon has one in the open air.
+local function skyTells(room)
+	if not room then return Room:OpenFloor(DR.currentKey) ~= nil end
+	local several, marked = false, false
+	for _, box in ipairs(room.boxes) do
+		local floor = DR.Floors[box[1]]
+		several = several or box[1] ~= room.boxes[1][1]
+		marked = marked or (floor and (floor.outdoors or floor.indoors)) or false
+	end
+	return several and marked
 end
 
 -- Middle of the room on a floor (weighted by the size of its parts), in map coordinates.
@@ -153,8 +180,12 @@ local function update()
 	if room and not passage(room) then
 		Room:Confirm(key)
 	end
-	if room ~= current or key ~= currentKey then
-		current, currentKey = room, key
+	local sky = nil
+	if skyTells(room) then
+		sky = DR.Safe(IsIndoors())
+	end
+	if room ~= current or key ~= currentKey or sky ~= currentSky then
+		current, currentKey, currentSky = room, key, sky
 		DR:Fire("ROOM_CHANGED", room)
 	end
 end
@@ -171,8 +202,17 @@ frame:RegisterEvent("ZONE_CHANGED_INDOORS")
 frame:RegisterEvent("ZONE_CHANGED")
 frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+frame:RegisterEvent("MINIMAP_UPDATE_ZOOM") -- the game fires it on the way in or out of a building
 frame:SetScript("OnEvent", function(_, event)
 	if not DR.db then return end
+	if event == "MINIMAP_UPDATE_ZOOM" then
+		-- at once, and a second later in case the game still gave the old answer
+		if skyTells(Room:Get()) then
+			Room:Update()
+			C_Timer.After(1, function() Room:Update() end)
+		end
+		return
+	end
 	if event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
 		-- after Core has found the dungeon for the new zone, and once more a second later for a map
 		-- the game names late after the loading screen

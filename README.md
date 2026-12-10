@@ -1,10 +1,10 @@
 # Forever Dungeon Routes
 
-A dungeon map with routes for **World of Warcraft: Forever**, for all 34 dungeons and seven classic raids:
-ready routes for the 25 classic dungeons and the seven raids, maps by Santiago Reyes and routes for all 9 new Forever
-dungeons (Blackmaw Hold since 1.1.0 with all six of its levels), boss order and notes in every language of the game,
-bosses that tick themselves off, an editor for your own routes in the spirit of
-Mythic Dungeon Tools, and a route list where players put up their routes for everyone.
+A dungeon map with routes for **World of Warcraft: Forever**, for all 34 dungeons, the new raids The Barrow Deeps and
+Hyjal Summit (since 1.7.0) and seven classic raids: ready routes for the 25 classic dungeons and the raids, maps by
+Santiago Reyes and routes for all 9 new Forever dungeons (Blackmaw Hold since 1.1.0 with all six of its levels), boss
+order and notes in every language of the game, bosses that tick themselves off, an editor for your own routes in the
+spirit of Mythic Dungeon Tools, and a route list where players put up their routes for everyone.
 
 ![Inside the Deadmines: the mouse on the next boss shows how to beat it, the first boss ticked itself off, the room you are in is named below the map, the run time counts](docs/screenshots/dungeon.png)
 
@@ -35,6 +35,8 @@ Mythic Dungeon Tools, and a route list where players put up their routes for eve
 | ![Ruins of Lordaeron from the game's minimap pictures, King's Alley lit up](docs/screenshots/new-lordaeron-minimap.png) | ![The Hall of Thanes from the game's minimap pictures, Anvilmar's Rest lit up](docs/screenshots/new-thanes-minimap.png) |
 | **The other window styles (gear button): Dark** | **Parchment** |
 | ![The Deadmines in the window style Dark, the small display above the window](docs/screenshots/style-dark.png) | ![The Deadmines in the window style Parchment, light like the map art](docs/screenshots/style-parchment.png) |
+| **The new raid The Barrow Deeps, on the addon's own map** | **The new raid Hyjal Summit, on the game's minimap pictures** |
+| ![The Barrow Deeps with the standard route, the side path to the bosses of Vor'danaar Prison and notes at the three ways in](docs/screenshots/raid-barrowdeeps.png) | ![Hyjal Summit, map level 1 of 4, with the way from the entrance to Bandalar and on into the three wings](docs/screenshots/raid-hyjalsummit.png) |
 | **Raids with paths: Molten Core** | **Zul'Gurub, the route "Full clear"** |
 | ![Molten Core with the standard route from the entrance to Ragnaros](docs/screenshots/raid-moltencore.png) | ![Zul'Gurub with the route Full clear, optional bosses marked](docs/screenshots/raid-zulgurub.png) |
 | **Onyxia's Lair, a raid of WoW: Forever** | **Naxxramas: one map level per quarter** |
@@ -79,18 +81,25 @@ replace them.
   Drowned City since 1.0.7, Krol'dok Stronghold since 1.0.10, Alcaz Prison since 1.0.12, The Shaper's
   Terrace since 1.0.13 and Blackmaw Hold since 1.1.0. Bosses that need to be summoned (the console
   bosses of The Shaper's Terrace, with Power Crystals) or that many groups skip are optional stops.
+- The two new raids of WoW: Forever, The Barrow Deeps and Hyjal Summit (since 1.7.0): the game has no maps for them, so
+  the addon brings its own, drawn from the floors in the game's files, and the game's minimap pictures where there are
+  enough of them; with the rooms and areas the game names, the way from the entrance from boss to boss, notes, and bosses
+  that tick themselves off. On Hyjal Summit the three wings after Bandalar can be done in any order: once a boss of a
+  wing is down, the next stop is the next boss of that wing. In The Barrow Deeps the three bosses behind the gate of
+  Vor'danaar Prison stand side by side in its big room until their exact places are known (see "Help wanted").
 - Seven classic raids (Molten Core to Naxxramas): the game's map art, rooms and areas, bosses that tick
   themselves off, and standard routes from the entrance from boss to boss over the walkable floors;
-  Zul'Gurub and Ahn'Qiraj with two each ("Full clear" and "Efficient"). In the dungeon list they sit
-  in the submenu "Raids". Of these, only Onyxia's Lair is part of WoW: Forever. It opens on December 9,
-  together with the two new raids Barrow Deeps and Hyjal Summit, which are not in the addon yet. The
-  other six are not open in WoW: Forever; their maps come from the map files in the game client.
+  Zul'Gurub and Ahn'Qiraj with two each ("Full clear" and "Efficient"). Of these, only Onyxia's Lair is
+  open in WoW: Forever; the maps of the other six come from the map files in the game client. In the
+  dungeon list all raids sit in the submenu "Raids", the three open ones first: The Barrow Deeps, Hyjal
+  Summit and Onyxia's Lair.
 - First the game's own minimap pictures (since 1.3.7; the switch "Minimap | Map" in the upper left corner
   of the map, or "Map from the game's minimap" behind the gear button): every dungeon and raid put together
   from the pictures the minimap shows there, one map per level, with the same routes, rooms and notes, north
   at the top like the minimap. Where the minimap shows too little of the way (Ironclad Cove, the Wall Walk of
-  Shadowfang Keep, the Temple Gates of Ahn'Qiraj) the drawn map stays. Since 1.5.0 the other levels of the dungeon
-  lie grey and faint under the level shown, so you see where the rooms above and below are.
+  Shadowfang Keep, the Temple Gates of Ahn'Qiraj, levels 2 to 4 of Hyjal Summit) the drawn map stays. Since
+  1.5.0 the other levels of the dungeon lie grey and faint under the level shown, so you see where the rooms
+  above and below are.
 - Since 1.5.0 a boss shows its picture inside its ring, the number of the route small at the upper left (gear
   button, "Boss pictures on the map", on at first). WoW: Forever has no dungeon journal, so since 1.5.4 the addon
   brings the models of the bosses along; a boss without a known model keeps its number.
@@ -137,7 +146,8 @@ replace them.
   kill; rares without a boss fight are ticked by hand. "New run" clears the checkmarks, an old run
   is cleared after three hours, and after a reset of the dungeon they start over: when the game
   reports the reset (the addon passes it on to the group) or when a boss that already died is
-  fought again.
+  fought again. The Barrow Deeps and Hyjal Summit have a weekly lockout: there the checkmarks stay
+  until the weekly reset, and the run time counts your raid evenings, not the days between (since 1.7.0).
 - The way to the dungeon: outside, a click on "Entrance: <zone>" sets a map pin at the entrance that
   the game tracks, so the arrow on the screen leads there.
 - Dungeons for your level: the dungeon list colours the names by your level, like quests.
@@ -328,13 +338,17 @@ Krol'dok Stronghold, Alcaz Prison, Blackmaw Hold, The Shaper's Terrace.
 **Help wanted:** nobody we know of has shown King Op (The Shaper's Terrace) or Impaan the Imprisoner
 (Blackmaw Hold) in a run yet, and the spots below ground in Blackmaw Hold are from one run only. If you met
 them, tell us where each boss stood: its name and the area name the game shows above the minimap there; a
-few words about the spot help too. Post it as an [issue](https://github.com/Checkov23/ForeverDungeonRoutes/issues) or as a comment on
+few words about the spot help too. The same goes for the bosses behind the gate of Vor'danaar Prison in The Barrow
+Deeps (Ravus and Darlissa, Del'lynar Songwood, Sonya Darkhallow), and for the way from Nythus to The Wild King on Hyjal
+Summit. Post it as an [issue](https://github.com/Checkov23/ForeverDungeonRoutes/issues) or as a comment on
 [CurseForge](https://www.curseforge.com/wow/addons/forever-dungeon-routes). From that we make the standard routes.
 
-Raids: Molten Core, Onyxia's Lair, Blackwing Lair, Naxxramas (in the order of the game's dungeon
-journal: Arachnid, Plague, Military and Construct Quarter), and with "Full clear" and "Efficient"
-Zul'Gurub, Ruins of Ahn'Qiraj and Ahn'Qiraj Temple. Of these, WoW: Forever opens only Onyxia's Lair
-(on December 9); the maps of the other six come from the game client.
+Raids of WoW: Forever: The Barrow Deeps (with the exact places of the three bosses in Vor'danaar Prison still missing)
+and Hyjal Summit, both after public raid logs of their opening night and not checked in the game by us, and Onyxia's Lair.
+
+Raids that are not open in WoW: Forever, with maps from the game client: Molten Core, Blackwing Lair, Naxxramas (in the
+order of the game's dungeon journal: Arachnid, Plague, Military and Construct Quarter), and with "Full clear" and
+"Efficient" Zul'Gurub, Ruins of Ahn'Qiraj and Ahn'Qiraj Temple.
 
 ## How the map works
 
@@ -361,11 +375,17 @@ client; Dragonspire Hall, the Hall of Binding and the Rookery are drawn on the m
 Lower Spire, and the addon shows them there under their own names.
 
 The entrances (`Data/Entrances.lua`) are WoW: Forever's own map points where it has them, else the
-positions of Blizzard's table of dungeon entrances, placed on Forever's zone maps.
+positions of Blizzard's table of dungeon entrances, placed on Forever's zone maps; for The Barrow Deeps and Hyjal
+Summit, which are in neither, the places of the ways in from the game's world files.
 
 For the new Forever dungeons there is no map art in the game. All nine show Santiago's maps
 (`maps/*.blp`, `Data/Pictures.lua`), fitted to the game's coordinates with the game's minimap pictures.
 Their rooms are the areas and named building parts the game reports there. The game has no entrance data for these dungeons.
+
+The Barrow Deeps and Hyjal Summit have no map art in the game either. Their five maps are this addon's own, drawn from
+the floors, the terrain and the water in the game's files, so they fit the game's coordinates as they are. On Hyjal
+Summit the lake above and the caves below share the name The Undergrove: there the addon asks the game whether you are
+indoors and shows the level that fits.
 
 Every map level shows first the game's own minimap pictures (since 1.3.7; `Data/Minimaps.lua`, by file
 ID like the other map art): the pictures of the building parts the game puts on the level (where WoW:
@@ -395,7 +415,7 @@ The first versions of the classic routes were traced from the walkthrough maps o
 since 1.3.0 every route has been checked against the game's own map data and partly redrawn.
 For the Sunken Temple and parts of Scholomance those maps served as a guide for the boss
 order; the paths follow the corridors of the game's map. Boss names come from the game's boss list,
-the boss positions in the raids from the game's dungeon journal (in Zul'Gurub from the game's areas
+the boss positions in the classic raids from the game's dungeon journal (in Zul'Gurub from the game's areas
 and the skulls of its map). The raid paths are searched over the walkable floors in the game's
 files, around lava and deep water. In 1.3.0 every route was checked once more against the game's own
 minimap pictures and building files: paths on walkable floor, bosses in their rooms, level changes at
@@ -415,6 +435,12 @@ The maps of all nine new Forever dungeons, of the Underbelly of Dalaran, of Ataa
 City, both levels of Alcaz Prison and all six levels of Blackmaw Hold are by Santiago Reyes,
 from his [Atlas de Azeroth: Forever](https://asguevara433.wixsite.com/srmaps), used with his permission in the
 versions with his watermark.
+
+The maps of The Barrow Deeps and Hyjal Summit are this addon's own. Where the bosses stand there, their order and the
+ways between them come from public raid logs of opening night on [Warcraft Logs](https://www.warcraftlogs.com/) (the
+places of the players in each fight), laid over the walkable ground in the game's files. What the gate of Vor'danaar
+Prison needs, and that the last bosses of Hyjal Summit wait for all three wings, comes from the raid guides of
+[wowforever.be](https://wowforever.be/guides/raids/barrow-deeps/); no map or route from them.
 
 The position in dungeons uses the technique of the addon
 [Dungeon Maps Navigation](https://www.curseforge.com/wow/addons/dungeon-maps-navigation) by Stiven_RS: the game

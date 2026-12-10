@@ -64,6 +64,7 @@ local function thisWeek()
 	local start = C_DateAndTime and call(C_DateAndTime.GetWeeklyResetStartTime)
 	return type(start) == "number" and start > 0 and start or nil
 end
+Weekly.ThisWeek = thisWeek
 
 -- This week's quest, for all characters of the account.
 local function remember(id)

@@ -35,9 +35,11 @@ local function add(event)
 	rec.time = time()
 end
 
+-- In the open air of Hyjal Summit most places have no name: there the last room says nothing about the place.
 local function roomNow(rec)
 	local room = DR.Room:Get()
-	return room and room.name or lastRoom(rec)
+	if room then return room.name end
+	return not DR.Room:OpenFloor(rec.key) and lastRoom(rec) or nil
 end
 
 local function noteRoom()
@@ -52,7 +54,7 @@ end
 DR:On("DUNGEON_CHANGED", function(key)
 	if not key or not DR.cdb then return end
 	local rec = current()
-	if not rec or rec.key ~= key or time() - (rec.time or rec.started or 0) > DR.PROGRESS_MAX_AGE then
+	if not rec or rec.key ~= key or DR:IsOldRun(key, rec.time or rec.started or 0) then
 		start(key)
 	end
 	noteRoom()
@@ -97,11 +99,12 @@ function Recorder:CanBuild(key)
 	return false
 end
 
-local function roomPoint(key, name)
+-- The middle of a room: on the wanted floor where the room has a part on it, else on its main floor.
+local function roomPoint(key, name, wanted)
 	if not name then return nil end
 	for _, room in ipairs(DR.Rooms[key] or {}) do
 		if room.name == name then
-			local floor = DR.Room:MainFloor(room)
+			local floor = DR.Room:MainFloor(room, function(f) return f == wanted end) or DR.Room:MainFloor(room)
 			local x, y = DR.Room:Center(room, floor)
 			if x then return floor, x, y end
 		end
@@ -146,7 +149,7 @@ function Recorder:Build(key)
 		local floor, x, y
 		if e.kill then
 			local standard = standardStop(key, e.kill)
-			floor, x, y = roomPoint(key, e.room)
+			floor, x, y = roomPoint(key, e.room, standard and standard.floor or last and last[1])
 			if not floor and standard then floor, x, y = standard.floor, standard.x, standard.y end
 			if not floor and last then floor, x, y = last[1], last[2], last[3] end
 			if not floor then floor, x, y = dungeon.floors[1], 0.5, 0.5 end
@@ -172,7 +175,7 @@ function Recorder:Build(key)
 					x = clamp(x), y = clamp(y), name = e.tick }
 			end
 		elseif e.room then
-			floor, x, y = roomPoint(key, e.room)
+			floor, x, y = roomPoint(key, e.room, last and last[1])
 		end
 		if floor then
 			local p = points[#points]
