@@ -157,8 +157,9 @@ function DR:OfferPositionNavigation()
 	end
 	positionPromptPending = false
 	self.db.positionPromptShown = true
-	self.Dialog.Confirm(L["Try experimental dungeon navigation?"],
-		L["Find your position in the dungeon again, and see group members who also use this feature."]
+	self.Dialog.Confirm(L["Forever Dungeon Routes"],
+		L["Try experimental dungeon navigation?"]
+			.. "\n" .. L["Find your position in the dungeon again, and see group members who also use this feature."]
 			.. "\n" .. L["Your position is shared only with your group, only while someone is watching this dungeon. Nothing is stored."]
 			.. "\n" .. L["You can switch it anytime: %s > %s."]:format(L["Settings"], L["My position in dungeons (experimental)"])
 			.. "\n" .. L["Problems? Please report them with /fdr report."],

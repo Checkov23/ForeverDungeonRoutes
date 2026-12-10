@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.6
+
+Makes the update offer unmistakable: its title now says **Forever Dungeon Routes**, with the question about the
+experimental dungeon navigation directly below. The existing map preview, privacy explanation and `/fdr report` hint
+stay unchanged. No locator or group behavior changes; /reload is enough.
+
 ## 1.6.5
 
 Fixes the small map preview in the update offer: the player's arrow and both group points now sit on the standard route
