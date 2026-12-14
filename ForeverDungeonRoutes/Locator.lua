@@ -42,6 +42,9 @@ local BENCH = 10           -- since 1.5.3: seconds a flight master whose distanc
 local BACK_OFF = 5         -- seconds without a session after the player (or another addon) changed the tracking
 local MIN_STEP = 5         -- yards walked before the way the player walks turns the arrow
 local VIEW_FRESH = 2       -- seconds a view direction counts
+local VIEW_TURN_CONFIRM = math.rad(60) -- a large projection turn needs a second agreeing estimate
+local VIEW_TURN_AGREE = math.rad(30)  -- agreement between two projection estimates
+local VIEW_TURN_WAIT = 2               -- seconds the first large turn stays pending
 -- seconds without a view while the place holds, then the next flight master is tried; since 1.5.3 about as fast as a
 -- distance comes (before half a second, and one round of tries per stand only: turning the camera while standing froze
 -- the arrow, which OneForAll avoids by switching on all the time; OneForAll © Smoergi)
@@ -784,6 +787,31 @@ local function projectionSwitch(r, t)
 	stop()
 end
 
+-- Projection solves are independent estimates of the same view. A single large turn can be a mirrored
+-- camera solution rather than a real turn: wait for a nearby second estimate before accepting it. Small
+-- corrections retain their existing smoothing. Constant work per accepted solution, no solver changes.
+local function recordProjectionView(yaw, t)
+	if type(yaw) ~= "number" or yaw ~= yaw then return end
+	yaw = wrap(yaw)
+	local difference = view.yaw and math.abs(wrap(yaw - view.yaw)) or nil
+	if difference and difference > VIEW_TURN_CONFIRM then
+		if view.turnYaw and t - view.turnAt <= VIEW_TURN_WAIT
+			and math.abs(wrap(yaw - view.turnYaw)) <= VIEW_TURN_AGREE then
+			view.turnYaw, view.turnAt = nil, nil
+		else
+			view.turnYaw, view.turnAt, view.at = yaw, t, t
+			return view.yaw, view.turnYaw
+		end
+	end
+	view.turnYaw, view.turnAt = nil, nil
+	if view.yaw and t - view.at < VIEW_FRESH and difference and difference < math.rad(60) then
+		yaw = wrap(view.yaw + wrap(yaw - view.yaw) * 0.6)
+	end
+	view.yaw, view.at = yaw, t
+	return view.yaw, view.turnYaw
+end
+Locator.RecordProjectionView = recordProjectionView -- deterministic checks without the solver
+
 local function projectionSearch(r, t)
 	local search = r.search
 	if not search then return end
@@ -800,7 +828,7 @@ local function projectionSearch(r, t)
 	if px and fresh then
 		setFix(px, py, pz, residual, count, r.instance)
 		fix.projection = true
-		view.yaw, view.at = yaw, t
+		recordProjectionView(yaw, t)
 		r.estimate = { px, py, pz, yaw, pitch }
 	end
 	last = { readings = search.count, residual = residual, anchors = #r.anchors, refused = refusedCount(),

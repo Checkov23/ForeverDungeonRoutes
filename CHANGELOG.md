@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.7
+
+Smooths the experimental locator's camera direction.
+
+- A single large, mirrored direction estimate no longer flips the player's arrow: a turn of more than 60 degrees is
+  accepted only after a second nearby estimate agrees within two seconds. Real camera turns still go through once
+  confirmed, and returning to the previous direction discards an outlier instead of bouncing back and forth.
+- Small direction corrections keep their existing smoothing. The position solver, its two-millisecond frame budget and
+  the player's position glide are unchanged; the new check is constant work per projection solution.
+- No new files: /reload is enough. If the point itself still moves sideways, please send `/fdr pos` and, if possible, a
+  short video so the remaining position corrections can be investigated separately.
+
 ## 1.6.6
 
 Makes the update offer unmistakable: its title now says **Forever Dungeon Routes**, with the question about the

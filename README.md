@@ -118,7 +118,8 @@ replace them.
   tracks those flight masters in turn and its navigation marker is hidden. Your quest or waypoint comes back when you
   close the map or a fight starts. With the world map open nothing changes until it closes, so quest details stay open;
   quest changes meanwhile are respected, and a tracking choice of yours or another addon stops the session instead of
-  being overwritten. The arrow points where the camera looks, or the way you walk when no view has been measured.
+  being overwritten. The arrow points where the camera looks, or the way you walk when no view has been measured. Since
+  1.6.7 a large camera turn needs a second agreeing estimate, so a single mirrored solution cannot flip the arrow.
   Your position is worked out locally, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it
   was; in a fight the lower left corner says "Position paused in combat". Version 1.6.2 switches the experimental
   locator off once on update after its first projection version could exceed the game's script time limit; turning it
