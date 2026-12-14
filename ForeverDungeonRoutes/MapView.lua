@@ -686,8 +686,10 @@ local function collectLinks(route)
 	local previous
 	for _, path in ipairs(route.paths) do
 		if path.kind == "main" and #path.pts >= 4 then
-			-- a copy of the route for a twin floor restarts the gradient; that is no floor change
-			local continues = not previous or not path.t0 or not previous.t1 or path.t0 >= previous.t1 - 0.01
+			-- a copy of the route for a twin floor restarts the gradient, and a wing (path.wing, wings in any order) starts
+			-- anew where they fork, not where the one before ends: neither is a floor change
+			local continues = not previous or previous.wing == path.wing
+				and (not path.t0 or not previous.t1 or path.t0 >= previous.t1 - 0.01)
 			if previous and previous.floor ~= path.floor and continues then
 				local pts = previous.pts
 				local x, y = pts[#pts - 1], pts[#pts]
@@ -699,6 +701,11 @@ local function collectLinks(route)
 				end
 				if not explicitNear(route, path.floor, path.pts[1], path.pts[2], previous.floor) then
 					table.insert(links, { floor = path.floor, x = path.pts[1], y = path.pts[2], to = previous.floor })
+				end
+			elseif previous and previous.wing and not path.wing then
+				-- after the last wing the route goes on from a place of its own: the sign there leads forward
+				for link, copy in pairs(shown) do
+					if link.to == path.floor then copy.forward = true end
 				end
 			end
 			previous = path
@@ -2136,12 +2143,13 @@ end
 
 -- How far the run has come along the main line (since 1.3.12, option "Fade the route up to the last stop ticked off",
 -- a wish on CurseForge: "after a boss is marked, make the previous route to him transparent"): the route position of
--- the furthest ticked-off stop that the line reaches (stopReach); nil when there is none.
-function DR:GetWalkedT(key, route)
+-- the furthest ticked-off stop that the line reaches (stopReach); nil when there is none. With a wing (path.wing, wings in
+-- any order) the stops of other wings do not count: one wing done leaves the others in full.
+function DR:GetWalkedT(key, route, wing)
 	if not key or not route or not route.paths then return nil end
 	local walked
 	for i, stop in ipairs(route.stops or {}) do
-		if stop.x and stop.y and self:IsStopDone(key, route, i) then
+		if stop.x and stop.y and (not wing or not stop.wing or stop.wing == wing) and self:IsStopDone(key, route, i) then
 			local t = stopReach(route, stop)
 			if t and (not walked or t > walked) then walked = t end
 		end
@@ -2356,11 +2364,12 @@ function View:DrawLines()
 	-- no sign at the start while the route is edited: it would cover the first point
 	local start = not editingRoute and routeStart(route, floor)
 	-- the route up to the last stop ticked off faint (since 1.3.12, an option), not while it is edited
-	local walked = DR.db.fadeWalked and not editingRoute and DR:GetWalkedT(self.key, route) or nil
+	local fade = DR.db.fadeWalked and not editingRoute
 	for index, path in ipairs(route.paths) do
 		if path.floor == floor then
 			local xs, ys
 			if path.kind == "main" then
+				local walked = fade and DR:GetWalkedT(self.key, route, path.wing) or nil
 				xs, ys = self:DrawMainPath(path, k, walked)
 				if path == start and xs then
 					self:PlaceStart(path, xs, ys, k, walked ~= nil and walked > (path.t0 or 0))

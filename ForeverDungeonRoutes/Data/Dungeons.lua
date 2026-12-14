@@ -3,7 +3,9 @@ local _, DR = ...
 -- Dungeons and raids (raid = true) of WoW: Forever. floors are the uiMapIDs of the map levels; the
 -- new Forever dungeons have no map art in the game and use the picture floors of Data/Pictures.lua
 -- (1000000 + map ID * 10 + level). instanceID is the value GetInstanceInfo() returns. Level ranges
--- follow the WoW: Forever dungeon list.
+-- follow the WoW: Forever dungeon list. The raids come in the order WoW: Forever opens them: The Barrow Deeps, Hyjal
+-- Summit and Onyxia's Lair since December 10, 2026, then those still closed. weekly = true: the lockout lasts until the
+-- weekly reset (the game's table MapDifficulty, ResetInterval 2 in every mode of the raid).
 DR.Dungeons = {
 	{ key = "ragefire", instanceID = 389, floors = { 213 }, levels = { 13, 19 },
 		name = "Ragefire Chasm", nameDE = "Ragefireabgrund", nameFR = "Gouffre de Ragefeu", nameES = "Sima Ígnea", namePT = "Cavernas Ígneas", nameRU = "Огненная пропасть", nameKO = "성난불길 협곡", nameCN = "怒焰裂谷", nameTW = "怒焰裂谷" },
@@ -73,10 +75,14 @@ DR.Dungeons = {
 		name = "Stratholme", nameDE = "Stratholme", nameFR = "Stratholme", nameES = "Stratholme", namePT = "Stratholme", nameRU = "Стратхольм", nameKO = "스트라솔름", nameCN = "斯坦索姆", nameTW = "斯坦索姆" },
 	{ key = "shapersterrace", instanceID = 3001, floors = { 1030011 }, levels = { 58, 60 },
 		name = "The Shaper's Terrace", nameDE = "Die Terrasse des Formers", nameFR = "La terrasse du Façonneur", nameES = "El Bancal del Creador", namePT = "O Terraço do Moldador", nameRU = "Терраса Создателя", nameKO = "구체자의 정원", nameCN = "塑造者之台", nameTW = "塑造者殿堂" },
-	{ key = "moltencore", instanceID = 409, floors = { 232 }, levels = { 60, 60 }, raid = true,
-		name = "Molten Core", nameDE = "Geschmolzener Kern", nameFR = "Cœur du Magma", nameES = "Núcleo de Magma", namePT = "Núcleo Derretido", nameRU = "Огненные Недра", nameKO = "화산 심장부", nameCN = "熔火之心", nameTW = "熔火之心" },
+	{ key = "barrowdeeps", instanceID = 3052, floors = { 1030521 }, levels = { 60, 60 }, raid = true, weekly = true,
+		name = "The Barrow Deeps", nameDE = "Die Tiefengrabhügel", nameFR = "Les profondeurs des Saisons", nameES = "Cavernas del Túmulo", namePT = "Profundezas Tumulares", nameRU = "Обитель", nameKO = "지하굴", nameCN = "深穴", nameTW = "地深獸穴" },
+	{ key = "hyjalsummit", instanceID = 2981, floors = { 1029811, 1029812, 1029813, 1029814 }, levels = { 60, 60 }, raid = true, weekly = true,
+		name = "Hyjal Summit", nameDE = "Hyjalgipfel", nameFR = "Sommet d’Hyjal", nameES = "Cima Hyjal", namePT = "Pico Hyjal", nameRU = "Вершина Хиджала", nameKO = "하이잘 정상", nameCN = "海加尔峰", nameTW = "海加爾山之巔" },
 	{ key = "onyxia", instanceID = 249, floors = { 248 }, levels = { 60, 60 }, raid = true,
 		name = "Onyxia's Lair", nameDE = "Onyxias Hort", nameFR = "Repaire d'Onyxia", nameES = "Guarida de Onyxia", namePT = "Covil de Onyxia", nameRU = "Логово Ониксии", nameKO = "오닉시아의 둥지", nameCN = "奥妮克希亚的巢穴", nameTW = "奧妮克希亞的巢穴" },
+	{ key = "moltencore", instanceID = 409, floors = { 232 }, levels = { 60, 60 }, raid = true,
+		name = "Molten Core", nameDE = "Geschmolzener Kern", nameFR = "Cœur du Magma", nameES = "Núcleo de Magma", namePT = "Núcleo Derretido", nameRU = "Огненные Недра", nameKO = "화산 심장부", nameCN = "熔火之心", nameTW = "熔火之心" },
 	{ key = "blackwinglair", instanceID = 469, floors = { 287, 288, 289, 290 }, levels = { 60, 60 }, raid = true,
 		name = "Blackwing Lair", nameDE = "Pechschwingenhort", nameFR = "Repaire de l'Aile noire", nameES = "Guarida Alanegra", namePT = "Covil Asa Negra", nameRU = "Логово Крыла Тьмы", nameKO = "검은날개 둥지", nameCN = "黑翼之巢", nameTW = "黑翼之巢" },
 	{ key = "zulgurub", instanceID = 309, floors = { 233 }, levels = { 60, 60 }, raid = true,

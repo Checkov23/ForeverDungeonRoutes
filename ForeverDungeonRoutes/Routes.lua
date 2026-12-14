@@ -8,6 +8,7 @@ local L = DR.L
 --   paths   { kind = "main"|"side", floor = uiMapID, t0, t1 (main only), title, pts = { x1, y1, x2, y2, ... } }
 --   stops   { kind = "boss"|"rare"|"optional", floor, x, y, name, nameDE (nameFR, ...), note, noteDE,
 --             encounters = { encounterID, ... } (the game's boss fights that tick the stop off) }
+--             Paths and stops of wings that can be done in any order have wing = number (Hyjal Summit, GetNextStopIndex).
 --   notes   { floor, x, y, text, textDE }
 --   links   { floor, x, y, to = uiMapID, label }
 -- Coordinates are normalized to the dungeon map (0..1 across the map art).
@@ -23,6 +24,12 @@ local SUFFIX = ({ deDE = "DE", frFR = "FR", esES = "ES", esMX = "ES", ptBR = "PT
 function DR.LocText(entry, field)
 	if SUFFIX then
 		local text = entry[field .. SUFFIX]
+		if not text and entry.area and field == "name" then
+			-- a room of which only the game itself has the name in every language (Hyjal Summit's Verdant Labyrinth and
+			-- Southern Peaks, Data/Pictures.lua): asked until the game answers, then kept like the other names
+			text = DR.Safe(C_Map.GetAreaInfo(entry.area))
+			if text ~= "" then entry[field .. SUFFIX] = text end
+		end
 		if text and text ~= "" then return text end
 	end
 	return entry[field]
@@ -708,6 +715,7 @@ function DR:SetStopDone(key, route, index, done)
 	local progress = getProgress(key, route, true)
 	progress.done[index] = done and true or nil
 	progress.time = time()
+	if done and route.stops[index] then progress.wing = route.stops[index].wing end -- where the run is now (GetNextStopIndex)
 	if not done then
 		progress.finished = nil
 		if progress.killed then progress.killed[index] = nil end
@@ -750,7 +758,8 @@ function DR:ClearMarker(key)
 end
 
 -- Runs: the clock starts when the player enters the dungeon (or starts a new run inside it) and
--- stops at the last boss of the active route.
+-- stops at the last boss of the active route. In a raid that keeps its ticks over several evenings (DR:IsOldRun) the
+-- time between them does not count.
 function DR:StartRun(key, since)
 	local route = key and self:GetActiveRoute(key)
 	if not route then return end
@@ -758,6 +767,12 @@ function DR:StartRun(key, since)
 	if not progress.started then
 		progress.started = since or time()
 		self:Fire("PROGRESS_CHANGED", key)
+	elseif self:GetDungeon(key).weekly and not progress.finished then
+		local away = time() - math.max(progress.time, progress.left or 0)
+		if away > DR.PROGRESS_MAX_AGE then
+			progress.started, progress.left = progress.started + away, time()
+			self:Fire("PROGRESS_CHANGED", key)
+		end
 	end
 end
 
@@ -768,14 +783,26 @@ function DR:GetRunTimes(key)
 	return progress and progress.started, progress and progress.finished, key and self.db.best[key]
 end
 
+-- The next boss of a route: the first one still open. Where wings can be done in any order (stop.wing: Hyjal Summit after
+-- Bandalar), the next boss of a wing already begun comes first, whatever its place in the route; of several begun, the wing
+-- of the last stop ticked off.
 function DR:GetNextStopIndex(key, route)
 	if not route then return nil end
+	local progress = getProgress(key, route, false)
+	local first, inBegun, begun = nil, nil, {}
 	for i, stop in ipairs(route.stops) do
-		if stop.kind == "boss" and not self:IsStopDone(key, route, i) then
-			return i
+		if stop.kind == "boss" then
+			if self:IsStopDone(key, route, i) then
+				if stop.wing then begun[stop.wing] = true end
+			elseif stop.wing and begun[stop.wing] then
+				if stop.wing == progress.wing then return i end
+				inBegun = inBegun or i
+			else
+				first = first or i
+			end
 		end
 	end
-	return nil
+	return inBegun or first
 end
 
 -- The bosses down and all bosses of a route (the numbered stops), and how many optional and rare stops are ticked

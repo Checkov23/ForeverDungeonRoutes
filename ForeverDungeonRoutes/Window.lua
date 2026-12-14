@@ -1655,21 +1655,37 @@ end
 -- Archaedas; Blackrock Depths' Shadowforge City, Gnomeregan's halls and 19 more): there the floor of the route's next
 -- open boss where the room reaches it, else the shown floor where it has the room, else the floor with most of it.
 -- Since 1.3.6; before, the shown floor won, and going down in Uldaman the map stayed up.
+-- Where the open sky tells such floors apart, the game is asked first (IsIndoors; outdoors = true and indoors = true in
+-- Data/Pictures.lua): Hyjal Summit's Undergrove is the lake with the shaft and the tunnel below. At the lake the map stays
+-- up until the player is down the shaft, in the tunnel it stays down although the next boss stands outdoors. Its Rootspire
+-- counts as outdoors above and below, so that lower floor has neither mark and the next boss decides; when that one is
+-- elsewhere (back from a wipe in the Undergrove), the floor marked for what the game says comes before one without a mark.
 local function floorOfRoom(key, room)
+	local indoors = DR.Safe(IsIndoors())
+	local function fits(floor)
+		local f = floor and DR.Room:OnFloor(room, floor) and DR.Floors[floor]
+		return f and not (indoors == true and f.outdoors) and not (indoors == false and f.indoors)
+	end
 	local nextFloor = nextBossFloor(key)
-	if nextFloor and DR.Room:OnFloor(room, nextFloor) then
+	if fits(nextFloor) then
 		return nextFloor
 	end
-	if shown.key == key and shown.floor and DR.Room:OnFloor(room, shown.floor) then
+	if shown.key == key and fits(shown.floor) then
 		return shown.floor
 	end
-	return DR.Room:MainFloor(room)
+	local function marked(floor)
+		return fits(floor) and (indoors == false and DR.Floors[floor].outdoors or indoors == true and DR.Floors[floor].indoors)
+	end
+	return DR.Room:MainFloor(room, marked) or DR.Room:MainFloor(room, fits) or DR.Room:MainFloor(room)
 end
 
--- The floor of the room the game names as the player's place, if it names one.
+-- The floor of the room the game names as the player's place. Where it names none, the dungeon's floor in the open air if
+-- the game says outdoors (Room:OpenFloor, Hyjal Summit), else nothing is known.
 local function roomFloor(key)
-	local room = key == DR.currentKey and DR.Room:Get()
-	return room and floorOfRoom(key, room) or nil
+	if key ~= DR.currentKey then return nil end
+	local room = DR.Room:Get()
+	if room then return floorOfRoom(key, room) end
+	return DR.Safe(IsIndoors()) == false and DR.Room:OpenFloor(key) or nil
 end
 
 -- Shows a dungeon; without a floor inside the dungeon the player's floor where the game reveals
@@ -1873,8 +1889,7 @@ DR:On("QUESTS_CHANGED", questsChanged)
 DR:On("PROGRESS_CHANGED", function(key)
 	if not Window:IsShown() or not following or key ~= DR.currentKey or shown.key ~= key then return end
 	if DR:GetUnitWorldPosition("player") then return end
-	local room = DR.Room:Get()
-	local floor = room and floorOfRoom(key, room) or nextBossFloor(key)
+	local floor = roomFloor(key) or nextBossFloor(key)
 	if floor then
 		Window:SelectFloor(floor)
 	end
@@ -1905,7 +1920,13 @@ DR:On("SETTINGS_CHANGED", function(key)
 	end
 	refreshIfShown()
 end)
+local lastInstance
 DR:On("DUNGEON_CHANGED", function(key)
+	-- a map chosen by hand holds for the instance it was chosen in: through a door into the next one (from Blackmaw Hold to
+	-- The Barrow Deeps) the map follows again
+	local instance = key and DR:GetDungeon(key).instanceID
+	if instance and lastInstance and instance ~= lastInstance then following = true end
+	lastInstance = instance
 	-- leaving the dungeon closes the small map
 	if not key and Window:IsMini() then
 		Window:CloseMini()
@@ -1919,13 +1940,13 @@ DR:On("DUNGEON_CHANGED", function(key)
 		view:UpdateRoom()
 	end
 end)
--- The player walked into another named room: while the map follows, it shows the room's floor (floorOfRoom: for a room
--- on several floors the one of the next open boss, since 1.3.6).
-DR:On("ROOM_CHANGED", function(room)
+-- The player walked into another named room or out of one: while the map follows, it shows the floor (roomFloor: for a
+-- room on several floors the one of the next open boss, since 1.3.6).
+DR:On("ROOM_CHANGED", function()
 	if not Window:IsShown() then return end
-	if room and following and shown.key == DR.currentKey then
-		local floor = floorOfRoom(shown.key, room)
-		if floor ~= shown.floor then
+	if following and shown.key == DR.currentKey then
+		local floor = roomFloor(shown.key)
+		if floor and floor ~= shown.floor then
 			Window:SelectFloor(floor)
 			return
 		end
