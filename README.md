@@ -1,5 +1,12 @@
 # Forever Dungeon Routes
 
+## Support
+
+Forever Dungeon Routes is free and stays free. If it saved your group a wipe and you want to say thanks, you can
+buy me a coffee on Ko-fi:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/checkov)
+
 A dungeon map with routes for **World of Warcraft: Forever**, for all 34 dungeons, the new raids The Barrow Deeps and
 Hyjal Summit (since 1.7.0) and seven classic raids: ready routes for the 25 classic dungeons and the raids, maps by
 Santiago Reyes and routes for all 9 new Forever dungeons (Blackmaw Hold since 1.1.0 with all six of its levels), boss
@@ -401,17 +408,10 @@ minimap pictures from there and Santiago's map turned through its texture coordi
 `maps/*.blp` is clear since 1.3.7), with routes, rooms and markers turned the same way when drawn, while
 everything saved keeps the coordinates of the drawn map.
 
-## Support
-
-Forever Dungeon Routes is free and stays free. If it saved your group a wipe and you want to say thanks, you can
-buy me a coffee on Ko-fi:
-
-[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/checkov)
+## Credits
 
 The maps of the nine new dungeons are by Santiago Reyes; if you like them, have a look at his
 [Atlas de Azeroth: Forever](https://asguevara433.wixsite.com/srmaps).
-
-## Credits
 
 The first versions of the classic routes were traced from the walkthrough maps of aetherflask.com;
 since 1.3.0 every route has been checked against the game's own map data and partly redrawn.
