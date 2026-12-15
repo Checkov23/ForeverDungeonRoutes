@@ -45,6 +45,11 @@ local VIEW_FRESH = 2       -- seconds a view direction counts
 local VIEW_TURN_CONFIRM = math.rad(60) -- a large projection turn needs a second agreeing estimate
 local VIEW_TURN_AGREE = math.rad(30)  -- agreement between two projection estimates
 local VIEW_TURN_WAIT = 2               -- seconds the first large turn stays pending
+local VIEW_HISTORY = 6                 -- independent estimates used for direction consensus and turn rate
+local VIEW_RATE_MAX = math.rad(240)    -- angular speed limit, not an extra solver pass
+local VIEW_RATE_CLUSTER = math.rad(90) -- samples close enough to estimate angular speed
+local VIEW_RATE_SCATTER = math.rad(20) -- maximum residual spread for extrapolating a turn
+local frameTime = 1 / 60               -- smoothed frame duration for timing, not solver work
 -- seconds without a view while the place holds, then the next flight master is tried; since 1.5.3 about as fast as a
 -- distance comes (before half a second, and one round of tries per stand only: turning the camera while standing froze
 -- the arrow, which OneForAll avoids by switching on all the time; OneForAll © Smoergi)
@@ -600,6 +605,7 @@ local function readView(t)
 		yaw = wrap(view.yaw + wrap(yaw - view.yaw) * 0.6)
 	end
 	view.yaw, view.at = yaw, t
+	view.targetYaw, view.rate = yaw, 0
 	if next(tried) then tried = {} end -- a flight master in view: should it leave it, the search starts anew
 end
 
@@ -787,30 +793,103 @@ local function projectionSwitch(r, t)
 	stop()
 end
 
--- Projection solves are independent estimates of the same view. A single large turn can be a mirrored
--- camera solution rather than a real turn: wait for a nearby second estimate before accepting it. Small
--- corrections retain their existing smoothing. Constant work per accepted solution, no solver changes.
+local function turnWindow()
+	return math.max(VIEW_TURN_WAIT, 12 * frameTime)
+end
+
+local function historyWindow()
+	return math.max(1, 12 * frameTime)
+end
+
+local function rateWindow()
+	return math.max(0.5, 3 * frameTime)
+end
+
+-- Estimate angular speed from a short history of raw solutions. The mean is only used for the
+-- residuals; the arrow still follows the accepted raw direction. Outlier-heavy histories return no
+-- rate at all. This is a small, bounded calculation, not another position solve.
+local function viewRate(center)
+	local history = view.history or {}
+	local count, sumT, sumO, sumTT, sumTO = 0, 0, 0, 0, 0
+	for _, sample in ipairs(history) do
+		local off = wrap(sample.yaw - center)
+		if math.abs(off) <= VIEW_RATE_CLUSTER then
+			count = count + 1
+			sumT, sumO, sumTT, sumTO = sumT + sample.at, sumO + off, sumTT + sample.at * sample.at,
+				sumTO + sample.at * off
+		end
+	end
+	if count < 3 then return 0 end
+	local spread = count * sumTT - sumT * sumT
+	if spread <= 1e-9 then return 0 end
+	local rate = (count * sumTO - sumT * sumO) / spread
+	local meanT, meanO = sumT / count, sumO / count
+	local squared = 0
+	for _, sample in ipairs(history) do
+		local off = wrap(sample.yaw - center)
+		if math.abs(off) <= VIEW_RATE_CLUSTER then
+			local error = off - meanO - rate * (sample.at - meanT)
+			squared = squared + error * error
+		end
+	end
+	if math.sqrt(squared / count) > VIEW_RATE_SCATTER then return 0 end
+	return DR.Clamp(rate, -VIEW_RATE_MAX, VIEW_RATE_MAX)
+end
+
+-- Projection solves are independent estimates of the same view. A large turn needs both a pending
+-- candidate and a majority of recent solutions in its direction. Alternating mirrored estimates never
+-- get that majority, while two nearby estimates can confirm a real turn.
 local function recordProjectionView(yaw, t)
 	if type(yaw) ~= "number" or yaw ~= yaw then return end
 	yaw = wrap(yaw)
-	local difference = view.yaw and math.abs(wrap(yaw - view.yaw)) or nil
+	view.history = view.history or {}
+	view.history[#view.history + 1] = { yaw = yaw, at = t }
+	if #view.history > VIEW_HISTORY then table.remove(view.history, 1) end
+	for i = #view.history, 1, -1 do
+		if t - view.history[i].at > historyWindow() then table.remove(view.history, i) end
+	end
+	local previous = view.yaw
+	local difference = previous and math.abs(wrap(yaw - previous)) or nil
 	if difference and difference > VIEW_TURN_CONFIRM then
-		if view.turnYaw and t - view.turnAt <= VIEW_TURN_WAIT
-			and math.abs(wrap(yaw - view.turnYaw)) <= VIEW_TURN_AGREE then
+		local agreeing = 0
+		for _, sample in ipairs(view.history) do
+			if math.abs(wrap(sample.yaw - yaw)) <= VIEW_TURN_AGREE then agreeing = agreeing + 1 end
+		end
+		if view.turnYaw and t - view.turnAt <= turnWindow()
+			and math.abs(wrap(yaw - view.turnYaw)) <= VIEW_TURN_AGREE
+			and agreeing * 2 > #view.history then
 			view.turnYaw, view.turnAt = nil, nil
 		else
-			view.turnYaw, view.turnAt, view.at = yaw, t, t
-			return view.yaw, view.turnYaw
+			view.turnYaw, view.turnAt, view.at, view.rate = yaw, t, t, 0
+			return view.yaw, view.turnYaw, view.rate
 		end
 	end
 	view.turnYaw, view.turnAt = nil, nil
-	if view.yaw and t - view.at < VIEW_FRESH and difference and difference < math.rad(60) then
-		yaw = wrap(view.yaw + wrap(yaw - view.yaw) * 0.6)
+	local target = yaw
+	if previous and t - view.at < turnWindow() and difference and difference < math.rad(60) then
+		yaw = wrap(previous + wrap(target - previous) * 0.6)
 	end
-	view.yaw, view.at = yaw, t
-	return view.yaw, view.turnYaw
+	view.yaw, view.targetYaw, view.at = yaw, target, t
+	view.rate = viewRate(target)
+	return view.yaw, view.turnYaw, view.rate
 end
 Locator.RecordProjectionView = recordProjectionView -- deterministic checks without the solver
+
+-- The display approaches the accepted direction, never extrapolates beyond it, and stops at the
+-- short rate window even when no new solution arrives. A pending outlier keeps the previous direction.
+function Locator:ViewAngle()
+	if not view.yaw then return nil end
+	local target = view.targetYaw or view.yaw
+	local delta = wrap(target - view.yaw)
+	local step = (view.rate or 0) * DR.Clamp(now() - view.at, 0, rateWindow())
+	if delta == 0 or step == 0 then return view.yaw end
+	if math.abs(step) >= math.abs(delta) then return target end
+	return wrap(view.yaw + step)
+end
+
+function Locator:ViewTiming()
+	return frameTime, turnWindow(), historyWindow(), rateWindow()
+end
 
 local function projectionSearch(r, t)
 	local search = r.search
@@ -1212,7 +1291,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
 		fix, stale, heading, ref, view, seen = nil, false, nil, nil, {}, nil
 	end
 end)
-frame:SetScript("OnUpdate", function()
+frame:SetScript("OnUpdate", function(_, elapsed)
+	frameTime = frameTime + 0.1 * (math.min(elapsed or (1 / 60), 0.2) - frameTime)
 	local m = movingNow()
 	if m ~= nil then setMoving(m) end
 	local t = now()
@@ -1301,7 +1381,8 @@ end
 -- in world coordinates (x north, y west), nil before either is known.
 function Locator:Heading()
 	if not self:Get() then return nil end
-	if view.yaw and now() - view.at <= VIEW_FRESH then return math.cos(view.yaw), math.sin(view.yaw) end
+	local yaw = self:ViewAngle()
+	if yaw and now() - view.at <= turnWindow() then return math.cos(yaw), math.sin(yaw) end
 	if heading then return heading.x, heading.y end
 	return nil
 end
@@ -1358,6 +1439,7 @@ function Locator:Reset()
 	tries, restUntil, calibrations, gaveUp, seen, fovLearned = 0, 0, 0, {}, nil, { ks = {} }
 	calibrating, leftover = nil, nil
 	projectionFor, lastOutside = {}, nil
+	frameTime = 1 / 60
 	watched = false
 	showMarker(true)
 end

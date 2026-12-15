@@ -128,7 +128,8 @@ replace them.
   close the map or a fight starts. With the world map open nothing changes until it closes, so quest details stay open;
   quest changes meanwhile are respected, and a tracking choice of yours or another addon stops the session instead of
   being overwritten. The arrow points where the camera looks, or the way you walk when no view has been measured. Since
-  1.7.1 a large camera turn needs a second agreeing estimate, so a single mirrored solution cannot flip the arrow.
+  1.7.2 a majority of recent direction estimates confirms a large camera turn; a bounded angular-speed estimate approaches
+  it between solutions without overshooting. This reduces direction jitter without changing the position solver.
   Your position is worked out locally, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it
   was; in a fight the lower left corner says "Position paused in combat". Version 1.6.2 switches the experimental
   locator off once on update after its first projection version could exceed the game's script time limit; turning it

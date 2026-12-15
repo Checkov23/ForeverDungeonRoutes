@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.2
+
+A steadier direction for the experimental dungeon locator, using a short direction history instead of one-off estimates.
+
+- Large direction changes now need a majority of recent estimates in the same direction, not only a second match.
+  Alternating mirrored solutions cannot make the arrow flip back and forth. Real turns still pass once confirmed.
+- A small angular-speed estimate approaches the accepted direction between solutions, bounded by time and never past the
+  target. Confirmation and history windows adapt to the actual frame rate.
+- The position solver, its two-millisecond frame budget and the player's position glide are unchanged. This is an
+  independent, bounded direction calculation, not another position solve. It can reduce direction jitter, but it cannot
+  prove every estimated position or map floor correct.
+
+Includes the raid maps from 1.7.0: quit and restart the game once when updating from 1.6.x; from 1.7.0, /reload is enough.
+
 ## 1.7.1
 
 Smooths the experimental locator's camera direction.
