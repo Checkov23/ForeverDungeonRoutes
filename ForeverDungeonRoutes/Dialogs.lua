@@ -292,6 +292,7 @@ function Entry:CreateCheckbox(text, isSelected, onToggle)
 	return add(self, newEntry("checkbox", text, isSelected, onToggle))
 end
 function Entry:SetEnabled(on) self.enabled = on and true or false end
+function Entry:SetResponse(response) self.response = response end -- MenuResponse, since 1.7.3
 
 local function buildList()
 	local f = CreateFrame("Frame", "ForeverDungeonRoutesMenu", UIParent, "BackdropTemplate")
@@ -473,8 +474,8 @@ function DR.Menu.Pick(entry)
 		return
 	elseif #entry.entries > 0 then
 		show(entry)
-	elseif kind == "checkbox" then
-		-- like the game's menu: the box ticks and the menu stays open
+	elseif kind == "checkbox" or (entry.response and entry.response == MenuResponse.Refresh) then
+		-- like the game's menu: the box ticks and the menu stays open, as after a choice that asks for it
 		if entry.onSelect then entry.onSelect() end
 		if list:IsShown() then show(list.current) end
 	else

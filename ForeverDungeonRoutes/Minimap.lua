@@ -185,7 +185,7 @@ local function build()
 	DR.MinimapButton = button
 end
 
--- Shows or hides the button as set; called after loading and when the setting changes. Where the button is one of
+-- Shows or hides the button as set; called on PLAYER_LOGIN and when the setting changes. Where the button is one of
 -- LibDBIcon's (since 1.5.0, below), the library shows or hides it and the addon's own stays away.
 function DR:UpdateMinimapButton()
 	if not Minimap then return end
@@ -246,7 +246,9 @@ login:RegisterEvent("PLAYER_LOGIN")
 login:RegisterEvent("PLAYER_ENTERING_WORLD")
 login:SetScript("OnEvent", function(_, event)
 	if event == "PLAYER_LOGIN" then addBroker() end
-	-- since 1.5.0: minimap addons loaded after this one tell their shape (and set their size) only now; the button
-	-- takes its place again
-	if DR.db and button and not DR.MinimapIcons and DR.db.minimapButton then DR:UpdateMinimapButton() end
+	-- Since 1.7.3 the addon's own button comes only now, when it is known whether LibDBIcon has one: until then it was
+	-- made on loading and hidden here, and collectors of minimap buttons that take hidden buttons too (HidingBar) showed
+	-- the icon twice (antarek on CurseForge). Since 1.5.0: minimap addons loaded after this one tell their shape (and set
+	-- their size) only now; the button takes its place again.
+	if DR.db and not DR.MinimapIcons then DR:UpdateMinimapButton() end
 end)

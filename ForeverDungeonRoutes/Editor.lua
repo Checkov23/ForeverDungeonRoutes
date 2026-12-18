@@ -31,10 +31,12 @@ local function round(v)
 	return math.floor(v * 10000 + 0.5) / 10000
 end
 
--- A stop named like one of the dungeon's boss fights is linked to it, so it ticks itself off.
+-- A stop named like one of the dungeon's boss fights is linked to it, so it ticks itself off; with another fight than
+-- before it is no longer one a group may leave out (skip).
 local function linkByName(key, stop, name)
 	local encounter = DR:FindEncounterByName(key, name)
 	if encounter then
+		if not stop.encounters or stop.encounters[1] ~= encounter.ids[1] then stop.skip = nil end
 		stop.encounters = DR.DeepCopy(encounter.ids)
 	end
 end
@@ -333,7 +335,7 @@ function Editor:OnStopClicked(pin, button)
 			local boss = root:CreateButton(L["Boss in the game"])
 			boss:CreateRadio(L["None (tick off by hand)"], function() return stop.encounters == nil end, function()
 				snapshot()
-				stop.encounters = nil
+				stop.encounters, stop.skip = nil, nil -- by hand only, not together with a later boss
 				changed()
 			end)
 			for _, encounter in ipairs(fights) do
@@ -341,7 +343,7 @@ function Editor:OnStopClicked(pin, button)
 					return stop.encounters ~= nil and stop.encounters[1] == encounter.ids[1]
 				end, function()
 					snapshot()
-					stop.encounters = DR.DeepCopy(encounter.ids)
+					stop.encounters, stop.skip = DR.DeepCopy(encounter.ids), nil
 					if stop.name == "" then
 						DR.SetNames(stop, encounter)
 					end

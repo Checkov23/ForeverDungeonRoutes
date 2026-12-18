@@ -29,10 +29,12 @@ local mini             -- the small map (see "Small map" below)
 -- Since 1.3.13 (a wish on CurseForge: Escape closes the big map, and the small one was gone with it): the window was
 -- opened from the small map, so closing it in the dungeon brings that back; toMini while the small map itself opens.
 local backToMini, toMini = false, false
-local restoreMiniGeometry
+local restoreMiniGeometry, movedByHand, startCentering, moveAlong
 local shown = {}       -- key, floor
 local following = true
 local chosenAt         -- time() when the player last chose a floor by hand (a boss fight then leaves it, since 1.3.0)
+local movedAt          -- and when the player last moved or zoomed the map by hand (since 1.7.3, centerOnRun)
+local HAND_CHOICE = 30 -- for so many seconds after either the map is the player's, looking at something right now
 local rows = {}
 
 -- Small helpers ---------------------------------------------------------------------------
@@ -332,6 +334,7 @@ local function openDungeonMenu(owner)
 			parent:CreateRadio(text, function() return shown.key == key end, function()
 				following = key == DR.currentKey
 				Window:ShowDungeon(key)
+				if following then startCentering() end
 			end)
 		end
 	end)
@@ -370,95 +373,161 @@ end
 local LINE_COLOR_CHOICES = { { "gradient", L["Turquoise to orange"] }, { "white", L["White"] },
 	{ "magenta", L["Magenta"] }, { "cyan", L["Cyan"] } }
 
-local function openSettingsMenu(owner)
-	DR.OpenMenu(owner, function(_, root)
-		root:CreateTitle(L["Settings"])
-		root:CreateCheckbox(L["Stop list beside the map"], function() return DR.db.showStops end,
-			function() setting("showStops", not DR.db.showStops) end)
+-- A choice behind the gear leaves the menu open, as its boxes do (since 1.7.3; antarek on CurseForge): the game closes a
+-- menu after a radio button that asks for nothing else. The menus for routes, dungeons and map levels still close.
+local function stay(parent, text, isSelected, onSelect)
+	local entry = parent:CreateRadio(text, isSelected, onSelect)
+	if MenuResponse then entry:SetResponse(MenuResponse.Refresh) end
+	return entry
+end
+
+-- Every setting behind the gear once, for its menu and for the page under Options > AddOns (since 1.7.3, antarek on
+-- CurseForge): { key, text } is a box, with choices = { { value, text }, ... } one of several, with entries = { ... } a
+-- group (a submenu of the gear, a heading of the page). get and set where a setting is more than its place in the saved
+-- table; absent where the game has not found its file yet (a new file only comes with a start of the game); gear = true
+-- for what stands behind the gear only.
+local function percent(...)
+	local choices = {}
+	for i, value in ipairs({ ... }) do
+		choices[i] = { value, math.floor(value * 100 + 0.5) .. "%" }
+	end
+	return choices
+end
+
+local function settingsList()
+	local themes = {}
+	for i, theme in ipairs(DR.THEMES) do
+		themes[i] = { theme.key, DR.ThemeName(theme) }
+	end
+	return {
+		{ "showStops", L["Stop list beside the map"] },
 		-- since 1.3.0 the setting only lets the rooms glow; since 1.5.3 the name of the room stands only while the map shows
 		-- no arrow of the player, unless this setting shows it always
-		root:CreateCheckbox(L["Rooms glow on the map (yours and your group's)"], function() return DR.db.showRoom end,
-			function() setting("showRoom", not DR.db.showRoom) end)
-		root:CreateCheckbox(L["Always show the name of your room"], function() return DR.db.showRoomName end,
-			function() setting("showRoomName", not DR.db.showRoomName) end)
-		root:CreateCheckbox(L["Show your group on the map (players with this addon)"], function() return DR.db.showGroup end,
-			function() setting("showGroup", not DR.db.showGroup) end)
-		if DR.Locator then -- a file of 1.4.0, which the game only finds after a start
-			root:CreateCheckbox(L["My position in dungeons (experimental)"], function() return DR.db.locate ~= false end,
-				function() setting("locate", DR.db.locate == false) end)
-		end
-		root:CreateCheckbox(L["Map from the game's minimap"], function() return DR.db.gameMinimap end,
-			function() setting("gameMinimap", not DR.db.gameMinimap) end)
-		root:CreateCheckbox(L["Boss pictures on the map"], function() return DR.db.bossPictures ~= false end,
-			function() setting("bossPictures", DR.db.bossPictures == false) end)
-		if DR.QuestGoals then -- a file of 1.6.0, which the game only finds after a start
-			root:CreateCheckbox(L["Quest goals on the map"], function() return DR.db.showQuests ~= false end,
-				function() setting("showQuests", DR.db.showQuests == false) end)
-		end
-		root:CreateCheckbox(L["Tick off bosses automatically"], function() return DR.db.autoCheck end,
-			function() setting("autoCheck", not DR.db.autoCheck) end)
-		local enter = root:CreateButton(L["On entering a dungeon"])
-		for _, choice in ipairs({ { "mini", L["Show the small map"] }, { "window", L["Open the route map"] },
-				{ "none", L["Show nothing"] } }) do
-			enter:CreateRadio(choice[2], function() return DR.db.onEnter == choice[1] end,
-				function() setting("onEnter", choice[1]) end)
-		end
-		root:CreateCheckbox(L["Button at the minimap"], function() return DR.db.minimapButton end,
-			function() setting("minimapButton", not DR.db.minimapButton) end)
-		root:CreateCheckbox(L["Small display in dungeons"], function() return DR.db.showTracker end,
-			function() setting("showTracker", not DR.db.showTracker) end)
-		if DR.Weekly then -- a file of 1.3.14, which the game only finds after a start
-			root:CreateCheckbox(L["Weekly quest on the screen (level 60)"], function() return DR.Weekly:IsWanted() end,
-				function() DR.Weekly:SetWanted(not DR.Weekly:IsWanted()) end)
-		end
-		root:CreateCheckbox(L["Route list over the server channel"], function() return DR.db.listChannel end,
-			function()
-				setting("listChannel", not DR.db.listChannel)
-				DR.RouteList:SetChannel(DR.db.listChannel)
-			end)
+		{ "showRoom", L["Rooms glow on the map (yours and your group's)"] },
+		{ "showRoomName", L["Always show the name of your room"] },
+		{ "centerMap", L["Center map on your room or next boss"] },
+		{ "showGroup", L["Show your group on the map (players with this addon)"] },
+		{ "locate", L["My position in dungeons (experimental)"], absent = not DR.Locator, gear = true },
+		{ "gameMinimap", L["Map from the game's minimap"] },
+		{ "bossPictures", L["Boss pictures on the map"] },
+		{ "showQuests", L["Quest goals on the map"], absent = not DR.QuestGoals },
+		{ "autoCheck", L["Tick off bosses automatically"] },
+		{ "onEnter", L["On entering a dungeon"], choices = { { "mini", L["Show the small map"] },
+			{ "window", L["Open the route map"] }, { "none", L["Show nothing"] } } },
+		{ "minimapButton", L["Button at the minimap"] },
+		{ "showTracker", L["Small display in dungeons"] },
+		{ "showWeekly", L["Weekly quest on the screen (level 60)"], absent = not DR.Weekly,
+			get = function() return DR.Weekly:IsWanted() end, set = function(on) DR.Weekly:SetWanted(on) end },
+		{ "listChannel", L["Route list over the server channel"], set = function(on)
+			setting("listChannel", on)
+			DR.RouteList:SetChannel(on)
+		end },
 		-- the route line in one submenu (since 1.3.0, before "Line width" here and the arrows on top): width, colour
-		-- and arrows, so the menu has one entry less on top
-		local line = root:CreateButton(L["Route line"])
-		line:CreateTitle(L["Line width"])
-		for _, w in ipairs({ 3, 4, 5, 6 }) do
-			line:CreateRadio(tostring(w), function() return DR.db.lineWidth == w end, function() setting("lineWidth", w) end)
-		end
-		line:CreateDivider()
-		line:CreateTitle(L["Color"])
-		for _, choice in ipairs(LINE_COLOR_CHOICES) do
-			line:CreateRadio(choice[2], function() return DR.LineColorKey() == choice[1] end,
-				function() setting("lineColor", choice[1]) end)
-		end
-		line:CreateDivider()
-		line:CreateCheckbox(L["Arrows on the route"], function() return DR.db.showArrows end,
-			function() setting("showArrows", not DR.db.showArrows) end)
-		-- since 1.3.12 (a wish on CurseForge): the walked part faint, so the rest of a winding route stands out
-		line:CreateCheckbox(L["Fade the route up to the last stop ticked off"], function() return DR.db.fadeWalked end,
-			function() setting("fadeWalked", not DR.db.fadeWalked) end)
-		local size = root:CreateButton(L["Text size of the stop list"])
-		for _, scale in ipairs({ 0.9, 1, 1.15, 1.3 }) do
-			size:CreateRadio(math.floor(scale * 100 + 0.5) .. "%", function() return DR.db.listScale == scale end,
-				function() setting("listScale", scale) end)
-		end
-		local style = root:CreateButton(L["Window style"])
-		for _, theme in ipairs(DR.THEMES) do
-			style:CreateRadio(DR.ThemeName(theme), function() return DR.Theme() == theme end,
-				function() DR:SetTheme(theme.key) end)
-		end
+		-- and arrows, so the menu has one entry less on top; since 1.3.12 (a wish on CurseForge) the walked part faint, so
+		-- the rest of a winding route stands out
+		{ "line", L["Route line"], entries = {
+			{ "lineWidth", L["Line width"], choices = { { 3, "3" }, { 4, "4" }, { 5, "5" }, { 6, "6" } } },
+			{ "lineColor", L["Color"], choices = LINE_COLOR_CHOICES, get = DR.LineColorKey },
+			{ "showArrows", L["Arrows on the route"] },
+			{ "fadeWalked", L["Fade the route up to the last stop ticked off"] },
+		} },
+		{ "listScale", L["Text size of the stop list"], choices = percent(0.9, 1, 1.15, 1.3) },
+		{ "theme", L["Window style"], choices = themes, get = function() return DR.Theme().key end,
+			set = function(key) DR:SetTheme(key) end },
 		-- since 1.3.9 two strengths: the window as before, and the map's ground (the pictures and the dark behind them;
 		-- route, stops and signs stay). A wish on CurseForge: the route over the own minimap, the small map then
 		-- see-through; since 1.3.10 for the small map only (another wish: the big map stays fully usable).
-		local opacity = root:CreateButton(L["Opacity"])
-		opacity:CreateTitle(L["Window"])
-		for _, a in ipairs({ 1, 0.85, 0.7, 0.55 }) do
-			opacity:CreateRadio(math.floor(a * 100 + 0.5) .. "%", function() return DR.db.alpha == a end,
-				function() setting("alpha", a) end)
+		{ "opacity", L["Opacity"], entries = {
+			{ "alpha", L["Window"], choices = percent(1, 0.85, 0.7, 0.55) },
+			{ "mapAlpha", L["Small map background"], choices = percent(1, 0.75, 0.5, 0.25, 0), get = DR.MapAlpha },
+			{ "miniSolid", L["Small map always fully visible"] },
+		} },
+	}
+end
+
+local function accessors(entry)
+	local key = entry[1]
+	return entry.get or function() return DR.db[key] end, entry.set or function(value) setting(key, value) end
+end
+
+-- The list as entries of a menu; in a submenu a choice stands under its title, else it is a submenu of its own.
+local function fillMenu(menu, entries, inGroup)
+	for i, entry in ipairs(entries) do
+		local get, set = accessors(entry)
+		if entry.absent then
+			-- nothing to switch
+		elseif entry.entries then
+			fillMenu(menu:CreateButton(entry[2]), entry.entries, true)
+		elseif entry.choices then
+			local list = menu
+			if inGroup then
+				menu:CreateTitle(entry[2])
+			else
+				list = menu:CreateButton(entry[2])
+			end
+			for _, choice in ipairs(entry.choices) do
+				stay(list, choice[2], function() return get() == choice[1] end, function() set(choice[1]) end)
+			end
+			if inGroup and i < #entries then menu:CreateDivider() end
+		else
+			menu:CreateCheckbox(entry[2], get, function() set(not get()) end)
 		end
-		opacity:CreateTitle(L["Small map background"])
-		for _, a in ipairs({ 1, 0.75, 0.5, 0.25, 0 }) do
-			opacity:CreateRadio(math.floor(a * 100 + 0.5) .. "%", function() return DR.MapAlpha() == a end,
-				function() setting("mapAlpha", a) end)
+	end
+end
+
+-- The page under Options > AddOns, called once after loading. The game draws it, shows long texts in full under the mouse
+-- and sets everything back with its "Defaults".
+function DR:AddOptionsPage()
+	if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterProxySetting) then return end
+	local category, layout = Settings.RegisterVerticalLayoutCategory(L["Forever Dungeon Routes"])
+	layout:AddInitializer(CreateSettingsButtonInitializer("", L["Open the route map"], function()
+		-- the options close first: closed later they would take every open window along, the map too
+		if DR.Safe(InCombatLockdown()) ~= true and not SettingsPanel:HasUnappliedSettings() then HideUIPanel(SettingsPanel) end
+		Window:Open()
+	end, nil, false))
+	local names = {}
+	local function add(entries)
+		for _, entry in ipairs(entries) do
+			local key, text = entry[1], entry[2]
+			if entry.entries then
+				layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(text))
+				add(entry.entries)
+			elseif not entry.absent and not entry.gear then
+				local default = DR.DB_DEFAULTS[key]
+				names[key] = "ForeverDungeonRoutes_" .. key
+				local option = Settings.RegisterProxySetting(category, names[key], type(default), text, default, accessors(entry))
+				if entry.choices then
+					Settings.CreateDropdown(category, option, function()
+						local choices = Settings.CreateControlTextContainer()
+						for _, choice in ipairs(entry.choices) do
+							choices:Add(choice[1], choice[2])
+						end
+						return choices:GetData()
+					end)
+				else
+					Settings.CreateCheckbox(category, option)
+				end
+			end
 		end
+	end
+	-- what stands alone first, so that it does not end up under the heading of a group
+	local alone, groups = {}, {}
+	for _, entry in ipairs(settingsList()) do
+		table.insert(entry.entries and groups or alone, entry)
+	end
+	add(alone)
+	add(groups)
+	Settings.RegisterAddOnCategory(category)
+	-- changed elsewhere (the gear, the switches on the map) while the page is open
+	DR:On("SETTINGS_CHANGED", function(key)
+		if names[key] then Settings.NotifyUpdate(names[key]) end
+	end)
+end
+
+local function openSettingsMenu(owner)
+	DR.OpenMenu(owner, function(_, root)
+		root:CreateTitle(L["Settings"])
+		fillMenu(root, settingsList())
 		root:CreateDivider()
 		root:CreateButton(L["Reset window size and position"], function()
 			DR.db.window, DR.db.mini = {}, {}
@@ -1341,7 +1410,7 @@ local function build()
 		-- closed by Escape, X, /fdr or the key, not hidden along with the whole screen (the frame then stays shown itself)
 		if backToMini and not toMini and not frame:IsShown() then
 			backToMini = false
-			if DR.currentKey then Window:OpenMini(DR.currentKey) end
+			if DR.currentKey then Window:OpenMini(DR.currentKey, true) end
 		end
 	end)
 	-- the run time goes on while the window is open
@@ -1405,6 +1474,12 @@ local function build()
 
 	view = DR.MapView
 	view:Create(frame)
+	for _, script in ipairs({ "OnMouseDown", "OnMouseUp", "OnMouseWheel" }) do
+		-- made further down; the wheel zooms, a right click shows the whole map
+		view.frame:HookScript(script, function(_, button)
+			movedByHand(script == "OnMouseWheel" or button == "RightButton")
+		end)
+	end
 	buildSidebar()
 	frame.Sidebar = sidebar
 
@@ -1444,7 +1519,7 @@ end
 
 local MINI_W, MINI_H, MINI_BAR = 320, 236, 20
 local MINI_MIN_W, MINI_MIN_H = 200, 150
-local MINI_ALPHA = 0.75 -- fully visible while the mouse is over it
+local MINI_ALPHA = 0.75 -- fully visible while the mouse is over it, with the setting miniSolid always (since 1.7.3)
 local MINI_GROUND = 0.9 -- the small map's own ground, times its "background" setting (since 1.3.9: at 0 see-through)
 
 -- The small map's own ground at the strength of its background setting (since 1.3.9): whenever it opens and when it
@@ -1483,14 +1558,17 @@ local function buildMini()
 	mini:EnableMouse(true)
 	mini:Hide()
 	restoreMiniGeometry()
-	mini:SetAlpha(MINI_ALPHA)
 	-- the map takes the mouse, so the frame asks itself whether the mouse is over it
+	local function fade()
+		mini:SetAlpha((DR.db.miniSolid or mini:IsMouseOver()) and 1 or MINI_ALPHA)
+	end
+	fade()
 	local ticker = 0
-	mini:SetScript("OnUpdate", function(self, elapsed)
+	mini:SetScript("OnUpdate", function(_, elapsed)
 		ticker = ticker + elapsed
 		if ticker < 0.1 then return end
 		ticker = 0
-		self:SetAlpha(self:IsMouseOver() and 1 or MINI_ALPHA)
+		fade()
 	end)
 
 	local bar = CreateFrame("Frame", nil, mini)
@@ -1732,6 +1810,7 @@ function Window:SelectFloor(floor, byHand)
 	shown.floor = floor
 	DR:MatchRouteToFloor(shown.key, floor)
 	self:Refresh()
+	if not byHand then moveAlong() end -- a level the map goes to by itself
 end
 
 function Window:StepFloor(delta)
@@ -1744,17 +1823,11 @@ function Window:StepFloor(delta)
 	end
 end
 
--- Back to where the player is: the current dungeon on the player's floor where the game reveals
--- it, else the floor of the room the player is in, else of the next open boss; centered on it
--- when zoomed in. The map follows again.
-function Window:FollowPlayer()
-	following = true
-	if not DR.currentKey then return end
-	self:ShowDungeon(DR.currentKey)
-	if view.zoom <= 1 then return end
-	local u, v = view:GetPlayerUV()
+-- Where the run is, on the floor shown: the middle of the player's room, else the next open boss.
+local function runPlace()
 	local room = DR.Room:Get()
-	if not u and room then
+	local u, v
+	if room then
 		u, v = DR.Room:Center(room, shown.floor)
 	end
 	if not u then
@@ -1764,6 +1837,72 @@ function Window:FollowPlayer()
 		if stop and DR.OnFloor(stop, shown.floor) then
 			u, v = stop.x, stop.y
 		end
+	end
+	return u, v
+end
+
+-- With the setting centerMap (since 1.7.3, two wishes on CurseForge) the map opens closer, with the player's room or the
+-- next boss in the middle, and moves along from room to room, boss to boss and level to level. Only while it follows the
+-- run, not within HAND_CHOICE seconds after the player moved or zoomed it nor while a route is edited, and zoomed out by
+-- hand it stays whole.
+local CENTER_ZOOM = 2
+local runZoom = CENTER_ZOOM
+
+-- The seconds the map still is the player's after a move or zoom by hand.
+local function handLeft()
+	return movedAt and movedAt + HAND_CHOICE - time() or 0
+end
+
+local function centerOnRun()
+	if not DR.db.centerMap or not following or shown.key ~= DR.currentKey or runZoom <= 1 then return end
+	if handLeft() > 0 or DR.Editor:IsActive() then return end
+	local u, v = runPlace()
+	if u then
+		view:CenterOn(u, v, runZoom)
+	end
+end
+
+-- The run went on: a room, a boss, another route or level. At once, or as soon as the player's seconds are over, unless
+-- the map was opened or called back in the meantime.
+moveAlong = function()
+	centerOnRun()
+	local left = handLeft()
+	if left > 0 and DR.db.centerMap then
+		C_Timer.After(left, function()
+			if movedAt then moveAlong() end
+		end)
+	end
+end
+
+-- The map opens, or the setting goes on: close up, whatever was done by hand before. From the small map to the window and
+-- back (switch) is no opening: there it still counts, if the map was following the run.
+startCentering = function(switch)
+	if not DR.db.centerMap then return end
+	if not switch then movedAt, runZoom = nil, math.max(view.zoom, CENTER_ZOOM) end
+	centerOnRun()
+	C_Timer.After(0, centerOnRun) -- once more, should the game only now have worked out the size of the map
+end
+
+movedByHand = function(zoomed)
+	movedAt = time()
+	if zoomed then runZoom = view.zoom end
+end
+
+-- Back to where the player is: the current dungeon on the player's floor where the game reveals
+-- it, else the floor of the room the player is in, else of the next open boss; centered on it
+-- when zoomed in, with the setting centerMap also from the whole map. The map follows again.
+function Window:FollowPlayer()
+	following = true
+	movedAt = nil
+	if not DR.currentKey then return end
+	self:ShowDungeon(DR.currentKey)
+	if view.zoom <= 1 then
+		startCentering()
+		return
+	end
+	local u, v = view:GetPlayerUV()
+	if not u then
+		u, v = runPlace()
 	end
 	if u then
 		view:CenterOn(u, v)
@@ -1778,12 +1917,14 @@ function Window:FocusStop(index)
 		self:SelectFloor(stop.floor, true)
 	end
 	view:CenterOn(stop.x, stop.y, 2)
+	movedByHand(true)
 end
 
 function Window:Open(key, floor)
 	if not frame then
 		build()
 	end
+	local switch = self:IsShown() and following and shown.key == DR.currentKey
 	if self:IsMini() then
 		backToMini = true -- closing the window brings the small map back (since 1.3.13)
 		mini:Hide()
@@ -1797,16 +1938,19 @@ function Window:Open(key, floor)
 	frame:Show()
 	frame:Raise()
 	view:Layout()
+	startCentering(switch)
 	-- the sidebar is visible only now, so the run time can be filled in
 	self:UpdateTime()
 	DR:Fire("MAP_WINDOW_SHOWN")
 end
 
--- Shows the map as the small map, the window closes: on entering a dungeon and with "-" in the window.
-function Window:OpenMini(key)
+-- Shows the map as the small map, the window closes: on entering a dungeon and with "-" in the window; switch = true
+-- where the window has just closed for it (startCentering).
+function Window:OpenMini(key, switch)
 	if not frame then
 		build()
 	end
+	switch = (switch or self:IsShown()) and following and shown.key == DR.currentKey
 	if not mini then
 		buildMini()
 	end
@@ -1825,6 +1969,7 @@ function Window:OpenMini(key)
 	mini:Show()
 	self:ShowDungeon(key)
 	view:Layout()
+	startCentering(switch)
 	DR:Fire("MAP_WINDOW_SHOWN")
 end
 
@@ -1863,7 +2008,10 @@ local function refreshIfShown(key)
 	end
 end
 
-DR:On("ROUTE_CHANGED", refreshIfShown)
+DR:On("ROUTE_CHANGED", function(key)
+	refreshIfShown(key)
+	if Window:IsShown() then moveAlong() end -- another route, perhaps another next boss
+end)
 DR:On("PROGRESS_CHANGED", refreshIfShown)
 -- since 1.6.0 (Quests.lua); not while a stop or note is dragged in the editor (drawing the pins again would drop it):
 -- after it is let go. Since the quest work of 04.12.2026 one wait at a time, and none with the map closed (opening it
@@ -1888,11 +2036,9 @@ DR:On("QUESTS_CHANGED", questsChanged)
 -- the room lies on one floor; one on several floors leaves it to the next open boss (floorOfRoom, since 1.3.6).
 DR:On("PROGRESS_CHANGED", function(key)
 	if not Window:IsShown() or not following or key ~= DR.currentKey or shown.key ~= key then return end
-	if DR:GetUnitWorldPosition("player") then return end
-	local floor = roomFloor(key) or nextBossFloor(key)
-	if floor then
-		Window:SelectFloor(floor)
-	end
+	local floor = not DR:GetUnitWorldPosition("player") and (roomFloor(key) or nextBossFloor(key))
+	if floor then Window:SelectFloor(floor) end
+	moveAlong()
 end)
 DR:On("EDITOR_CHANGED", function() refreshIfShown() end)
 DR:On("SETTINGS_CHANGED", function(key)
@@ -1910,6 +2056,8 @@ DR:On("SETTINGS_CHANGED", function(key)
 		-- at once, whatever else the refresh below does
 		view:UpdateRoom()
 		view:UpdateMembers()
+	elseif key == "centerMap" then
+		startCentering()
 	elseif key == "lockWindow" then
 		applyLock()
 	elseif key == "theme" then
@@ -1927,6 +2075,8 @@ DR:On("DUNGEON_CHANGED", function(key)
 	local instance = key and DR:GetDungeon(key).instanceID
 	if instance and lastInstance and instance ~= lastInstance then following = true end
 	lastInstance = instance
+	-- the run is over, the whole map again
+	if not key and frame and following and DR.db.centerMap then view:ResetZoom() end
 	-- leaving the dungeon closes the small map
 	if not key and Window:IsMini() then
 		Window:CloseMini()
@@ -1935,6 +2085,7 @@ DR:On("DUNGEON_CHANGED", function(key)
 	if not Window:IsShown() then return end
 	if key and following then
 		Window:ShowDungeon(key)
+		startCentering()
 	else
 		view:UpdateGroup()
 		view:UpdateRoom()
@@ -1952,13 +2103,13 @@ DR:On("ROOM_CHANGED", function()
 		end
 	end
 	view:UpdateRoom()
+	moveAlong()
 end)
 -- A boss fight starts (since 1.3.0): the map (window or small map) shows the floor of that boss's stop in the active
 -- route, where the game names no room (Blackmaw Hold, Alcaz Prison) the only sign of where the player is. Not within
 -- HAND_CHOICE seconds after a floor chosen by hand: that is the player looking at the map right now (a tab, the
 -- arrows, a box on the map), and a pull must not take the floor away while they read it; a choice older than that is
 -- from an earlier part of the run.
-local HAND_CHOICE = 30
 DR:On("ENCOUNTER_STARTED", function(encounterID, encounterName)
 	if not Window:IsShown() or not shown.key or shown.key ~= DR.currentKey then return end
 	if chosenAt and time() - chosenAt < HAND_CHOICE then return end

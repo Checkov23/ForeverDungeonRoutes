@@ -1228,8 +1228,18 @@ end
 function View:Layout()
 	local w, h = self.frame:GetWidth(), self.frame:GetHeight()
 	if not w or w <= 0 or not h or h <= 0 then return end
+	-- the middle of a closer view stays the middle where the size changes: from the small map to the window and back, and
+	-- while either is resized (since 1.7.3)
+	local x, y
+	if self.width and self.zoom > 1 and (w ~= self.width or h ~= self.height) then
+		x, y = (self.width / 2 - self.ox) / self.scale, (self.height / 2 - self.oy) / self.scale
+	end
 	local e = self.extent or CANVAS -- the canvas, or more where the map is turned north up (UpdateExtent, since 1.3.5)
 	self.fit = math.min(w / (e[3] - e[1]), h / (e[4] - e[2]))
+	if x then
+		local s = self.fit * self.zoom
+		self.ox, self.oy = w / 2 - x * s, h / 2 - y * s
+	end
 	-- the "?" where the map has room for it beside the crosshair and the room's name (the window's map is always wide
 	-- enough, the small map only at about its first size)
 	self.help:SetShown(w >= HELP_MIN_W)
@@ -1240,15 +1250,15 @@ function View:Layout()
 	self:UpdateStopToggle()
 	self:UpdateQuestToggle()
 	self:SizeQuestPins()
-	self.width = w
+	self.width, self.height = w, h
 	self:UpdateArtToggle() -- the switch between minimap pictures and drawn map (since 1.3.4, in the corner since 1.3.7)
 	-- the hint on a new map at the top, below the route choice where that sits on the map (stop list hidden) and below
 	-- the switch in the upper left corner (since 1.3.7)
 	local below = (not DR.db.showStops and self.frame:GetParent() == DR.Window:GetFrame()) or self.artSwitch:IsShown()
-	local y = below and -36 or -13
+	local top = below and -36 or -13
 	self.newMap:ClearAllPoints()
-	self.newMap:SetPoint("TOPLEFT", 20, y)
-	self.newMap:SetPoint("TOPRIGHT", -20, y)
+	self.newMap:SetPoint("TOPLEFT", 20, top)
+	self.newMap:SetPoint("TOPRIGHT", -20, top)
 	self:ApplyTransform(true)
 end
 

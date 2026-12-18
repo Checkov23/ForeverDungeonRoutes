@@ -86,8 +86,12 @@ replace them.
   Their bosses tick themselves off and their rooms light up where the game names them. Each has a route
   from run videos (the minimap during each fight, matched with the game's own minimap) and guides: The
   Drowned City since 1.0.7, Krol'dok Stronghold since 1.0.10, Alcaz Prison since 1.0.12, The Shaper's
-  Terrace since 1.0.13 and Blackmaw Hold since 1.1.0. Bosses that need to be summoned (the console
-  bosses of The Shaper's Terrace, with Power Crystals) or that many groups skip are optional stops.
+  Terrace since 1.0.13 and Blackmaw Hold since 1.1.0. Since 1.7.3 Blackmaw Hold follows the boss order of the written
+  guides, without the shortcut and with notes where the way forks, and The Shaper's Terrace is one round trip like in
+  them, only with Vitrix before the Ravasaur Hunters that patrol the path past his cave. Bosses that
+  need to be summoned (the console bosses of The Shaper's Terrace, with Power Crystals) or lie off the way are optional
+  stops. Impaan the Imprisoner, Handler Ashka and Bossman Toof are numbered bosses since 1.7.3, and a group may still
+  leave them out: once a later boss is down, the map goes on to the next one and the run can end without them.
 - The two new raids of WoW: Forever, The Barrow Deeps and Hyjal Summit (since 1.7.0): the game has no maps for them, so
   the addon brings its own, drawn from the floors in the game's files, and the game's minimap pictures where there are
   enough of them; with the rooms and areas the game names, the way from the entrance from boss to boss, notes, and bosses
@@ -162,8 +166,8 @@ replace them.
 - Dungeons for your level: the dungeon list colours the names by your level, like quests.
 - Run time from entering the dungeon to the last boss, your best time and your last runs per
   dungeon.
-- Small map when you enter a dungeon: slightly transparent at the edge of the screen, it follows
-  your run like the big map. Drag it by its title bar, resize it at its lower right corner; "+"
+- Small map when you enter a dungeon: slightly transparent at the edge of the screen (since 1.7.3 always fully
+  visible if you like: gear button, Opacity), it follows your run like the big map. Drag it by its title bar, resize it at its lower right corner; "+"
   makes it the full route map, X closes it, and it closes when you leave. Since 1.3.13, closing the big
   map in a dungeon (Escape, X, `/fdr` or the key) brings the small map back, if it was open before. The
   gear button chooses
@@ -234,7 +238,10 @@ By hand:
 - Mouse wheel zooms, dragging moves the map, right-click zooms out. After you choose a level by
   hand the map stays there (a boss fight that starts more than half a minute later shows the level
   of that boss); the crosshair button shows where you are (your room, else the next open boss) and
-  lets the map follow you again. The `?` beside it explains the signs on the map. Inside a dungeon it is there also while the map
+  lets the map follow you again. Since 1.7.3 the map can do that by itself ("Center map on your room or next boss"
+  behind the gear button, off at first): it opens closer and moves along from room to room and from boss to boss. After
+  you move or zoom it by hand it stays put for half a minute, then it moves along again; zoomed out completely it stays
+  that way until you click the crosshair or open the map again. The `?` beside it explains the signs on the map. Inside a dungeon it is there also while the map
   shows another one, and a click finds the dungeon and its wing anew (handy after loading the
   addon inside a dungeon).
 - The padlock beside the `?` locks the window and the small map: they stay where they are, keep their
@@ -253,8 +260,9 @@ By hand:
 - Bosses tick themselves off when they die. A click on a boss on the map or in the list ticks it
   off by hand, for your whole group. Shift-click a list entry to show it on the map, Alt-click a
   stop to show it to your group (a ring on their map for half a minute).
-- In a group, the others show on the map with a number in the room the game names for them and a
-  legend with their names. This needs the addon on their side too. With "Rooms glow on the map"
+- In a group, the others can show on the map with a number in the room the game names for them and a
+  legend with their names: "Show your group on the map (players with this addon)" behind the gear button,
+  off at first since 1.7.3. This needs the addon on their side too. With "Rooms glow on the map"
   (gear button, off at first) their rooms light up blue, like your own in gold.
 - Click the route name to choose a route, create a new one, copy, rename, delete or import.
   "Route from the last run" makes an own route of your last run in this dungeon: the bosses where
@@ -292,7 +300,8 @@ By hand:
   route line (width, colour, arrows, since 1.3.12 fading up to the last stop ticked off), text size of
   the stop list, window style (gilded, dark, parchment, classic), opacity of the window and, since 1.3.9,
   the background of the small map on its own (the map pictures and the ground behind them; route, stops
-  and signs stay; since 1.3.10 for the small map only).
+  and signs stay; since 1.3.10 for the small map only). Since 1.7.3 the menu stays open while you choose, and the same
+  settings are in the game's options as well (Options, AddOns), except the switch for your position in dungeons.
 - With a controller (the game's controller mode) the menus of the addon show as a list of its own: the game steers
   its own menus there itself and blocks them when an addon opens them. A submenu opens in place with a line back at
   the top ("< ..."); a click beside the list, Escape or a second click on the same button closes it. From a button
@@ -459,10 +468,11 @@ texts say about the places was used, no map or route from them. Highland Horror 
 are placed after warcraft.wiki.gg ([Highland Horror](https://warcraft.wiki.gg/wiki/Highland_Horror),
 [Lyn the Ignored](https://warcraft.wiki.gg/wiki/Lyn_the_Ignored)).
 In City of Dalaran the places of Mana Devourer, Unstable Sentinel and Arcanic Enigma and the way out of the sewers come from the video guide by Jurdi ([YouTube](https://www.youtube.com/watch?v=BT_73jJlqNo), beta footage): the minimap during each fight, matched with the game's own minimap; the turn towards the surface after [wow.gg](https://wow.gg/guides/city-of-dalaran).
-The rough route of The Drowned City takes the area of each boss from the video guide by Uncas ([YouTube](https://www.youtube.com/watch?v=rJU4PkcrRuk)): the area name the game shows above the minimap during each fight. The way to the hidden room of the Primeval Elemental comes from the written guides of [Wowhead](https://www.wowhead.com/forever/guide/the-drowned-city-dungeon-overview-location-rewards) and [Mobalytics](https://mobalytics.gg/wow-forever/profile/fierce-sun-30v6cf/dungeons/drowned-city-complete-dungeon-guide); no map or route from them.
+The rough route of The Drowned City takes the area of each boss from the video guide by Uncas ([YouTube](https://www.youtube.com/watch?v=rJU4PkcrRuk)): the area name the game shows above the minimap during each fight. The hidden room of the Primeval Elemental comes from the written guides of [Wowhead](https://www.wowhead.com/forever/guide/the-drowned-city-dungeon-overview-location-rewards) and [Mobalytics](https://mobalytics.gg/wow-forever/profile/fierce-sun-30v6cf/dungeons/drowned-city-complete-dungeon-guide), the way there since 1.7.3 from the one of Warcraft Tavern (below); no map or route from them.
 The rough route of Krol'dok Stronghold places the bosses after two video guides, by Ahmpy ([YouTube](https://www.youtube.com/watch?v=J6vwcCBZMVI), first clear) and by Uncas ([YouTube](https://www.youtube.com/watch?v=ahZZrnzXjng)): the minimap during each fight, matched with the game's own minimap; the boss order and the place of Tunk come from Uncas' written guide on [Mobalytics](https://mobalytics.gg/wow-forever/profile/fierce-sun-30v6cf/dungeons/krol-dok-stronghold-complete-dungeon-guide); no map or route from them. Since 1.2.7 Slavecrusher Grox stands in the middle of the area east of the entrance where he wanders back and forth in the game (marked by a player who saw him there), between the ends of two side roads off the main road.
 The rough route of Alcaz Prison places the bosses after the video guide by Ahmpy ([YouTube](https://www.youtube.com/watch?v=TQ7lSDvQnPs), first clear): the minimap during each fight, matched with the game's own minimap, the level from the area name the game shows; the notes on Wrex's key, Katerina's prisoners, Zarla Ober and Commander Folkar come from the written guide by [ConquestCapped](https://conquestcapped.com/guides/wow-forever/wow-forever-alcaz-prison-guide/); no map or route from them.
-The rough route of The Shaper's Terrace places the bosses after the video guide by Ahmpy ([YouTube](https://www.youtube.com/watch?v=0rSXtUIYa7o), first clear): the minimap during each fight, matched with the game's own minimap, the area name the game shows as a check; Cinder, the console bosses and Titanosaur were checked in three more runs in 1.1.0 (Merfin, Magemis, Nekrage); no map or route from them. Since 1.1.0 the boss spots of the new dungeons were compared across more sources: the maps in the guides of Icy Veins, Mobalytics and Warcraft Tavern, the pins of the addons NaowhForever, MapUtils, DungeonsForever and Forever Dungeon Scout, the enemies of Keystone.guru and Forever Dungeon Tools, the NPC positions on Wowhead, and more run videos (Uncas, Merfin, Magemis, Nekrage, Ahmpy); only the places were taken, no map, picture, drawing or code from them. The route of Blackmaw Hold follows Ahmpy's first run ([YouTube](https://www.youtube.com/watch?v=ehrR3BSNQM0)); Impaan the Imprisoner is placed after DungeonsForever only.
+The rough route of The Shaper's Terrace places the bosses after the video guide by Ahmpy ([YouTube](https://www.youtube.com/watch?v=0rSXtUIYa7o), first clear): the minimap during each fight, matched with the game's own minimap, the area name the game shows as a check; Cinder, the console bosses and Titanosaur were checked in three more runs in 1.1.0 (Merfin, Magemis, Nekrage); no map or route from them. Since 1.1.0 the boss spots of the new dungeons were compared across more sources: the maps in the guides of Icy Veins, Mobalytics and Warcraft Tavern, the pins of the addons NaowhForever, MapUtils, DungeonsForever and Forever Dungeon Scout, the enemies of Keystone.guru and Forever Dungeon Tools, the NPC positions on Wowhead, and more run videos (Uncas, Merfin, Magemis, Nekrage, Ahmpy); only the places were taken, no map, picture, drawing or code from them. The boss spots of Blackmaw Hold come from Ahmpy's first run ([YouTube](https://www.youtube.com/watch?v=ehrR3BSNQM0)); Impaan the Imprisoner is placed after DungeonsForever only.
+Since 1.7.3 the boss order of Blackmaw Hold and The Shaper's Terrace, the rare Umbra in The Drowned City and most notes on the way follow the written guides of Warcraft Tavern ([Blackmaw Hold](https://www.warcrafttavern.com/forever/guides/blackmaw-hold/), [Shaper's Terrace](https://www.warcrafttavern.com/forever/guides/shapers-terrace/), [The Drowned City](https://www.warcrafttavern.com/forever/guides/the-drowned-city/), [Krol'dok Stronghold](https://www.warcrafttavern.com/forever/guides/kroldok-stronghold/)), in our own words, for Blackmaw Hold compared with the one of [Critical Hits](https://criticalhits.com.br/dicas/world-of-warcraft-forever-rota-de-blackmaw-hold-e-ordem-dos-chefes/); Vitrix before the Ravasaur Hunters is our own choice. The ways between the bosses are drawn over the walkable ground in the game's files. No map or route from them.
 
 ## License
 

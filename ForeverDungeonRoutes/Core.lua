@@ -22,6 +22,9 @@ local DB_DEFAULTS = {
 	                    -- off at first, a group display chosen in the settings stays as it is
 	onEnter = "mini",   -- on entering a dungeon: "mini" (small map), "window" (the route map) or "none"
 	mini = {},          -- point, relativePoint, x, y, width, height of the small map
+	miniSolid = false,  -- the small map always fully visible, not only under the mouse (since 1.7.3, issue 4 on GitHub)
+	centerMap = false,  -- the map opens closer, on the player's room or the next boss, and moves along (since 1.7.3, two
+	                    -- wishes on CurseForge; Window.lua, centerOnRun)
 	autoCheck = true,   -- tick bosses off when the game reports the kill
 	bossPictures = true, -- since 1.5.0 the picture of the boss in its ring on the map, where the game's journal has it
 	showQuests = true,  -- since 1.6.0 where the dungeon holds what the quests in the log need (Quests.lua; the "!" on the
@@ -60,6 +63,8 @@ local DB_DEFAULTS = {
 	nextRouteId = 1,
 }
 
+DR.DB_DEFAULTS = DB_DEFAULTS -- for "Defaults" on the page under Options > AddOns (Window.lua, since 1.7.3)
+
 local CHAR_DEFAULTS = {
 	progress = {},      -- [dungeonKey] = { routeId = id, done = { [stopIndex] = true }, time = epoch,
 	                    --   started = epoch (entered), finished = epoch (last boss) }
@@ -67,7 +72,7 @@ local CHAR_DEFAULTS = {
 	-- weeklyDone (since 1.3.14): the weekly quest turned in, week = its start, quest = questID
 	-- weeklyHidden: the week in which the X hid the weekly quest, true where the game did not tell the week
 	-- kraulStops (since 1.5.2, in 1.5.1 kraulRoogugMoved): changes of the Razorfen Kraul standard route whose old ticks
-	--   were cleared once (DR.UpgradeCharacter)
+	--   were cleared once (DR.UpgradeCharacter); newPlaces (since 1.7.3): the same for three more standard routes
 }
 
 -- Settings of 0.3.0 that are gone since the addon draws its own map, of the minimap ping
@@ -131,6 +136,9 @@ end
 -- are cleared once per character and change (kraulStops counts the changes, kraulRoogugMoved was 1.5.1's mark for the
 -- first); own copies of the route keep their stops and their ticks.
 local KRAUL_STOPS = 2
+-- The same once for the standard routes whose stops changed places in 1.7.3 (new order in Blackmaw Hold and on the Shaper's
+-- Terrace, a rare more in the Drowned City).
+local NEW_PLACES = { "blackmawhold", "shapersterrace", "drownedcity" }
 function DR.UpgradeCharacter(cdb)
 	-- the mark of 1.5.1 first: 1.5.2 removes it on every load, so it is only there when 1.5.1 ran last (back and forth)
 	local stand = (cdb.kraulRoogugMoved and 1) or cdb.kraulStops or 0
@@ -142,6 +150,13 @@ function DR.UpgradeCharacter(cdb)
 		cdb.kraulStops = KRAUL_STOPS
 	end
 	cdb.kraulRoogugMoved = nil
+	if not cdb.newPlaces then
+		for _, key in ipairs(NEW_PLACES) do
+			local progress = cdb.progress and cdb.progress[key]
+			if progress and progress.routeId == "default" then cdb.progress[key] = nil end
+		end
+		cdb.newPlaces = true
+	end
 end
 
 -- One explicit invitation after the update. If another dialog is open, wait rather than replace it;
@@ -306,7 +321,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, arg5)
 		DR.cdb = ForeverDungeonRoutesCharDB
 		DR:BuildIndex()
 		DR:InitEditor()
-		DR:UpdateMinimapButton()
+		DR:AddOptionsPage()
 		frame:UnregisterEvent("ADDON_LOADED")
 		C_Timer.After(1, function() DR:OfferPositionNavigation() end)
 	elseif DR.db then

@@ -9,6 +9,8 @@ local L = DR.L
 --   stops   { kind = "boss"|"rare"|"optional", floor, x, y, name, nameDE (nameFR, ...), note, noteDE,
 --             encounters = { encounterID, ... } (the game's boss fights that tick the stop off) }
 --             Paths and stops of wings that can be done in any order have wing = number (Hyjal Summit, GetNextStopIndex).
+--             skip = true marks a boss on the route that some groups leave out, or whose death the game does not report:
+--             the run ends without it too (since 1.7.3, GetNextStopIndex).
 --   notes   { floor, x, y, text, textDE }
 --   links   { floor, x, y, to = uiMapID, label }
 -- Coordinates are normalized to the dungeon map (0..1 across the map art).
@@ -524,6 +526,19 @@ DR:On("DUNGEON_CHANGED", function(key)
 	DR:StartRun(key, DR.enteredAt)
 end)
 
+-- The bosses before a stop whose death the game does not report (stop.skip without a boss fight: Bossman Toof in
+-- Krol'dok), ticked off already or not: with a boss further on down, they are down as well.
+function DR:GetUnreported(route, index)
+	local list = {}
+	for i = 1, index - 1 do
+		local stop = route.stops[i]
+		if stop.kind == "boss" and stop.skip and not stop.encounters then
+			list[#list + 1] = i
+		end
+	end
+	return list
+end
+
 -- A boss of the current dungeon died: tick its stop off (in the wing it belongs to, SwitchToWingOfEncounter).
 function DR:MarkEncounterKilled(encounterID, encounterName)
 	if not self.currentKey then return 0 end
@@ -537,6 +552,9 @@ function DR:MarkEncounterKilled(encounterID, encounterName)
 	local count = 0
 	for i, stop in ipairs(route.stops) do
 		if stopMatches(stop, encounterID, encounterName) and not self:IsStopDone(key, route, i) then
+			for _, before in ipairs(self:GetUnreported(route, i)) do
+				self:SetStopDone(key, route, before, true)
+			end
 			self:SetStopDone(key, route, i, true)
 			local progress = self.cdb.progress[key]
 			progress.killed = progress.killed or {}
@@ -717,7 +735,8 @@ function DR:SetStopDone(key, route, index, done)
 	progress.time = time()
 	if done and route.stops[index] then progress.wing = route.stops[index].wing end -- where the run is now (GetNextStopIndex)
 	if not done then
-		progress.finished = nil
+		-- a finished run goes on only where a boss is open again, not for one it can end without (stop.skip, since 1.7.3)
+		if self:GetNextStopIndex(key, route) then progress.finished = nil end
 		if progress.killed then progress.killed[index] = nil end
 	elseif progress.started and not progress.finished and hasBoss(route) and self:GetNextStopIndex(key, route) == nil then
 		finishRun(key, progress)
@@ -785,10 +804,15 @@ end
 
 -- The next boss of a route: the first one still open. Where wings can be done in any order (stop.wing: Hyjal Summit after
 -- Bandalar), the next boss of a wing already begun comes first, whatever its place in the route; of several begun, the wing
--- of the last stop ticked off.
+-- of the last stop ticked off. A boss some groups leave out (stop.skip, since 1.7.3) is passed once a later one is down, so
+-- it does not stay "next" to the end, and the run can end without it.
 function DR:GetNextStopIndex(key, route)
 	if not route then return nil end
 	local progress = getProgress(key, route, false)
+	local furthest = 0 -- the last boss of the route that is down
+	for i, stop in ipairs(route.stops) do
+		if stop.kind == "boss" and self:IsStopDone(key, route, i) then furthest = i end
+	end
 	local first, inBegun, begun = nil, nil, {}
 	for i, stop in ipairs(route.stops) do
 		if stop.kind == "boss" then
@@ -797,7 +821,7 @@ function DR:GetNextStopIndex(key, route)
 			elseif stop.wing and begun[stop.wing] then
 				if stop.wing == progress.wing then return i end
 				inBegun = inBegun or i
-			else
+			elseif not (stop.skip and i < furthest) then
 				first = first or i
 			end
 		end

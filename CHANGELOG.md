@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.7.3
+
+Straighter routes for four of the new dungeons, the settings under Options > AddOns, and fixes for what you reported on
+CurseForge and on GitHub. Thank you for the comments!
+
+- **Blackmaw Hold** follows the order of the written guides now: Impaan the Imprisoner, Withermaw, Bonesnout, Unbound
+  Spirit, Elder Shaman Bloodmane, Blackmaw Behemoth, Varrox Bleakhoof. The line goes through the Festering Grotto and
+  out at its east mouth. The jump that skips two bosses is only a note, and new notes mark where the way forks.
+- **Krol'dok Stronghold:** Handler Ashka and Bossman Toof are numbered bosses of the route, no longer "optional". The
+  line now follows the road past Tunk's forge and under the bridge to Nar'gurk, not over the bridge.
+- **The Shaper's Terrace** is one round trip, instead of going back for Snowtalon and Vitrix at the end. It starts at
+  the pond in the south-west, where you jump down from the ledge.
+- **The Drowned City:** the rare Umbra on the way to Var'Taka, the line along the streets, and notes where you go
+  down, turn off or jump. The side way to the Primeval Elemental starts at the pool beside Var'Taka's stairs now.
+- Your group can still leave out Impaan, Ashka or Toof: each of them is "next boss" only until a later boss is down,
+  then the map goes on, and the run can end without them. The game does not report Toof's death, so he is ticked off
+  together with Overseer Mugg, or by hand.
+- These routes come from guides and the terrain in the game's files. We have not walked the new lines in the game yet,
+  so if something is off, tell us the dungeon, the boss and the place.
+- Checkmarks of a run still open in Blackmaw Hold, The Shaper's Terrace or The Drowned City are cleared once with this
+  update, because the stops changed places in the list. Your own routes keep theirs.
+- All settings behind the gear button are also in the game's options now (Options, AddOns), except the switch for the
+  experimental position in dungeons.
+- The menu behind the gear stays open after every choice.
+- New, off at first: **Center map on your room or next boss.** The map opens closer and moves along from room to room
+  and from boss to boss. Move or zoom it by hand and it stays put for 30 seconds, then it moves along again; zoom out
+  completely and it stays that way until you click the crosshair or open the map again.
+- New, off at first (gear button, Opacity): **Small map always fully visible**, not only under the mouse.
+- New installs no longer show your group on the map at first. The switch is behind the gear button: "Show your group on
+  the map (players with this addon)". If you already use the addon, nothing changes for you.
+- Fixed: with button collectors such as HidingBar the minimap icon was there twice.
+- Fixed: zoomed in, the place you look at stays in the middle when you switch between the small map and the window or
+  change their size.
+
+From 1.7.0 on, /reload is enough; coming from 1.6.x or older, quit the game once completely and start it again.
+
 ## 1.7.2
 
 A steadier direction for the experimental dungeon locator, using a short direction history instead of one-off estimates.

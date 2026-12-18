@@ -5,11 +5,12 @@ local L = DR.L
 --   K <key>            dungeon key
 --   N <name>
 --   P <kind> <floor> <x,y,x,y,...> [title] [wing]
---   S <kind> <floor> <x> <y> <name> [note] [encounterID,encounterID,...] [wing]
+--   S <kind> <floor> <x> <y> <name> [note] [encounterID,encounterID,...] [wing] [skip]
 --   O <floor> <x> <y> <text>                 (note)
 --   L <floor> <x> <y> <to> <label>           (link to another floor)
 -- Fields are tab separated, coordinates are integers 0..10000. The wing (wings in any order, DR:GetNextStopIndex) is only
--- written where there is one.
+-- written where there is one, and so is "skip": a boss that may be left out (since 1.7.3) goes out as "optional", what it is
+-- for older versions, which pass over the field (as a boss their run would never end without it), and comes back as a boss.
 
 local PREFIX = "!FDR1!"
 local SCALE = 10000
@@ -92,8 +93,10 @@ function DR:ExportRoute(key, route)
 		for i, id in ipairs(stop.encounters or {}) do
 			fights[i] = tostring(id)
 		end
-		lines[#lines + 1] = withWing(table.concat({ "S", stop.kind, tostring(stop.floor), int(stop.x), int(stop.y),
-			clean(stop.name), clean(self.LocText(stop, "note")), table.concat(fights, ",") }, "\t"), stop)
+		local skip = stop.kind == "boss" and stop.skip
+		local line = table.concat({ "S", skip and "optional" or stop.kind, tostring(stop.floor), int(stop.x), int(stop.y),
+			clean(stop.name), clean(self.LocText(stop, "note")), table.concat(fights, ",") }, "\t")
+		lines[#lines + 1] = skip and line .. "\t" .. (stop.wing or "") .. "\tskip" or withWing(line, stop)
 	end
 	for _, note in ipairs(route.notes) do
 		lines[#lines + 1] = table.concat({ "O", tostring(note.floor), int(note.x), int(note.y),
@@ -177,7 +180,9 @@ function DR:ImportRoute(text)
 			local floor, x, y = floorID(f[3]), coord(f[4]), coord(f[5])
 			if not VALID_STOP[f[2]] or not floor or not x or not y then return nil, L["The text is damaged or incomplete."] end
 			local note = f[7] ~= "" and f[7] or nil
-			local stop = { kind = f[2], floor = floor, x = x, y = y, name = f[6] or "", note = note, wing = wingOf(f[9]) }
+			local skip = f[10] == "skip" or nil
+			local stop = { kind = skip and "boss" or f[2], floor = floor, x = x, y = y, name = f[6] or "", note = note,
+				wing = wingOf(f[9]), skip = skip }
 			for id in (f[8] or ""):gmatch("%d+") do
 				stop.encounters = stop.encounters or {}
 				if #stop.encounters < 8 then

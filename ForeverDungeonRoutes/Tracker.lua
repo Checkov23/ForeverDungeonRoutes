@@ -112,7 +112,10 @@ function Tracker:Update()
 	if nextRoom then
 		frame.Next:SetText(L["Next: %s (%s)"]:format(DR:GetStopName(nextStop), DR.LocText(nextRoom, "name")))
 	else
-		frame.Next:SetText(nextStop and L["Next: %s"]:format(DR:GetStopName(nextStop)) or L["All bosses down"])
+		-- since 1.7.3 a run can end with a boss left out (stop.skip)
+		local done, total = DR:CountBosses(key, route)
+		frame.Next:SetText(nextStop and L["Next: %s"]:format(DR:GetStopName(nextStop))
+			or done < total and L["Last boss down"] or L["All bosses down"])
 	end
 	local room = DR.Room:Get()
 	frame.Room:SetText(room and L["Room: %s"]:format(DR.LocText(room, "name")) or "")

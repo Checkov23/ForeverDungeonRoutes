@@ -335,7 +335,7 @@ end
 -- The X: away until the next week, for this character (until switched on again where the game does not tell the week).
 function Weekly:HideThisWeek()
 	DR.cdb.weeklyHidden = thisWeek() or true
-	self:Update()
+	DR:Fire("SETTINGS_CHANGED", "showWeekly") -- the display (below) and the box under Options > AddOns
 end
 
 function Weekly:Update()

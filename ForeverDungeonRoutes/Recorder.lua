@@ -69,22 +69,37 @@ end)
 
 DR:On("ROOM_CHANGED", noteRoom)
 
--- The game reports a kill twice (ENCOUNTER_END and BOSS_KILL), and a boss dies once a run.
+local function addTick(rec, stop)
+	for _, e in ipairs(rec.events) do
+		if e.tick and e.floor == stop.floor and e.x == stop.x and e.y == stop.y then return end
+	end
+	add({ tick = stop.name or "", kind = stop.kind, skip = stop.skip, floor = stop.floor, x = stop.x, y = stop.y,
+		room = roomNow(rec) })
+end
+
+-- The game reports a kill twice (ENCOUNTER_END and BOSS_KILL), and a boss dies once a run. A boss on the way there whose
+-- death the game does not report comes first, as it is ticked off with this one (DR:GetUnreported, since 1.7.3).
 DR:On("BOSS_KILLED", function(encounterID, name)
 	local rec = current()
 	if not rec or type(encounterID) ~= "number" then return end
 	for _, e in ipairs(rec.events) do
 		if e.kill == encounterID then return end
 	end
+	local route = DR:GetActiveRoute(rec.key)
+	local _, index = DR:GetEncounterStop(rec.key, route, encounterID, name)
+	for _, before in ipairs(index and DR:GetUnreported(route, index) or {}) do
+		addTick(rec, route.stops[before])
+	end
 	add({ kill = encounterID, name = name, room = roomNow(rec) })
 end)
 
--- Rares and the like have no boss fight: a tick by hand marks them, at the place of their stop.
+-- Rares and the like have no boss fight: a tick by hand marks them, at the place of their stop. So does a boss whose death
+-- the game does not report (Bossman Toof in Krol'dok).
 DR:On("STOP_DONE_BY_HAND", function(key, route, index, done)
 	local rec = current()
 	local stop = route and route.stops[index]
-	if done and rec and key == DR.currentKey and stop and not stop.encounters and stop.kind ~= "boss" then
-		add({ tick = stop.name or "", kind = stop.kind, floor = stop.floor, x = stop.x, y = stop.y, room = roomNow(rec) })
+	if done and rec and key == DR.currentKey and stop and not stop.encounters and (stop.kind ~= "boss" or stop.skip) then
+		addTick(rec, stop)
 	end
 end)
 
@@ -156,7 +171,7 @@ function Recorder:Build(key)
 			local spot = floor .. ":" .. math.floor(x * 200) .. ":" .. math.floor(y * 200)
 			used[spot] = (used[spot] or -1) + 1
 			local stop = { kind = standard and standard.kind or "boss", floor = floor,
-				x = clamp(x + SPREAD * used[spot]), y = clamp(y) }
+				x = clamp(x + SPREAD * used[spot]), y = clamp(y), skip = standard and standard.skip }
 			local encounter = encounterFor(key, e.kill)
 			if encounter then
 				DR.SetNames(stop, encounter)
@@ -171,8 +186,8 @@ function Recorder:Build(key)
 			floor, x, y = e.floor, e.x, e.y
 			if not floor then floor, x, y = roomPoint(key, e.room) end
 			if floor then
-				stops[#stops + 1] = { kind = e.kind == "optional" and "optional" or "rare", floor = floor,
-					x = clamp(x), y = clamp(y), name = e.tick }
+				stops[#stops + 1] = { kind = e.kind or "rare", floor = floor, x = clamp(x), y = clamp(y), name = e.tick,
+					skip = e.skip }
 			end
 		elseif e.room then
 			floor, x, y = roomPoint(key, e.room, last and last[1])
