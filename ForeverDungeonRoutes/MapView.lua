@@ -1916,7 +1916,7 @@ end
 
 -- The others in the group ----------------------------------------------------------------------
 -- Every addon in the group tells the room its player is in (Group.lua). Since 1.2.4 a setting of its own (showGroup,
--- on at first), and nothing over the map but a small number in each room someone is in (as far as the game names
+-- off at first), and nothing over the map but a small number in each room someone is in (as far as the game names
 -- rooms there), with a legend in the lower left corner: number, name, room (nothing over the
 -- map, rather a legend). Where the rooms glow (showRoom) their rooms glow blue as well.
 

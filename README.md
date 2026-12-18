@@ -144,7 +144,7 @@ replace them.
   with an independent projection and solver.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
-  grey when they are on another level or the game names no room), so nothing else covers the map. On
+  grey when they are on another level or the game names no room), so nothing else covers the map. Off
   at first (gear button, "Show your group on the map (players with this addon)"); with "Rooms glow on
   the map" their rooms glow blue as well. Since 1.6.4 they can also appear as class-colored live points with name,
   direction and smooth movement: only when both sides enable the experimental dungeon navigation, and only while someone

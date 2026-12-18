@@ -17,8 +17,9 @@ local DB_DEFAULTS = {
 	showRoomName = false, -- the name of the player's room in the lower left of the map ("You are in: ...") always: from
 	                    -- 1.3.0 always, since 1.5.3 at first only while the map shows no arrow of the player (the arrow
 	                    -- shows where one is, and the map is less full); this setting shows it always
-	showGroup = true,   -- the others in the group with this addon (since 1.2.4): a small number in their room and a
-	                    -- legend in the corner of the map with name and room; since 1.6.4 also their shared position
+	showGroup = false,  -- the others in the group with this addon (since 1.2.4): a small number in their room and a
+	                    -- legend in the corner of the map with name and room; since 1.6.4 also their shared position;
+	                    -- off at first, a group display chosen in the settings stays as it is
 	onEnter = "mini",   -- on entering a dungeon: "mini" (small map), "window" (the route map) or "none"
 	mini = {},          -- point, relativePoint, x, y, width, height of the small map
 	autoCheck = true,   -- tick bosses off when the game reports the kill
