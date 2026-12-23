@@ -61,6 +61,7 @@ local DB_DEFAULTS = {
 	routes = {},        -- [dungeonKey] = { [routeId] = route }
 	wings = {},         -- [instanceID] = dungeonKey last seen, for instances with several wings
 	nextRouteId = 1,
+	-- raidMaps (since 1.7.4): the own routes of the two raids moved onto their new maps once (DR:MoveSavedRaidRoutes)
 }
 
 DR.DB_DEFAULTS = DB_DEFAULTS -- for "Defaults" on the page under Options > AddOns (Window.lua, since 1.7.3)
@@ -72,7 +73,9 @@ local CHAR_DEFAULTS = {
 	-- weeklyDone (since 1.3.14): the weekly quest turned in, week = its start, quest = questID
 	-- weeklyHidden: the week in which the X hid the weekly quest, true where the game did not tell the week
 	-- kraulStops (since 1.5.2, in 1.5.1 kraulRoogugMoved): changes of the Razorfen Kraul standard route whose old ticks
-	--   were cleared once (DR.UpgradeCharacter); newPlaces (since 1.7.3): the same for three more standard routes
+	--   were cleared once (DR.UpgradeCharacter); newPlaces (since 1.7.3): the same for three more standard routes;
+	--   barrowPlaces (since 1.7.4): the ticks of The Barrow Deeps moved along with the new order once
+	-- raidMaps (since 1.7.4): the own marker and the recording in the two raids moved onto their new maps once
 }
 
 -- Settings of 0.3.0 that are gone since the addon draws its own map, of the minimap ping
@@ -139,6 +142,9 @@ local KRAUL_STOPS = 2
 -- The same once for the standard routes whose stops changed places in 1.7.3 (new order in Blackmaw Hold and on the Shaper's
 -- Terrace, a rare more in the Drowned City).
 local NEW_PLACES = { "blackmawhold", "shapersterrace", "drownedcity" }
+-- The standard route of The Barrow Deeps begins with the Well of Sorrow since 1.7.4 (it was the fifth stop). The raid stays
+-- locked for the week, so the ticks of a running week move along instead of being cleared: old place -> new place.
+local BARROW_PLACES = { 2, 3, 4, 5, 1 }
 function DR.UpgradeCharacter(cdb)
 	-- the mark of 1.5.1 first: 1.5.2 removes it on every load, so it is only there when 1.5.1 ran last (back and forth)
 	local stand = (cdb.kraulRoogugMoved and 1) or cdb.kraulStops or 0
@@ -156,6 +162,19 @@ function DR.UpgradeCharacter(cdb)
 			if progress and progress.routeId == "default" then cdb.progress[key] = nil end
 		end
 		cdb.newPlaces = true
+	end
+	if not cdb.barrowPlaces then
+		local progress = cdb.progress and cdb.progress.barrowdeeps
+		if progress and progress.routeId == "default" then
+			for _, field in ipairs({ "done", "killed" }) do
+				local old = progress[field]
+				if old then
+					progress[field] = {}
+					for i, value in pairs(old) do progress[field][BARROW_PLACES[i] or i] = value end
+				end
+			end
+		end
+		cdb.barrowPlaces = true
 	end
 end
 
@@ -320,6 +339,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, arg5)
 		DR.db = ForeverDungeonRoutesDB
 		DR.cdb = ForeverDungeonRoutesCharDB
 		DR:BuildIndex()
+		DR:MoveSavedRaidRoutes()
 		DR:InitEditor()
 		DR:AddOptionsPage()
 		frame:UnregisterEvent("ADDON_LOADED")
@@ -409,6 +429,10 @@ function DR:ToggleWindow()
 	DR.Window:Toggle()
 end
 
+function DR:ToggleSmallMap()
+	DR.Window:ToggleMini()
+end
+
 SLASH_FOREVERDUNGEONROUTES1 = "/fdr"
 SLASH_FOREVERDUNGEONROUTES2 = "/foreverdungeonroutes"
 SlashCmdList.FOREVERDUNGEONROUTES = function(input)
@@ -468,9 +492,10 @@ SlashCmdList.FOREVERDUNGEONROUTES = function(input)
 	end
 end
 
--- Key binding (Bindings.xml) and the addon list beside the minimap.
+-- Key bindings (Bindings.xml) and the addon list beside the minimap.
 BINDING_HEADER_FOREVERDUNGEONROUTES = L["Forever Dungeon Routes"]
 BINDING_NAME_FOREVERDUNGEONROUTES_TOGGLE = L["Show or hide the route map"]
+BINDING_NAME_FOREVERDUNGEONROUTES_MINI = L["Show or hide the small map"]
 
 function ForeverDungeonRoutes_OnAddonCompartmentClick()
 	DR.Window:Toggle()

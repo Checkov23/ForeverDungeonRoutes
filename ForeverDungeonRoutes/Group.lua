@@ -193,7 +193,9 @@ function Group:ShowStop(key, route, index)
 		return
 	end
 	local name = clean(DR:GetStopName(stop))
-	send(table.concat({ "S", key, tostring(stop.floor), ("%.4f"):format(stop.x), ("%.4f"):format(stop.y), name }, "\t"))
+	-- in the two raids the place as it was until 1.7.3 (Serialize.lua), and today's level at the end: not all have the same version
+	local floor, x, y = DR.ToOldMap(stop.floor, stop.x, stop.y)
+	send(table.concat({ "S", key, tostring(floor), ("%.4f"):format(x), ("%.4f"):format(y), name, tostring(stop.floor) }, "\t"))
 	show(nil, key, stop.floor, stop.x, stop.y, name)
 	DR:Print(L["Shown to the group: %s"], name)
 end
@@ -434,6 +436,7 @@ function Group:OnMessage(prefix, text, channel, sender)
 	elseif f[1] == "S" then
 		local floor, x, y = tonumber(f[3]), tonumber(f[4]), tonumber(f[5])
 		if DR:GetDungeon(f[2] or "") and floor and DR.Floors[floor] and x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+			floor, x, y = DR.FromOldMap(f[2], floor, x, y, tonumber(f[7]))
 			show(sender, f[2], floor, x, y, clean(f[6] ~= "" and f[6] or "?"))
 		end
 	end

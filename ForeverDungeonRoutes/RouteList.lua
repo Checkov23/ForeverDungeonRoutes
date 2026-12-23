@@ -360,7 +360,7 @@ local function takeOver(hash, text, from)
 		return
 	end
 	e.text = text -- so this addon can hand it on as well
-	local existing = DR.Share.SameRoute(key, text)
+	local existing = DR.Share.SameRoute(key, text, route)
 	if existing then
 		existing.listHash, existing.listAuthor = hash, e.author
 		DR:SetActiveRoute(key, existing.id)

@@ -1991,6 +1991,16 @@ function Window:CloseMini()
 	DR:Fire("MAP_WINDOW_SHOWN")
 end
 
+-- The key binding of its own (since 1.7.4, GitHub issue 6): the small map opens or closes; an open window shrinks to it,
+-- as with "-".
+function Window:ToggleMini()
+	if self:IsMini() then
+		self:CloseMini()
+	else
+		self:OpenMini(self:IsShown() and shown.key or nil)
+	end
+end
+
 -- The key binding, /fdr and the minimap button: the small map grows into the window.
 function Window:Toggle()
 	if frame and frame:IsShown() then

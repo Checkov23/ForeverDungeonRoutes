@@ -75,7 +75,7 @@ DR.Dungeons = {
 		name = "Stratholme", nameDE = "Stratholme", nameFR = "Stratholme", nameES = "Stratholme", namePT = "Stratholme", nameRU = "Стратхольм", nameKO = "스트라솔름", nameCN = "斯坦索姆", nameTW = "斯坦索姆" },
 	{ key = "shapersterrace", instanceID = 3001, floors = { 1030011 }, levels = { 58, 60 },
 		name = "The Shaper's Terrace", nameDE = "Die Terrasse des Formers", nameFR = "La terrasse du Façonneur", nameES = "El Bancal del Creador", namePT = "O Terraço do Moldador", nameRU = "Терраса Создателя", nameKO = "구체자의 정원", nameCN = "塑造者之台", nameTW = "塑造者殿堂" },
-	{ key = "barrowdeeps", instanceID = 3052, floors = { 1030521 }, levels = { 60, 60 }, raid = true, weekly = true,
+	{ key = "barrowdeeps", instanceID = 3052, floors = { 1030521, 1030522, 1030523 }, levels = { 60, 60 }, raid = true, weekly = true,
 		name = "The Barrow Deeps", nameDE = "Die Tiefengrabhügel", nameFR = "Les profondeurs des Saisons", nameES = "Cavernas del Túmulo", namePT = "Profundezas Tumulares", nameRU = "Обитель", nameKO = "지하굴", nameCN = "深穴", nameTW = "地深獸穴" },
 	{ key = "hyjalsummit", instanceID = 2981, floors = { 1029811, 1029812, 1029813, 1029814 }, levels = { 60, 60 }, raid = true, weekly = true,
 		name = "Hyjal Summit", nameDE = "Hyjalgipfel", nameFR = "Sommet d’Hyjal", nameES = "Cima Hyjal", namePT = "Pico Hyjal", nameRU = "Вершина Хиджала", nameKO = "하이잘 정상", nameCN = "海加尔峰", nameTW = "海加爾山之巔" },

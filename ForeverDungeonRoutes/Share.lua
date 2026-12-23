@@ -251,10 +251,13 @@ local function receivedStandard(sender, key, routeId)
 	})
 end
 
--- An own route of the same dungeon with the same content: taking it over again would only make a twin.
-local function sameRoute(key, text)
+-- An own route of the same dungeon with the same content as this one, read from text: taking it over again would only make
+-- a twin. The text itself may look different (The Barrow Deeps from before 1.7.4, on one level).
+local function sameRoute(key, text, imported)
+	local again = DR:ExportRoute(key, imported)
 	for _, route in ipairs(DR:GetRoutes(key)) do
-		if not DR:IsBuiltIn(route) and DR:ExportRoute(key, route) == text then
+		local own = not DR:IsBuiltIn(route) and DR:ExportRoute(key, route)
+		if own and (own == text or own == again) then
 			return route
 		end
 	end
@@ -275,7 +278,7 @@ local function receivedRoute(sender, t)
 			DR:GetRouteName(route), DR:GetKeyName(key)),
 		acceptText = L["Take over"],
 		accept = function()
-			local existing = sameRoute(key, text)
+			local existing = sameRoute(key, text, route)
 			if existing then
 				DR:SetActiveRoute(key, existing.id)
 				DR:Print(L["You already have this route; it is now active."])

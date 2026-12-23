@@ -747,6 +747,11 @@ function View:Create(parent)
 	self.picture = canvas:CreateTexture(nil, "BACKGROUND")
 	self.picture:SetAllPoints(canvas)
 	self.picture:Hide()
+	-- Santiago Reyes' watermark where the view turned to north cuts it off (since 1.7.4): its piece of his picture, upright
+	-- in the lower left corner (DR.MinimapArtNorth, mark)
+	self.mark = canvas:CreateTexture(nil, "BACKGROUND", nil, 1)
+	self.mark:SetPoint("BOTTOMLEFT", 3, 3)
+	self.mark:Hide()
 	-- or, where the player chose so, the game's own minimap pictures of the floor (Data/Minimaps.lua)
 	self.minimapTiles = {}
 	self.otherTiles = {} -- since 1.5.0 the minimap pictures of the other levels (View:UpdateOtherLevels)
@@ -1741,6 +1746,14 @@ function View:UpdateArt()
 	self.newMap:SetShown(missing or tilesNew)
 	self.newMapBack:SetShown(missing or tilesNew)
 	self.picture:SetShown(picture and true or false)
+	local mark = picture and turn and DR.MinimapArtNorth[floor].mark
+	if mark then
+		local right, bottom = picture.right or 1, picture.bottom or 1
+		self.mark:SetTexture(ADDON_PATH .. picture.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE", "TRILINEAR")
+		self.mark:SetTexCoord(mark[1] * right, mark[3] * right, mark[2] * bottom, mark[4] * bottom)
+		self.mark:SetSize((mark[3] - mark[1]) * MAP_W, (mark[4] - mark[2]) * MAP_H)
+	end
+	self.mark:SetShown(mark and true or false)
 	-- { file, x, y, width, height, 8 texture coordinates, sublevel }: in pixels of the map, turned by the
 	-- texture coordinates (a building at an angle leaves the rest of its box clear), higher building
 	-- parts drawn over lower ones
@@ -1875,6 +1888,7 @@ function View:UpdateMapAlpha()
 	local a = inWindow and 1 or DR.MapAlpha()
 	self.background:SetAlpha(a)
 	self.picture:SetAlpha(a)
+	self.mark:SetAlpha(a)
 	for _, tile in ipairs(self.tiles) do
 		tile:SetAlpha(a)
 	end

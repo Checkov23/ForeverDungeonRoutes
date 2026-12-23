@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.7.4
+
+Santiago Reyes' maps for the two new raids, The Barrow Deeps down to its last boss, and a key for the small map.
+
+- **Maps:** Santiago Reyes' maps of The Barrow Deeps and Hyjal Summit (Atlas de Azeroth: Forever), used with his
+  permission. Click "Map" in the upper left corner to see them: where the game has enough minimap pictures, the map still
+  starts with those.
+- **The Barrow Deeps has three levels:** the caves, Vor'danaar Prison and The Shadow Expanse. The map should change the
+  level by itself when you enter a room of another one.
+- **All nine bosses:** Ravus and Darlissa stand in the Prison of Desire, Del'lynar Songwood in the Enfeeblement Chamber
+  and Sonya Darkhallow on the Seat of the Raven. New is Umbrinoth, the last boss, in the Vault of Chains. The route leads
+  all the way there.
+- The route begins with the Well of Sorrow now, which lies on the way in from Winterspring. Bosses you have already killed
+  this week stay ticked off.
+- Your own routes and your green marker in the two raids move onto the new maps by themselves, and routes shared in the
+  group still fit when someone has 1.7.3. If you edited a copy of the old route through The Barrow Deeps, it keeps its
+  old stops: start from the standard route again to get Umbrinoth and the new places.
+- The places and the order come from public raid logs, the ways from the walkable ground in the game's files. We have not
+  walked them in the game, so if something is off, tell us the boss and the place.
+- Santiago's watermark is in full view again where the addon turns his maps to north and cut it off: The Underbelly of
+  Dalaran, both levels of Alcaz Prison and the four Depths of Blackmaw Hold. It stands in the lower left corner there.
+- **New key binding: "Show or hide the small map"** (Key Bindings, section AddOns). With the window open it changes to the
+  small map. Thank you for the idea on GitHub!
+
+Quit the game once completely and start it again: this update brings new map files, and /reload does not load them.
+
 ## 1.7.3
 
 Straighter routes for four of the new dungeons, the settings under Options > AddOns, and fixes for what you reported on

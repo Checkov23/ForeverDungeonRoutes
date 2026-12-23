@@ -2,4 +2,7 @@
 	<Binding name="FOREVERDUNGEONROUTES_TOGGLE" header="FOREVERDUNGEONROUTES" category="ADDONS">
 		ForeverDungeonRoutes:ToggleWindow()
 	</Binding>
+	<Binding name="FOREVERDUNGEONROUTES_MINI" category="ADDONS">
+		ForeverDungeonRoutes:ToggleSmallMap()
+	</Binding>
 </Bindings>
