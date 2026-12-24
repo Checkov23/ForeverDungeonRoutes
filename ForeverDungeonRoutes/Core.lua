@@ -472,6 +472,14 @@ SlashCmdList.FOREVERDUNGEONROUTES = function(input)
 	elseif cmd == "report" or cmd == "bug" then
 		-- a text to copy for a report on CurseForge or GitHub (since 1.3.3, Window.lua)
 		DR:ShowReport()
+	elseif cmd == "trace" then
+		local history = DR.Motion and DR.Motion.Trace() or {}
+		if #history == 0 then DR:Print("No position decisions recorded yet.") end
+		for _, entry in ipairs(history) do
+			DR:Print("%.2f %s: %.2f %.2f %.2f, floor %s%s", entry.at, entry.kind,
+				entry.x or 0, entry.y or 0, entry.z or 0, tostring(entry.floor),
+				entry.detail and (", " .. entry.detail) or "")
+		end
 	elseif cmd == "pos" then
 		-- the locator first (since 1.4.0), so the position line stays the last one
 		if DR.Locator then
@@ -488,7 +496,7 @@ SlashCmdList.FOREVERDUNGEONROUTES = function(input)
 			tostring(key), tostring(floor), u and ("%.3f"):format(u) or "-", v and ("%.3f"):format(v) or "-",
 			type(subzone) == "string" and subzone or "-", room and room.name or "-")
 	else
-		DR:Print(L["Commands: /fdr (show or hide the map), /fdr send (route to the group), /fdr way (waypoint to the entrance), /fdr reset (new run), /fdr pos (position check), /fdr report (report a problem or idea)"])
+		DR:Print(L["Commands: /fdr (show or hide the map), /fdr send (route to the group), /fdr way (waypoint to the entrance), /fdr reset (new run), /fdr pos (position check), /fdr report (report a problem or idea)"] .. ", /fdr trace")
 	end
 end
 

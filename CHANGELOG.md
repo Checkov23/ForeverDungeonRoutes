@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.7.5
+
+A steadier experimental dungeon locator: fewer large position jumps, movement constrained by terrain, and clearer diagnostics.
+
+- A large position correction or a return to an earlier position needs two distinct matching solutions. A single mirrored or
+  distant estimate cannot move the arrow by itself. Normal movement remains immediate.
+- A short, bounded movement estimate follows your actual speed while you walk. It stops at obstacles or slides along them
+  instead of predicting a path through walls.
+- Camera zoom is limited by terrain where needed, reducing bad fixes when a wall or ceiling is close behind you.
+- Terrain preparation runs one small record per call. The projection solver keeps its existing two-millisecond frame budget.
+- Terrain data covers all 34 dungeons and the three open raids. Older raid maps keep their existing fallback.
+- Map-floor selection uses the position, the room the game reports and the previous floor, reducing flicker between levels.
+- Group positions use the same stable floor selection. Nothing about these decisions is saved between game sessions.
+- New diagnostic command: `/fdr trace` shows recent position decisions. `/fdr report` includes the last eight decisions,
+  so jump reports can distinguish position, floor and camera changes.
+- The experimental locator remains off by default and can be enabled behind the gear button, "My position in dungeons
+  (experimental)".
+
+**Quit the game completely and start it again:** this update adds new code and terrain files; /reload is not enough.
+The new behavior has been checked in a simulator of the game's interface, not yet played through in the game. If something
+still jumps, please include the dungeon, a short video and `/fdr trace` or `/fdr report`.
+
 ## 1.7.4
 
 Santiago Reyes' maps for the two new raids, The Barrow Deeps down to its last boss, and a key for the small map.

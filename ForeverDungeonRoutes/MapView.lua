@@ -2792,7 +2792,7 @@ function View:GlidePlayer(elapsed)
 		player.fixT = fixT
 		local x, y = DR:GetUnitWorldPosition("player")
 		local floor, nu, nv
-		if x then floor, nu, nv = DR:ChooseFloor(self.key, x, y, self.floor) end
+		if x then floor, nu, nv = DR:PlayerFloor(self.key, x, y, self.floor) end
 		if floor == self.floor and nu then
 			player.u, player.v = nu, nv
 			if math.abs(nu - player.du) + math.abs(nv - player.dv) > GLIDE_JUMP then

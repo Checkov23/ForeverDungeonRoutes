@@ -4,7 +4,8 @@ local _, DR = ...
 -- position of the navigation marker instead of C_Navigation.GetDistance. It tracks known flight masters in turn,
 -- reads each marker after the game has drawn the change, and Projection.lua fits player position, camera yaw and
 -- pitch to those observations. Markers clamped to a screen edge contribute too. A fix is accepted only when at
--- least six current markers agree; secret marker data stops locating for this game session without errors.
+-- least six current markers agree; a large position change also needs two distinct matching solutions (Motion.lua).
+-- Secret marker data stops locating for this game session without errors.
 --
 -- The old distance solver remains only for clients without C_Navigation.GetFrame. The technique
 -- follows Dungeon Maps Navigation by Stiven_RS and OneForAll by Smoergi in principle only; the projection and solver
@@ -79,6 +80,7 @@ local moving = false   -- the player moves (PLAYER_STARTED_MOVING, PLAYER_STOPPE
 local stillSince = 0   -- since when the player stands still
 local movingSince = 0  -- since when the player walks (since 1.5.3: the place of the stand counts until MOVING_FRESH)
 local running      -- the session: { anchors, saved, instance, mx, my }
+local motion       -- accepted projection fixes, their short movement estimate and the chosen floor (Motion.lua)
 local readings = {}    -- one after the other: [nodeID] = { d, t }
 local cur = 0          -- one after the other: index in running.anchors of the flight master tracked
 local switchedAt = 0
@@ -435,6 +437,7 @@ end
 local function setMoving(on)
 	if on == moving then return end
 	moving = on
+	if motion then motion:SetMoving(on, now()) end
 	if running then
 		running.samples, running.search, running.solveAt = {}, nil, 0
 	end
@@ -668,6 +671,7 @@ end
 local function stop(giveBackNow)
 	local r = running
 	if not r then return end
+	if motion then motion:SetMoving(false, now()) end
 	running = nil
 	calibrating = nil
 	if moving and fix then stale = true end -- the player walks on without a session: the place gets old
@@ -761,8 +765,21 @@ local function projectionSetup(instanceID)
 		end
 	end
 	table.sort(list, function(a, b) return a.d < b.d end)
-	local anchors = {}
-	for i = 1, math.min(24, #list) do anchors[i] = list[i].id end
+	local anchors, sectors, chosen = {}, {}, {}
+	for _, entry in ipairs(list) do
+		local node = DR.TaxiNodes[entry.id]
+		local sector = math.floor((math.atan2(node[4] - home.y, node[3] - home.x) + math.pi)
+			/ (2 * math.pi) * 16) % 16 + 1
+		if not sectors[sector] then
+			sectors[sector] = true
+			chosen[entry.id] = true
+			anchors[#anchors + 1] = entry.id
+		end
+	end
+	for _, entry in ipairs(list) do
+		if #anchors >= 24 then break end
+		if not chosen[entry.id] then anchors[#anchors + 1] = entry.id end
+	end
 	projectionFor[cacheKey] = { anchors = anchors, home = home }
 	return anchors, home
 end
@@ -904,17 +921,30 @@ local function projectionSearch(r, t)
 		return
 	end
 	local fresh = not moving or t - search.newest <= 0.8
+	local pose, reason, limitedZoom
 	if px and fresh then
-		setFix(px, py, pz, residual, count, r.instance)
-		fix.projection = true
-		recordProjectionView(yaw, t)
-		r.estimate = { px, py, pz, yaw, pitch }
+		if motion then
+			pose, reason, limitedZoom = motion:Accept({ x = px, y = py, z = pz, yaw = yaw, pitch = pitch,
+				residual = residual, count = count, zoom = search.zoom or 0 }, t)
+		else
+			pose, reason = { x = px, y = py, z = pz, yaw = yaw, pitch = pitch }, true
+		end
+	end
+	if px and fresh then recordProjectionView(yaw, t) end
+	if reason == true then
+		setFix(pose.x, pose.y, pose.z, residual, count, r.instance)
+		fix.projection, fix.floor = true, motion and motion:Floor() or nil
+		r.estimate = { pose.x, pose.y, pose.z, pose.yaw, pose.pitch }
+	elseif limitedZoom then
+		for _, sample in pairs(r.samples) do sample.zoom = math.min(sample.zoom, limitedZoom) end
 	end
 	last = { readings = search.count, residual = residual, anchors = #r.anchors, refused = refusedCount(),
-		why = px and (fresh and "fix" or "old search") or "no consistent projection", projection = true }
+		why = reason == true and "fix" or (not px and "no consistent projection")
+			or (not fresh and "old search") or reason or "no stable fix", projection = true }
 end
 
 local function projectionStep(r, t)
+	if motion then motion:Prepare() end
 	projectionSearch(r, t)
 	if running ~= r then return end
 	local current = r.current
@@ -959,8 +989,9 @@ local function projectionStep(r, t)
 		current.x, current.y = x, y
 		if current.frames >= 2 then
 			local n = DR.TaxiNodes[current.id]
+			local rawZoom = DR.Safe(call(GetCameraZoom)) or 0
 			r.samples[current.id] = { id = current.id, x = x, y = y, xw = n[3], yw = n[4], zw = n[5],
-				zoom = DR.Safe(call(GetCameraZoom)) or 0, kind = DR.Projection.Kind({ x = x, y = y }, g), t = t }
+				zoom = motion and motion:Camera(rawZoom, t) or rawZoom, kind = DR.Projection.Kind({ x = x, y = y }, g), t = t }
 			silent = 0
 		end
 	end
@@ -971,6 +1002,7 @@ local function projectionStep(r, t)
 	table.sort(list, function(a, b) return a.id < b.id end)
 	if #list >= 6 and not r.search and t - r.solveAt >= 0.1 then
 		r.search = DR.Projection.Start(list, g, r.home, r.estimate)
+		r.search.zoom = list[1].zoom
 		r.search.newest = 0
 		for _, s in ipairs(list) do r.search.newest = math.max(r.search.newest, s.t) end
 	end
@@ -1233,6 +1265,8 @@ local function begin(t)
 	-- start: what was tracked, unchanged, for stillOurs
 	running = { anchors = anchors, saved = saved, start = noteTracking(), instance = instanceID, mx = mx, my = my,
 		projection = projected, home = home, samples = {}, cursor = 0, solveAt = 0 }
+	motion = projected and DR.Motion and DR.Motion:New(instanceID) or nil
+	if motion then motion.moving = moving end
 	readings, cur, lastValue, lastBurst, tries, tried = {}, 0, nil, 0, 0, {}
 	showMarker(false)
 end
@@ -1349,10 +1383,23 @@ end
 
 -- The last position found in the instance the player is in (Held tells whether it is an old one): x (north),
 -- y (west), instanceID.
-function Locator:Get()
+function Locator:Predicted()
 	if not fix or blocked or not DR.db or DR.db.locate == false then return nil end
 	if fix.instance ~= DR.currentInstanceID then return nil end
-	return fix.x, fix.y, fix.instance
+	if motion then
+		local x, y, z = motion:Predict(now())
+		if x then return x, y, z, motion:Floor(), fix.instance end
+	end
+	return fix.x, fix.y, fix.z, fix.floor, fix.instance
+end
+
+function Locator:Get()
+	local x, y, _, _, instance = self:Predicted()
+	return x, y, instance
+end
+
+function Locator:Floor()
+	return motion and motion:Floor() or fix and fix.floor or nil
 end
 
 -- Group.lua asks for positions only while somebody watches the same instance. It is deliberately separate from
@@ -1364,10 +1411,10 @@ end
 -- A copy for sharing, never the solver's own state. A fix found before combat or a walk without a session is marked
 -- as a last known place instead of a live one.
 function Locator:Spot()
-	local x, y, instance = self:Get()
+	local x, y, z, _, instance = self:Predicted()
 	if not x then return nil end
 	local hx, hy = self:Heading()
-	return { x = x, y = y, z = fix.z, instance = instance, t = fix.t, hx = hx, hy = hy, live = not self:Held() }
+	return { x = x, y = y, z = z, instance = instance, t = fix.t, hx = hx, hy = hy, live = not self:Held() }
 end
 
 -- When the place of Get was found (since 1.5.3: the map's arrow takes a new place in the same frame), nil without one.
@@ -1409,6 +1456,7 @@ function Locator:Describe()
 		text = text .. (", last round %s: %d " .. unit .. "%s, %d flight masters, %d refused"):format(tostring(last.why),
 			last.readings, frames, last.anchors, last.refused)
 	end
+	if motion and motion:Status() then text = text .. ", " .. motion:Status() end
 	if running then text = text .. (running.search and ", live, searching within the frame budget" or ", live") end
 	if pending then text = text .. ", gives the tracking back when the world map closes" end
 	if DR.currentInstanceID and gaveUp[DR.currentInstanceID] then text = text .. ", too few flight masters answer here" end
@@ -1431,7 +1479,8 @@ function Locator:Refused() return refusedCount() end -- for the checks: flight m
 -- For the tests: forget everything (fix, refusals, stop) as after a reload.
 function Locator:Reset()
 	stop()
-	pending = nil
+	pending, motion = nil, nil
+	if DR.Motion then DR.Motion.ClearTrace() end
 	fix, heading, ref, view, blocked, silent, waitUntil, last = nil, nil, nil, {}, nil, 0, 0, nil
 	stale, moving, stillSince, movingSince, trustCall = false, false, 0, 0, true
 	readings, cur, lastValue, lastBurst, lastSwitch, tried, standMoved = {}, 0, nil, 0, 0, {}, false

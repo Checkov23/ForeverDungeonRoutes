@@ -142,6 +142,11 @@ replace them.
   being overwritten. The arrow points where the camera looks, or the way you walk when no view has been measured. Since
   1.7.2 a majority of recent direction estimates confirms a large camera turn; a bounded angular-speed estimate approaches
   it between solutions without overshooting. This reduces direction jitter without changing the position solver.
+  Since 1.7.5 position corrections are also checked against recent movement, the room and walkable terrain. A large
+  correction or a return to an earlier position needs two distinct matching solutions. While you walk, a short bounded
+  estimate follows your actual speed and the terrain instead of jumping through obstacles. Camera zoom is limited by terrain where needed.
+  The projection search keeps its 2-ms frame budget; terrain preparation processes one small record per call. `/fdr trace` shows the latest
+  position decisions, and `/fdr report` includes them for a bug report. These decisions are only kept in memory.
   Your position is worked out locally, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it
   was; in a fight the lower left corner says "Position paused in combat". Version 1.6.2 switches the experimental
   locator off once on update after its first projection version could exceed the game's script time limit; turning it
@@ -334,8 +339,8 @@ Your own routes work for every dungeon: choose the dungeon and "New route".
 
 `/fdr` shows or hides the map, `/fdr send` sends the active route to your group, `/fdr way` sets the
 map pin at the entrance of the shown dungeon, `/fdr reset` clears the checkmarks and starts a new
-run, `/fdr pos` prints the position data, the state of the position in dungeons and the room the game reports
-(helps with bug reports),
+run, `/fdr pos` prints the position data, the state of the position in dungeons and the room the game reports,
+`/fdr trace` shows the latest position decisions (both help with bug reports),
 `/fdr menu` shows the menus as in controller mode also with the mouse, until the next `/reload`.
 `/fdr report` (or "Report a problem or idea" at the bottom of the gear menu) shows a text to copy
 into a comment on CurseForge or an issue on GitHub: the versions of the addon and the game, the

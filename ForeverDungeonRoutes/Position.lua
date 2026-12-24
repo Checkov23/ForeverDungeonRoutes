@@ -210,6 +210,15 @@ function DR:FindCurrentDungeon(instanceID)
 	return list[1].key
 end
 
+function DR:PlayerFloor(key, x, y, preferredFloor)
+	local floor, u, v = self:ChooseFloor(key, x, y, preferredFloor)
+	local known = self.Locator and self.Locator:Floor()
+	if known and self:GetDungeonForFloor(known) == self:GetDungeon(key) then
+		return known, self:WorldToFloor(known, x, y)
+	end
+	return floor, u, v
+end
+
 -- Where the player is: dungeon key, floor and map coordinates. Floor and coordinates are nil
 -- when the game does not reveal the position.
 function DR:LocatePlayer(preferredFloor)
@@ -217,14 +226,14 @@ function DR:LocatePlayer(preferredFloor)
 	if not key then return nil end
 	local x, y = self:GetUnitWorldPosition("player")
 	if not x then return key end
-	local floor, u, v = self:ChooseFloor(key, x, y, preferredFloor)
+	local floor, u, v = self:PlayerFloor(key, x, y, preferredFloor)
 	-- Entering a wing the position may come late; once it is there it decides the wing.
 	if not floor and #self:GetDungeonsForInstance(self.currentInstanceID) > 1 then
 		local wing = self:FindCurrentDungeon(self.currentInstanceID)
 		if wing and wing ~= key then
 			self.currentKey = wing
 			self:Fire("DUNGEON_CHANGED", wing)
-			floor, u, v = self:ChooseFloor(wing, x, y)
+			floor, u, v = self:PlayerFloor(wing, x, y)
 			return wing, floor, u, v
 		end
 	end

@@ -283,7 +283,7 @@ function Group:SendPosition()
 	local spot = DR.Locator:Spot()
 	if not spot or spot.instance ~= DR.currentInstanceID or not DR.currentKey then return end
 	local preferred = DR.Window:GetShownKey() == DR.currentKey and select(2, DR.Window:GetShown()) or nil
-	local floor = DR:ChooseFloor(DR.currentKey, spot.x, spot.y, preferred)
+	local floor = DR:PlayerFloor(DR.currentKey, spot.x, spot.y, preferred)
 	if not floor then return end
 	local live = spot.live and "L" or "K"
 	local fields = { "Q", tostring(spot.instance), tostring(floor), ("%.2f"):format(spot.x), ("%.2f"):format(spot.y),

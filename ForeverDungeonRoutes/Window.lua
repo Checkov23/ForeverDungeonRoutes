@@ -604,6 +604,16 @@ function DR:ReportText()
 	lines[#lines + 1] = ("Settings: map from the game's minimap %s, controller mode %s, window style %s, quest goals %s"):format(
 		onOff(DR.db.gameMinimap), onOff(DR.ControllerUI()), tostring(DR.db.theme),
 		DR.QuestGoals and onOff(DR.db.showQuests ~= false) or "not loaded (restart needed)")
+	if DR.Locator then lines[#lines + 1] = "Locator: " .. DR.Locator:Describe() end
+	if DR.Motion then
+		local history = DR.Motion.Trace()
+		for index = math.max(1, #history - 7), #history do
+			local entry = history[index]
+			lines[#lines + 1] = ("Position %.2f %s: %.2f %.2f %.2f, floor %s%s"):format(entry.at, entry.kind,
+				entry.x or 0, entry.y or 0, entry.z or 0, tostring(entry.floor),
+				entry.detail and (", " .. entry.detail) or "")
+		end
+	end
 	lines[#lines + 1] = ""
 	lines[#lines + 1] = "What happened, or what would you like? A screenshot helps."
 	return table.concat(lines, "\n")
