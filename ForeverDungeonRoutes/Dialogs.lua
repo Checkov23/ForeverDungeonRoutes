@@ -63,6 +63,7 @@ end
 
 local function build()
 	local f = CreateFrame("Frame", "ForeverDungeonRoutesDialog", UIParent, "BackdropTemplate")
+	DR.SolidGround(f)
 	DR.StyleBox(f)
 	f:SetFrameStrata("DIALOG")
 	f:SetToplevel(true)
@@ -105,7 +106,9 @@ local function build()
 	single:SetAutoFocus(false)
 	single:SetMaxLetters(120)
 	single:SetScript("OnEscapePressed", function() f:Hide() end)
-	single:SetScript("OnEnterPressed", function() f.Accept:Click() end)
+	single:SetScript("OnEnterPressed", function() -- a line that is only there to be copied has no "OK"
+		if f.Accept:IsShown() then f.Accept:Click() else f:Hide() end
+	end)
 	f.Single = single
 
 	-- multi line text with scrolling
@@ -169,7 +172,8 @@ local function open(opts)
 	f.Error:SetText("")
 	f.Single:Hide()
 	f.Scroll:Hide()
-	f:SetWidth(opts.mode == "multi" and 500 or 420)
+	local link = opts.mode == "single" and not opts.onAccept -- since 1.8.0: an address to copy, with room for all of it
+	f:SetWidth((opts.mode == "multi" or link) and 500 or 420)
 	local textHeight = (opts.text and opts.text ~= "") and (f.Text:GetStringHeight() + 8) or 0
 	local height = 64 + textHeight
 	if opts.mode == "single" then
@@ -181,7 +185,6 @@ local function open(opts)
 		f.Single:SetFocus()
 		f.Single:HighlightText()
 		height = height + 34
-		f:SetWidth(420)
 	elseif opts.mode == "multi" then
 		f.Scroll:ClearAllPoints()
 		f.Scroll:SetPoint("TOPLEFT", 14, -(36 + textHeight))
@@ -234,6 +237,11 @@ DR.Dialog = {}
 
 function DR.Dialog.IsShown()
 	return dialog ~= nil and dialog:IsShown()
+end
+
+-- What the open dialog says, nil when there is none.
+function DR.Dialog.GetText()
+	return DR.Dialog.IsShown() and dialog.Text:GetText() or nil
 end
 
 function DR.Dialog.AskLine(title, text, value, onAccept)

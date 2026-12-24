@@ -169,16 +169,22 @@ local function stopOnEnter(pin)
 	if editing(pin) then
 		GameTooltip:AddLine(L["Drag: move\nClick: options\nRight-click: delete"], 0.4, 0.8, 1, true)
 	else
-		GameTooltip:AddLine(L["Click: mark as done\nAlt-click: show to the group"], 0.4, 0.8, 1, true)
+		GameTooltip:AddLine(not pin.guide and L["Click: mark as done\nAlt-click: show to the group"]
+			or DR.db.bossClick == "done" and L["Click: mark as done\nRight-click: open the boss guide\nAlt-click: show to the group"]
+			or L["Click: open the boss guide\nRight-click: mark as done\nAlt-click: show to the group"], 0.4, 0.8, 1, true)
 		if stop.encounters and DR.db.autoCheck then
 			GameTooltip:AddLine(L["Ticks itself off when the boss dies."], 0.6, 0.6, 0.6, true)
 		end
 	end
 	GameTooltip:Show()
+	pin.Play:SetShown(pin.guide and pin.picture and DR.db.bossClick ~= "done" and not editing(pin))
+	pin.PlayShade:SetShown(pin.Play:IsShown())
 	DR:Fire("STOP_HOVER", pin.index)
 end
 
-local function stopOnLeave()
+local function stopOnLeave(pin)
+	pin.Play:Hide()
+	pin.PlayShade:Hide()
 	GameTooltip:Hide()
 	DR:Fire("STOP_HOVER", nil)
 end
@@ -192,6 +198,14 @@ local function stopOnClick(pin, button)
 		DR.Editor:OnStopClicked(pin, button)
 	elseif button == "LeftButton" and IsAltKeyDown() then
 		DR.Group:ShowStop(View.key, pin.route, pin.index)
+	elseif pin.guide and DR.GuidePage then
+		-- since 1.8.0 a click plays the boss's guide (GuidePage.lua) and the right button ticks off, or, by the setting
+		-- bossClick, the other way round
+		if (button == "LeftButton") ~= (DR.db.bossClick == "done") then
+			DR.GuidePage:Open(View.key, pin.route, pin.index)
+		else
+			DR:ToggleStopDone(View.key, pin.route, pin.index)
+		end
 	elseif button == "LeftButton" then
 		DR:ToggleStopDone(View.key, pin.route, pin.index)
 	end
@@ -311,6 +325,18 @@ local function createStopPin(view)
 	pin.Portrait:SetPoint("TOPLEFT", 2, -2)
 	pin.Portrait:SetPoint("BOTTOMRIGHT", -2, 2)
 	pin.Portrait:Hide()
+	-- since 1.8.0 a play sign on the picture under the mouse, where a click plays the boss's guide
+	pin.PlayShade = pin:CreateTexture(nil, "ARTWORK", nil, 2)
+	pin.PlayShade:SetTexture(MEDIA .. "circle")
+	pin.PlayShade:SetAllPoints(pin.Portrait)
+	pin.PlayShade:SetVertexColor(0.03, 0.02, 0.01, 0.6)
+	pin.PlayShade:Hide()
+	pin.Play = pin:CreateTexture(nil, "ARTWORK", nil, 3)
+	pin.Play:SetTexture(MEDIA .. "play")
+	pin.Play:SetSize(15, 15)
+	pin.Play:SetPoint("CENTER", 0.5, 0)
+	pin.Play:SetVertexColor(1, 0.9, 0.62)
+	pin.Play:Hide()
 	pin.Ring = pin:CreateTexture(nil, "OVERLAY", nil, 1)
 	pin.Ring:SetTexture(MEDIA .. "ring")
 	pin.Ring:SetAllPoints()
@@ -516,7 +542,7 @@ local function legendOnEnter(button)
 	GameTooltip:SetText(L["Signs on the map"], 1, 1, 1)
 	for _, text in ipairs({
 		L["Circle with an arrow: start of the route"],
-		L["1 2 3: bosses in route order (click to tick off)"],
+		L["1 2 3: bosses in route order"],
 		L["R: rare   +: optional   !: note"],
 		L["Blue box: another map level (same letters belong together, click to switch)"],
 		DR.LineColor() and L["Solid line: the route, dashed: side path"]
@@ -2523,6 +2549,7 @@ function View:AddPins()
 		if DR.OnFloor(stop, floor) then
 			local pin = acquire(self, self.stopPins, "numStops", createStopPin)
 			pin.route, pin.index, pin.stop = route, i, stop
+			pin.guide = DR.GuidePage ~= nil and DR.Guide:KeyOf(stop) ~= nil -- nil: the files of 1.8.0 come with a restart
 			local style = KIND_STYLE[stop.kind] or KIND_STYLE.boss
 			local done = DR:IsStopDone(key, route, i)
 			local picture = showBossPicture(pin, bossDisplay(instanceID, stop))

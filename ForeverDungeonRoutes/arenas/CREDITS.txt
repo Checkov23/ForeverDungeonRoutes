@@ -1,0 +1,7 @@
+Pictures of the arenas in this folder (<boss>.blp): the places of the boss fights in the raids of
+WoW: Forever seen straight from above, drawn for this addon by its own tool from the terrain,
+buildings, objects and textures of the game files (build 1.60.1.71346). The art in them is by
+Blizzard Entertainment.
+
+They are not covered by the GNU GPL of this addon; all rights to the art stay with Blizzard
+Entertainment.

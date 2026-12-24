@@ -26,6 +26,13 @@ local DB_DEFAULTS = {
 	centerMap = false,  -- the map opens closer, on the player's room or the next boss, and moves along (since 1.7.3, two
 	                    -- wishes on CurseForge; Window.lua, centerOnRun)
 	autoCheck = true,   -- tick bosses off when the game reports the kill
+	bossClick = "guide", -- since 1.8.0 what a click on a boss with a guide does: "guide" (opens it, the right button
+	                    -- ticks the boss off) or "done" (the other way round, as before 1.8.0)
+	replaySpeed = 1,    -- since 1.8.0 how fast a replay on the page of a boss runs: 1, 2 or 4 times
+	boards = {},        -- since 1.8.0 what the player drew on the plans of the boss guides: [guide's key] = { items, marks }
+	                    -- as Board.lua writes them
+	talks = true,       -- since 1.8.0 a small window tells when the leader explains a boss to the group (BoardTools.lua)
+	-- markBar (since 1.8.0): point, relativePoint, x, y of the bar with the raid marks once it was moved (MarkBar.lua)
 	bossPictures = true, -- since 1.5.0 the picture of the boss in its ring on the map, where the game's journal has it
 	showQuests = true,  -- since 1.6.0 where the dungeon holds what the quests in the log need (Quests.lua; the "!" on the
 	                    -- map and the gear button)
@@ -76,6 +83,8 @@ local CHAR_DEFAULTS = {
 	--   were cleared once (DR.UpgradeCharacter); newPlaces (since 1.7.3): the same for three more standard routes;
 	--   barrowPlaces (since 1.7.4): the ticks of The Barrow Deeps moved along with the new order once
 	-- raidMaps (since 1.7.4): the own marker and the recording in the two raids moved onto their new maps once
+	-- guideRole (since 1.8.0): whose tips the boss guides show ("tank", "healer", "melee", "ranged"), once chosen by hand;
+	--   until then the group's role or the talents decide (Guide.lua)
 }
 
 -- Settings of 0.3.0 that are gone since the addon draws its own map, of the minimap ping
@@ -433,6 +442,35 @@ function DR:ToggleSmallMap()
 	DR.Window:ToggleMini()
 end
 
+local windowToo = false -- the window came with the guide
+
+-- The key binding and /fdr guide (since 1.8.0): the guide of the next open boss opens, and everything is as before when it is
+-- pressed again: a window that only came for the guide goes with it, the small map comes back.
+function DR:ToggleGuide()
+	local page = DR.GuidePage
+	if not page then return end -- files the game only finds after a start
+	if page:IsOpen() then
+		if windowToo then DR.Window:GetFrame():Hide() else page:Close() end
+		return
+	end
+	local key = (DR.Window:IsShown() and DR.Window:GetShownKey()) or DR.currentKey or DR.Window:GetShownKey()
+	local route = key and DR:GetActiveRoute(key)
+	local first, following
+	for _, boss in ipairs(DR.Guide:OfRoute(route)) do
+		first = first or boss.index
+		if not following and not DR:IsStopDone(key, route, boss.index) then following = boss.index end
+	end
+	if first then
+		local open = DR.Window:IsShown() and not DR.Window:IsMini()
+		page:Open(key, route, following or first)
+		windowToo = not open and page:IsOpen()
+	else
+		DR:Print(L["There is no boss guide for this dungeon yet."])
+	end
+end
+
+DR:On("GUIDE_CLOSED", function() windowToo = false end)
+
 SLASH_FOREVERDUNGEONROUTES1 = "/fdr"
 SLASH_FOREVERDUNGEONROUTES2 = "/foreverdungeonroutes"
 SlashCmdList.FOREVERDUNGEONROUTES = function(input)
@@ -445,6 +483,8 @@ SlashCmdList.FOREVERDUNGEONROUTES = function(input)
 		if route then
 			DR.Share:SendRoute(key, route)
 		end
+	elseif cmd == "guide" then
+		DR:ToggleGuide()
 	elseif cmd == "way" then
 		DR:SetEntranceWaypoint(DR.Window:GetShownKey() or DR.currentKey)
 	elseif cmd == "reset" then
@@ -504,6 +544,7 @@ end
 BINDING_HEADER_FOREVERDUNGEONROUTES = L["Forever Dungeon Routes"]
 BINDING_NAME_FOREVERDUNGEONROUTES_TOGGLE = L["Show or hide the route map"]
 BINDING_NAME_FOREVERDUNGEONROUTES_MINI = L["Show or hide the small map"]
+BINDING_NAME_FOREVERDUNGEONROUTES_GUIDE = L["Show or hide the guide of the next boss"]
 
 function ForeverDungeonRoutes_OnAddonCompartmentClick()
 	DR.Window:Toggle()

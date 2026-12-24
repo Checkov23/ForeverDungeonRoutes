@@ -179,6 +179,16 @@ local function styleBox(frame, alpha, role)
 		frame:SetBackdropColor(t.bg[1], t.bg[2], t.bg[3], alpha)
 		frame:SetBackdropBorderColor(t.border[1], t.border[2], t.border[3], t.border[4])
 	end
+	if frame.solid then frame.solid:SetShown(t.window == GOLD_DIALOG) end
+end
+
+-- Since 1.8.0: the game's own dialog ground (style "Classic") lets through what lies below. A box that stands over the window of
+-- the addon gets a dark sheet under it; to be called before DR.StyleBox.
+function DR.SolidGround(frame)
+	frame.solid = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+	frame.solid:SetColorTexture(0, 0, 0, 0.8)
+	frame.solid:SetPoint("TOPLEFT", 4, -4)
+	frame.solid:SetPoint("BOTTOMRIGHT", -4, 4)
 end
 
 -- A box of the addon: a window (role nil), a small window ("small": the small display and map; a

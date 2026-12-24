@@ -12,12 +12,17 @@ Hyjal Summit (since 1.7.0) and seven classic raids: ready routes for the 25 clas
 Santiago Reyes and routes for all 9 new Forever dungeons (Blackmaw Hold since 1.1.0 with all six of its levels), since
 1.7.4 his maps of the two new raids too, boss order and notes in every language of the game, bosses that tick
 themselves off, an editor for your own routes in the spirit of Mythic Dungeon Tools, and a route list where players put
-up their routes for everyone.
+up their routes for everyone. Since 1.8.0 a click on a raid boss plays its fight: animated guides for all 23 bosses of
+WoW: Forever's raids, replays of the fastest raids on Warcraft Logs, and a plan the raid leader draws on while the raid watches.
 
 ![Inside the Deadmines: the mouse on the next boss shows how to beat it, the first boss ticked itself off, the room you are in is named below the map, the run time counts](docs/screenshots/dungeon.png)
 
-| New in 1.5.0: your position live, the arrow points where you look | New in 1.5.0: the other levels grey below |
+| New in 1.8.0: click a boss and watch the fight, step by step | New in 1.8.0: replays of the fastest raids |
 |---|---|
+| ![The boss guide of Onyxia: the arena from above with the raid, her Deep Breath fills the middle in red while the raid moves to the sides, the steps of the fight and the tips for the role at the right, the player below](docs/screenshots/boss-guide.png) | ![A replay of one of the fastest Onyxia kills: every player where they stood, the health of the boss, the steps of the fight, below it the note Data © Warcraft Logs with links to the report and the rankings](docs/screenshots/boss-replay.png) |
+| **The raid leader draws the plan, the raid sees it live** | **The same guide in the window style Dark, for healers** |
+| ![The guide of Bandalar with an arrow, a circle, a text and raid marks drawn on the plan, the drawing tools above it, 19 players are watching live](docs/screenshots/boss-draw.png) | ![A guide in the window style Dark with the tips for healers](docs/screenshots/boss-guide-dark.png) |
+| **New in 1.5.0: your position live, the arrow points where you look** | **New in 1.5.0: the other levels grey below** |
 | ![Gnomeregan, Launch Bay, on the game's minimap pictures: your position as the arrow of the minimap on the route, the other levels of Gnomeregan grey around the level shown](docs/screenshots/live-position.png) | ![Shadowfang Keep, Dining Hall, on the game's minimap pictures: the rest of the keep grey and faint around the level shown, your position on the route](docs/screenshots/other-levels.png) |
 | **Browsing Blackrock Depths: level and entrance** | **Editing a copy of a standard route** |
 | ![Blackrock Depths, first map level, with the stop list and the entrance in Searing Gorge](docs/screenshots/browse.png) | ![Stratholme in the route editor](docs/screenshots/editor.png) |
@@ -115,6 +120,18 @@ replace them.
 - Since 1.5.0 a boss shows its picture inside its ring, the number of the route small at the upper left (gear
   button, "Boss pictures on the map", on at first). WoW: Forever has no dungeon journal, so since 1.5.4 the addon
   brings the models of the bosses along; a boss without a known model keeps its number.
+- Boss guides (since 1.8.0) for all 23 raid bosses of Hyjal Summit, The Barrow Deeps and Onyxia's Lair: a click on the boss plays
+  its fight as a short film seen from above, in the arena of the game, with the boss, its adds and a raid of the right size.
+  Areas on the ground fill up as the ability comes, beams, waves and charges move as they do in the fight, and the figures walk
+  where you should walk. The steps beside the plan say what happens and what to do, with the spells as the game names them (the
+  mouse on one shows its tooltip) and tips for tank, healer, melee or ranged. "In short" sums the fight up; a button among the
+  drawing tools posts it in the group chat.
+- Replays of the fastest raids (since 1.8.0): the three fastest kills of every one of these bosses from the rankings of Warcraft
+  Logs play on the same plan, with the places of all players, the casts and the health of the boss, deaths and raid marks. Players
+  show as their class, without names. Each replay names its report; every update of the addon brings the best kills of its day.
+- Draw on the plan (since 1.8.0): pen, arrow, circle, text and the eight raid marks, per step of a guide and on replays. The raid
+  leader and the assistants show it live to everyone in the raid with the addon; others draw for themselves.
+- A bar with buttons for the eight raid marks (since 1.8.0), on the ground and on your target, one click each, as the game wants it.
 - Numbered bosses in route order, rares (`R`), optional bosses (`+`) and notes (`!`) with keys,
   events and quest items. Blue squares switch to the next map level. The round `?` beside the
   crosshair on the map explains these signs. Where the drawn map of a dungeon
@@ -267,6 +284,9 @@ By hand:
 - Bosses tick themselves off when they die. A click on a boss on the map or in the list ticks it
   off by hand, for your whole group. Shift-click a list entry to show it on the map, Alt-click a
   stop to show it to your group (a ring on their map for half a minute).
+- Since 1.8.0 a click on a raid boss with a guide (a small play sign in the list, and on its picture under the mouse) opens the
+  guide instead. A right-click on the map, or a click on the check at the end of its line in the list, ticks it off. "Click on
+  a boss" behind the gear button turns the two round.
 - In a group, the others can show on the map with a number in the room the game names for them and a
   legend with their names: "Show your group on the map (players with this addon)" behind the gear button,
   off at first since 1.7.3. This needs the addon on their side too. With "Rooms glow on the map"
@@ -320,6 +340,31 @@ run. In Stratholme the map picks the side by itself: on
 Crusader's Square the living side, on The Gauntlet the undead side, and a boss fight of the other side switches over
 as well. Own routes are never switched.
 
+## Boss guides
+
+Click a raid boss on the map or in the stop list, press the key "Show or hide the guide of the next boss" (Key Bindings, section
+AddOns) or type `/fdr guide`: the film starts, and "Back to the map" ends it.
+
+- **Player:** play and pause, back and forward by a step, and a bar with all steps and phases; a click on the bar or on a step
+  jumps there. The arrows beside the name of the boss lead to the boss before and after it.
+- **Your role:** the four signs above the steps choose whose tips you see. Your figure on the plan has a golden ring and shows what
+  your role does. Red areas: get out before they fill up. Green: safe. Blue: somebody has to stand in there.
+- **Replay:** the tab beside "Guide" plays one of the three fastest kills, at one, two or four times the speed. "Rankings" and
+  "Report" give you the links to Warcraft Logs, as the game cannot open web pages itself.
+- **Draw:** the pen opens the tools: point at a spot, pen, arrow, circle, text, the eight raid marks to drag onto the plan, eraser
+  and undo; the right mouse button removes with every tool. The speech bubble posts the short version of the tactics in the group
+  chat. A drawing belongs to its step and comes back with it, raid marks stay on all steps. It is kept until you clear it (on a
+  replay until an update brings new ones).
+- **Live:** if you lead the raid or the group, or are an assistant, you are live as soon as you draw: the others get a small note,
+  and with "Watch" they see your step, your playing and pausing and every stroke. Leader and assistants can join in and draw
+  along. The sign "Live" at the top names who is watching and switches to "Only for you". The note can be switched off
+  behind the gear button.
+- **Raid marks in the game:** "Place them in the game" opens a small bar: a click on a mark and one on the ground sets it, the row
+  below marks your target, a right-click removes. This works outside of combat only.
+- During a boss fight the game holds back messages between addons. A drawing goes out when the fight is over.
+
+Where all this comes from is under "Credits".
+
 ## Own routes
 
 "Edit" on a standard route creates a copy, the standard route itself stays unchanged.
@@ -337,7 +382,7 @@ Your own routes work for every dungeon: choose the dungeon and "New route".
 
 ## Commands
 
-`/fdr` shows or hides the map, `/fdr send` sends the active route to your group, `/fdr way` sets the
+`/fdr` shows or hides the map, `/fdr guide` the guide of the next raid boss (since 1.8.0), `/fdr send` sends the active route to your group, `/fdr way` sets the
 map pin at the entrance of the shown dungeon, `/fdr reset` clears the checkmarks and starts a new
 run, `/fdr pos` prints the position data, the state of the position in dungeons and the room the game reports,
 `/fdr trace` shows the latest position decisions (both help with bug reports),
@@ -424,6 +469,14 @@ through its texture coordinates (the space around it in `maps/*.blp` is clear si
 markers turned the same way when drawn, while everything saved keeps the coordinates of the drawn map. Where the
 rectangle cuts off Santiago's watermark, that piece of his picture stands upright in the lower left corner (since 1.7.4).
 
+The boss guides (since 1.8.0) are data, not films: `Data/Guides.lua` says what happens when and where, in seconds and yards,
+`GuideStage.lua` draws it from the game's own textures and frames, and the texts are in `Data/GuideTexts*.lua`, one file per
+language; the client keeps only its own. The arenas (`arenas/*.blp`) are the real places of the fights seen straight from above,
+drawn by the addon's own tool from the terrain, buildings and objects in the game's files. The portraits are drawn by the game. The
+replays (`Data/Replays.lua`) hold the way of every player, reduced to the points where it turns (at most 0.6 yards off the log) and
+packed five characters to a point; they are unpacked only when you open one. What the raid leader draws travels as short addon messages, only to the group, and the addon
+takes it only from the leader and the assistants.
+
 ## Credits
 
 The maps of the nine new dungeons and the two new raids are by Santiago Reyes; if you like them, have a look at his
@@ -462,6 +515,13 @@ and for the four bosses behind the gate of Vor'danaar Prison three more from Dec
 are searched over the walkable ground in the game's files. What the gate of Vor'danaar Prison needs, and that the last
 bosses of Hyjal Summit wait for all three wings, comes from the raid guides of
 [wowforever.be](https://wowforever.be/guides/raids/barrow-deeps/); no map or route from them.
+
+The replays of the fastest raids and the numbers behind the boss guides (which ability comes when, how far it reaches, where raids
+stand) come from public logs on [Warcraft Logs](https://forever.warcraftlogs.com/), through its interface for developers. Data ©
+Warcraft Logs, used with permission. The guides also follow the game's own spell data and the written guides and boss pages of
+Wowhead, method.gg, Icy Veins, Warcraft Tavern, Mobalytics, wowfguides.com, ConquestCapped, classicwowforever.com, forg.gg,
+umbralmarket.com, timesaver.gg, talentsforever.com, WarcraftDB and foreverchanges.pro: only facts were taken, such as what an ability
+does and what raids do about it. All texts, films, drawings, signs and the code are this addon's own.
 
 The position in dungeons uses the technique of the addon
 [Dungeon Maps Navigation](https://www.curseforge.com/wow/addons/dungeon-maps-navigation) by Stiven_RS: the game
@@ -504,4 +564,7 @@ file gives the new number the goals that classic-db has for the old one.
 The map pictures by Santiago Reyes in `ForeverDungeonRoutes/maps/` are not covered by the GPL, see
 [maps/CREDITS.txt](ForeverDungeonRoutes/maps/CREDITS.txt) for which ones they are. Neither are the map
 tiles in `ForeverDungeonRoutes/tiles/`, Blizzard Entertainment's art from the game files, see
-[tiles/CREDITS.txt](ForeverDungeonRoutes/tiles/CREDITS.txt).
+[tiles/CREDITS.txt](ForeverDungeonRoutes/tiles/CREDITS.txt), and the arenas of the boss guides in `ForeverDungeonRoutes/arenas/`,
+drawn from Blizzard's art, see [arenas/CREDITS.txt](ForeverDungeonRoutes/arenas/CREDITS.txt). The fight data in
+`ForeverDungeonRoutes/Data/Replays.lua` is © Warcraft Logs, see
+[Data/warcraftlogs/README.txt](ForeverDungeonRoutes/Data/warcraftlogs/README.txt).

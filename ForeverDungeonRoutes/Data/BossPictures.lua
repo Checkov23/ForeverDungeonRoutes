@@ -2,6 +2,7 @@
 -- The model of each boss for its picture on the map (creature display IDs, only models the WoW: Forever client
 -- 1.60.1.71091 has). WoW: Forever has no dungeon journal. From Blizzard's dungeon journal (JournalEncounterCreature,
 -- 12.1.0.69933) where it lists the fight, the others as OneForAll lists them (OneForAll © Smoergi).
+-- The Barrow Deeps and Hyjal Summit (since 1.8.0): the models the boss guides show, from Wowhead's pages for WoW: Forever.
 local _, DR = ...
 
 -- [encounterID] = display ID; all encounters of one boss share the model.
@@ -317,4 +318,28 @@ DR.BossPictures = {
 	[3495] = 1070, -- Infurnus
 	[3494] = 142840, -- Plunder
 	[3496] = 142837, -- Durgen Dirgehammer
+	-- instance 2981
+	[3337] = 136071, -- Bandalar
+	[3338] = 140148, -- Old Gloomlurker
+	[3339] = 136165, -- Time-Lost Battalion
+	[3340] = 140306, -- Sylvestris Dusksong
+	[3341] = 136065, -- Anara Chillwind
+	[3342] = 138023, -- Elder Minderel
+	[3343] = 136167, -- Tracker Stillwind
+	[3344] = 137771, -- Ancient of Decay
+	[3345] = 138177, -- Gharalis the Abyssal
+	[3346] = 136184, -- Kathris the Haunted
+	[3347] = 136171, -- Council of Thorns
+	[3348] = 146433, -- Nythus the Dreambound
+	[3349] = 136172, -- The Wild King
+	-- instance 3052
+	[3491] = 141938, -- Chillhowl
+	[3483] = 144287, -- Well of Sorrow
+	[3484] = 144670, -- Amethrax
+	[3489] = 144154, -- Khalith the Dreadspinner
+	[3486] = 145087, -- Elder Tangleclaw
+	[3485] = 105317, -- Ravus and Darlissa
+	[3487] = 142070, -- Del'lynar Songwood
+	[3490] = 142071, -- Sonya Darkhallow
+	[3488] = 144614, -- Umbrinoth
 }

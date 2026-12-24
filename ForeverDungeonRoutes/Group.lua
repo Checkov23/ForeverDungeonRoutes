@@ -98,6 +98,18 @@ local function sendState(force)
 	send(state)
 end
 
+-- When the group changes everybody asks at the same moment (rosterChanged): one answer for all of them, and not all answers
+-- at once (since 1.8.0). Forty players would else send forty messages each.
+local answering = false
+local function answerSoon()
+	if answering then return end
+	answering = true
+	C_Timer.After(0.5 + math.random() * 1.5, function()
+		answering = false
+		sendState(true)
+	end)
+end
+
 -- Rooms of the others on a floor: { { room, names = { name, ... } }, ... }.
 function Group:RoomsOn(key, floor)
 	local out, byRoom = {}, {}
@@ -224,6 +236,7 @@ local function rosterUnit(sender)
 	end
 	return nil
 end
+Group.RosterUnit = rosterUnit -- also for Board.lua
 
 maySendPosition = function()
 	if not DR.Share:Channel() then return false end
@@ -408,7 +421,7 @@ function Group:OnMessage(prefix, text, channel, sender)
 		end
 		DR:Fire("GROUP_ROOMS_CHANGED")
 	elseif f[1] == "W" then
-		sendState(true)
+		answerSoon()
 	elseif f[1] == "V" or f[1] == "U" or f[1] == "X" or f[1] == "Q" then
 		if channel ~= DR.Share:Channel() then return end
 		if f[1] == "V" then

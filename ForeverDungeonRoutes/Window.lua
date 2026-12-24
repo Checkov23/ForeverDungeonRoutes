@@ -34,6 +34,7 @@ local shown = {}       -- key, floor
 local following = true
 local chosenAt         -- time() when the player last chose a floor by hand (a boss fight then leaves it, since 1.3.0)
 local movedAt          -- and when the player last moved or zoomed the map by hand (since 1.7.3, centerOnRun)
+local guideOpen = false -- since 1.8.0 a boss guide (GuidePage.lua) stands where the map and the stops are
 local HAND_CHOICE = 30 -- for so many seconds after either the map is the player's, looking at something right now
 local rows = {}
 
@@ -175,7 +176,10 @@ local function layout()
 		frame.RouteButton:SetPoint("TOPRIGHT", map, "TOPRIGHT", -6, -6)
 		frame.RouteButton:SetWidth(210)
 	end
+	map:SetShown(not guideOpen)
+	if guideOpen then sidebar:Hide() end
 	styleOrnate()
+	if DR.GuidePage then DR.GuidePage:Place(side, top, bottom) end
 end
 
 -- Menus -------------------------------------------------------------------------------------
@@ -412,6 +416,10 @@ local function settingsList()
 		{ "bossPictures", L["Boss pictures on the map"] },
 		{ "showQuests", L["Quest goals on the map"], absent = not DR.QuestGoals },
 		{ "autoCheck", L["Tick off bosses automatically"] },
+		-- since 1.8.0; the other of the two is on the right mouse button (MapView.lua)
+		{ "bossClick", L["Click on a boss"], absent = not DR.GuidePage,
+			choices = { { "guide", L["Opens its guide"] }, { "done", L["Ticks it off"] } } },
+		{ "talks", L["Notify me when someone explains a boss to the group"], absent = not DR.BoardTools },
 		{ "onEnter", L["On entering a dungeon"], choices = { { "mini", L["Show the small map"] },
 			{ "window", L["Open the route map"] }, { "none", L["Show nothing"] } } },
 		{ "minimapButton", L["Button at the minimap"] },
@@ -604,6 +612,8 @@ function DR:ReportText()
 	lines[#lines + 1] = ("Settings: map from the game's minimap %s, controller mode %s, window style %s, quest goals %s"):format(
 		onOff(DR.db.gameMinimap), onOff(DR.ControllerUI()), tostring(DR.db.theme),
 		DR.QuestGoals and onOff(DR.db.showQuests ~= false) or "not loaded (restart needed)")
+	lines[#lines + 1] = "Boss guides: " .. (DR.guideError and "off after an error: " .. DR.guideError
+		or DR.GuidePage and "loaded" or "not loaded (restart needed)") -- since 1.8.0
 	if DR.Locator then lines[#lines + 1] = "Locator: " .. DR.Locator:Describe() end
 	if DR.Motion then
 		local history = DR.Motion.Trace()
@@ -625,6 +635,46 @@ function DR:ShowReport()
 end
 
 -- Stop list -----------------------------------------------------------------------------------
+
+-- The check and the play sign at the end of a row, as bright as the mouse asks for (since 1.8.0).
+local function paintRow(row)
+	row.Check:SetShown(row.done or row.over)
+	row.Check:SetAlpha(row.done and 1 or row.Tick.over and 0.75 or 0.28)
+	row.Check:SetDesaturated(not row.done)
+	local t = DR.Theme()
+	local c = (row.Guide.over or row.over and not row.Tick.over) and t.iconHover or t.icon
+	row.Guide.Icon:SetVertexColor(c[1], c[2], c[3], row.over and 1 or 0.55)
+end
+
+local function rowButton(row, onClick, tip)
+	local b = CreateFrame("Button", nil, row)
+	b:SetSize(18, ROW_HEIGHT)
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b:SetScript("OnClick", function(_, button)
+		if button == "RightButton" or IsAltKeyDown() or IsShiftKeyDown() then
+			row:GetScript("OnClick")(row, button) -- means the stop, as everywhere on its row
+		else
+			onClick()
+		end
+	end)
+	b:SetScript("OnEnter", function(self)
+		self.over, row.over = true, true
+		row.Hover:Show()
+		paintRow(row)
+		DR:Fire("HIGHLIGHT_STOP", row.index)
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		GameTooltip:SetText(tip(), 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function(self)
+		self.over, row.over = false, false
+		row.Hover:Hide()
+		paintRow(row)
+		DR:Fire("HIGHLIGHT_STOP", nil)
+		GameTooltip:Hide()
+	end)
+	return b
+end
 
 local function makeRow(index)
 	local row = CreateFrame("Button", nil, sidebar.List)
@@ -678,15 +728,31 @@ local function makeRow(index)
 	row.Check:SetTexture(MEDIA .. "check")
 	row.Check:SetSize(14, 14)
 	row.Check:SetPoint("RIGHT", -2, 0)
+	-- since 1.8.0 the check is a button of its own (faint under the mouse while the stop is open), as a click on the row
+	-- opens the guide of a boss that has one; the small play sign before it says which do
+	row.Tick = rowButton(row, function()
+		DR:ToggleStopDone(shown.key, DR:GetActiveRoute(shown.key), row.index)
+	end, function() return row.done and L["Remove the checkmark"] or L["Mark as done"] end)
+	row.Tick:SetPoint("RIGHT", 0, 0)
+	row.Guide = rowButton(row, function()
+		DR.GuidePage:Open(shown.key, DR:GetActiveRoute(shown.key), row.index)
+	end, function() return L["Open the boss guide"] end)
+	row.Guide:SetPoint("RIGHT", row.Tick, "LEFT", 0, 0)
+	row.Guide.Icon = row.Guide:CreateTexture(nil, "OVERLAY")
+	row.Guide.Icon:SetTexture(MEDIA .. "play")
+	row.Guide.Icon:SetSize(10, 10)
+	row.Guide.Icon:SetPoint("CENTER")
 
 	row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	row.Name:SetPoint("LEFT", row.Badge, "RIGHT", 6, 0)
-	row.Name:SetPoint("RIGHT", row.Check, "LEFT", -4, 0)
+	row.Name:SetPoint("RIGHT", row.Tick, "LEFT", -2, 0)
 	row.Name:SetJustifyH("LEFT")
 	row.Name:SetWordWrap(false)
 	DR.ThemeText(row.Name)
 
 	row:SetScript("OnEnter", function(self)
+		self.over = true
+		paintRow(self)
 		DR:Fire("HIGHLIGHT_STOP", self.index)
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:SetText(self.stopName, 1, 0.82, 0)
@@ -699,13 +765,16 @@ local function makeRow(index)
 		if self.questGoals then
 			DR.QuestGoals:AddLines(GameTooltip, self.questGoals)
 		end
-		GameTooltip:AddLine(L["Click: mark as done\nShift-click: show on map\nAlt-click: show to the group"], 0.4, 0.8, 1, true)
+		GameTooltip:AddLine(self.guided and L["Click: open the boss guide\nShift-click: show on map\nAlt-click: show to the group"]
+			or L["Click: mark as done\nShift-click: show on map\nAlt-click: show to the group"], 0.4, 0.8, 1, true)
 		if self.auto and DR.db.autoCheck then
 			GameTooltip:AddLine(L["Ticks itself off when the boss dies."], 0.6, 0.6, 0.6, true)
 		end
 		GameTooltip:Show()
 	end)
-	row:SetScript("OnLeave", function()
+	row:SetScript("OnLeave", function(self)
+		self.over = false
+		paintRow(self)
 		DR:Fire("HIGHLIGHT_STOP", nil)
 		GameTooltip:Hide()
 	end)
@@ -714,6 +783,8 @@ local function makeRow(index)
 			DR.Group:ShowStop(shown.key, DR:GetActiveRoute(shown.key), self.index)
 		elseif IsShiftKeyDown() or button == "RightButton" then
 			Window:FocusStop(self.index)
+		elseif self.guided and DR.GuidePage then
+			DR.GuidePage:Open(shown.key, DR:GetActiveRoute(shown.key), self.index)
 		else
 			DR:ToggleStopDone(shown.key, DR:GetActiveRoute(shown.key), self.index)
 		end
@@ -948,6 +1019,8 @@ local function refreshSidebar()
 		for i, stop in ipairs(route.stops) do
 			local row = rows[i] or makeRow(i)
 			row:SetHeight(height)
+			row.Tick:SetHeight(height)
+			row.Guide:SetHeight(height)
 			row.index = i
 			row.floor = stop.floor
 			row.stopName = DR:GetStopName(stop)
@@ -960,7 +1033,11 @@ local function refreshSidebar()
 			row.Number:SetText(labels[i])
 			row.Name:SetText(row.stopName)
 			local done = DR:IsStopDone(key, route, i)
-			row.Check:SetShown(done)
+			row.done = done
+			local guide = DR.Guide and DR.Guide:KeyOf(stop) ~= nil
+			row.guided = guide and DR.db.bossClick ~= "done"
+			row.Guide:SetShown(guide)
+			row.Name:SetPoint("RIGHT", guide and row.Guide or row.Tick, "LEFT", -2, 0)
 			row.questGoals = DR.db.showQuests ~= false and DR.QuestGoals and DR.QuestGoals:AtStop(key, stop) or nil
 			row.Quest:SetShown(row.questGoals ~= nil)
 			row.QuestEdge:SetShown(row.questGoals ~= nil)
@@ -974,6 +1051,7 @@ local function refreshSidebar()
 			else
 				row.Check:SetVertexColor(1, 1, 1)
 			end
+			paintRow(row)
 			row.Band:SetShown(orn ~= nil and (i == nextIndex or i % 2 == 0))
 			row.NextFill:SetShown(orn ~= nil and i == nextIndex)
 			row.NextBar:SetShown(orn ~= nil and i == nextIndex)
@@ -1296,7 +1374,9 @@ styleOrnate = function()
 			shadow:SetVertexColor(c[1], c[2], c[3], c[4])
 		end
 	end
-	frame.DungeonButton:SetShown(orn == nil)
+	frame.DungeonButton:SetShown(orn == nil and not guideOpen)
+	o.MapFrame:SetShown(not guideOpen)
+	o.MapEdge:SetShown(not guideOpen)
 	sidebar.Level:SetShown(orn == nil)
 	sidebar.Time:SetShown(orn == nil)
 	sidebar.TimeHover:SetShown(orn == nil)
@@ -1350,7 +1430,7 @@ local function refreshOrnate(dungeon, index)
 	local x = ORNATE_PAD
 	for i = 1, math.max(#floors, #o.Tabs) do
 		local tab = o.Tabs[i]
-		if several and i <= #floors then
+		if several and i <= #floors and not guideOpen then
 			tab = tab or makeTab(i)
 			tab.floor = floors[i]
 			tab.selected = i == index
@@ -1368,7 +1448,7 @@ local function refreshOrnate(dungeon, index)
 		end
 	end
 	local fits = several and x - 4 <= frame:GetWidth() - ORNATE_PAD
-	if several and not fits then
+	if several and not fits and not guideOpen then
 		for i = 1, #floors do o.Tabs[i]:Hide() end
 	end
 	return fits
@@ -1671,6 +1751,15 @@ function Window:GetFrame()
 	return frame
 end
 
+-- Since 1.8.0: a boss guide takes the place of the map with its floors and of the stops, and gives it back.
+function Window:SetGuide(on)
+	if not frame or guideOpen == on then return end
+	guideOpen = on
+	layout()
+	self:Refresh()
+	if not on then view:Layout() end
+end
+
 function Window:Refresh()
 	if not frame or not shown.key then return end
 	local dungeon = DR:GetDungeon(shown.key)
@@ -1698,9 +1787,10 @@ function Window:Refresh()
 	else
 		frame.FloorPrev:SetPoint("LEFT", frame.DungeonButton, "RIGHT", 8, 0)
 	end
-	frame.FloorPrev:SetShown(several and not tabs)
-	frame.FloorNext:SetShown(several and not tabs)
-	frame.FloorButton:SetShown(several and not tabs)
+	local choice = several and not tabs and not guideOpen
+	frame.FloorPrev:SetShown(choice)
+	frame.FloorNext:SetShown(choice)
+	frame.FloorButton:SetShown(choice)
 	if several then
 		frame.FloorButton.Text:SetText(index .. "/" .. #floors .. "  " .. DR:GetFloorName(shown.floor))
 		frame.FloorPrev:SetEnabled(index > 1)

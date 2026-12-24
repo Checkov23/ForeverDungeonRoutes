@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.8.0
+
+Click a boss and watch the fight: animated guides for all 23 raid bosses, replays of the fastest raids inside the game, and a
+plan your raid leader can draw on.
+
+- **Boss guides for Hyjal Summit, The Barrow Deeps and Onyxia's Lair:** click a boss on the map or in the stop list, and its
+  fight plays as a short film seen from above: the arena, the boss, its adds and a raid, every ability where and when it comes.
+  The steps beside it say what the boss does and what you do about it. Pause, or jump to any step.
+- **Tips for your role:** tank, healer, melee or ranged. The addon starts with the role you have in the group, and your own
+  figure on the plan has a golden ring. "In short" sums the fight up in a few lines; a button among the drawing tools posts them
+  in the group chat, for players without the addon.
+- **Replays of the fastest raids:** "Replay" plays the three fastest kills of each boss from the rankings of Warcraft Logs,
+  right inside the game, at up to four times the speed: who stood where, what the boss cast, who died when. The links below
+  lead to the report of the fight and to today's rankings. Every update brings the best kills of its day, these are from
+  December 24. Data © Warcraft Logs, used with permission.
+- **Draw the plan with your raid:** pen, arrow, circle, text and the eight raid marks, on every step of a guide and on the
+  replays. The raid leader and the assistants can go live: everyone in the raid with the addon gets a small note, joins with
+  one click and sees every step and every stroke at once. Alone you draw for yourself, and your plan is kept.
+- **Raid marks in the game:** a small bar with buttons that place the eight marks on the ground or on your target. The game
+  wants one click for each mark, so an addon cannot set them all at once.
+- **What changes for you:** a click on a raid boss opens its guide now. To tick the boss off, right-click it on the map, or
+  click the check at the end of its line in the stop list. If you like the old way better: gear button, "Click on a boss",
+  "Ticks it off". The bosses in dungeons have no guides yet and work as before.
+- New key binding "Show or hide the guide of the next boss" (Key Bindings, section AddOns), and the command `/fdr guide`.
+- While a boss fight runs, the game holds back the messages between addons. So drawing live is for the time before the pull and
+  between two attempts. Guides and replays work at any time.
+- Only players of your group or your guild can send you a route now, and the same route asks you once, however often it is sent.
+- Everything comes in every language of the game, with the names your client uses for bosses and spells.
+- The guides are written in our own words after public raid logs and written guides. The addon runs in a simulator of the game's
+  interface, we have not seen the guides in the game yet. If a step is wrong, tell us the boss and the step, and we fix it.
+- Should a guide stop with an error, the map comes back and the addon works as before until the next start. `/fdr report` then
+  names the error: please send it to us.
+
+**Quit the game completely and start it again:** this update brings many new files, and /reload does not load them.
+
 ## 1.7.5
 
 A steadier experimental dungeon locator: fewer large position jumps, movement constrained by terrain, and clearer diagnostics.

@@ -5,4 +5,7 @@
 	<Binding name="FOREVERDUNGEONROUTES_MINI" category="ADDONS">
 		ForeverDungeonRoutes:ToggleSmallMap()
 	</Binding>
+	<Binding name="FOREVERDUNGEONROUTES_GUIDE" category="ADDONS">
+		ForeverDungeonRoutes:ToggleGuide()
+	</Binding>
 </Bindings>

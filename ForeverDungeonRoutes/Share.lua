@@ -18,6 +18,8 @@ local TRANSFER_TIMEOUT = 120 -- seconds without a new piece before a transfer is
 local SEND_INTERVAL = 0.2
 local RETRY_THROTTLE = 1
 local RETRY_LOCKDOWN = 2
+local MOST_OFFERS = 5        -- so many wait while the dialog asks about another one
+local OURS = { PARTY = true, RAID = true, INSTANCE_CHAT = true, GUILD = true } -- a whisper or a channel can come from anybody
 
 -- Enum.SendAddonMessageResult in the Forever client (ChatConstantsDocumentation)
 local RESULT = Enum and Enum.SendAddonMessageResult or {}
@@ -30,6 +32,9 @@ DR.Share = Share
 
 local queue = {}
 local sending = false
+local resting = {} -- [prefix] = true while the game takes no message of it; it counts them for each prefix apart
+local idle = false -- everything that waits belongs to a part of the addon that rests
+local turns, turn = {}, 0 -- [prefix] = when its last message went out, counted in messages
 local transfers = {} -- [sender .. transfer] = { sender, key, name, parts, pieces, got, time }
 local offers = {}    -- offers waiting for the dialog
 
@@ -52,8 +57,7 @@ local function inLockdown()
 end
 
 local function pump()
-	local item = queue[1]
-	if not item then
+	if not queue[1] then
 		sending = false
 		return
 	end
@@ -61,15 +65,43 @@ local function pump()
 		C_Timer.After(RETRY_LOCKDOWN, pump)
 		return
 	end
-	local result = DR.Safe(C_ChatInfo.SendAddonMessage(item.prefix or PREFIX, item.text, item.channel, item.target))
+	-- the parts of the addon take turns, each with its first message (since 1.8.0): the many of one do not hold up the others
+	local at
+	for i, item in ipairs(queue) do
+		local prefix = item.prefix or PREFIX
+		if not resting[prefix] and (not at or (turns[prefix] or 0) < (turns[queue[at].prefix or PREFIX] or 0)) then at = i end
+	end
+	idle = at == nil
+	if idle then return end -- goes on with the first that has rested enough
+	local item = queue[at]
+	local prefix, text = item.prefix or PREFIX, item.text
+	turn = turn + 1
+	turns[prefix] = turn
+	if type(text) == "function" then text = text() end -- made in the moment it goes out (Board.lua)
+	if not text then
+		table.remove(queue, at)
+		pump()
+		return
+	end
+	local result = DR.Safe(C_ChatInfo.SendAddonMessage(prefix, text, item.channel, item.target))
 	if result == SUCCESS or result == true then
-		table.remove(queue, 1)
+		table.remove(queue, at)
 		if item.done then
 			DR:Print(item.done)
 		end
 		C_Timer.After(SEND_INTERVAL, pump)
-	elseif THROTTLE[result] or result == LOCKDOWN then
-		C_Timer.After(result == LOCKDOWN and RETRY_LOCKDOWN or RETRY_THROTTLE, pump)
+	elseif result == LOCKDOWN then
+		C_Timer.After(RETRY_LOCKDOWN, pump)
+	elseif THROTTLE[result] then
+		resting[prefix] = true
+		C_Timer.After(RETRY_THROTTLE, function()
+			resting[prefix] = nil
+			if idle then
+				idle = false
+				pump()
+			end
+		end)
+		C_Timer.After(0.05, pump)
 	elseif item.quiet then
 		-- the route list talks in the background: a whisper to someone gone offline only drops its messages
 		local target = item.target
@@ -89,8 +121,8 @@ local function enqueue(channel, texts, done, prefix, target, latestKey)
 		queue[#queue + 1] = { channel = channel, text = text, done = i == #texts and done or nil,
 			prefix = prefix, target = target, quiet = prefix ~= nil, latestKey = latestKey }
 	end
-	if not sending then
-		sending = true
+	if not sending or idle then
+		sending, idle = true, false
 		pump()
 	end
 end
@@ -102,7 +134,8 @@ function Share:Queue(prefix, channel, texts, target)
 end
 
 -- A live position is obsolete as soon as a newer one exists. Replace the one pending item instead of building a
--- backlog behind the route and room messages. Items already sent cannot arrive twice through this queue.
+-- backlog behind the route and room messages. Items already sent cannot arrive twice through this queue. The text can
+-- also be a function that makes it when the message goes out (since 1.8.0).
 function Share:Latest(prefix, channel, text, key)
 	for _, item in ipairs(queue) do
 		if item.prefix == prefix and item.latestKey == key then
@@ -111,6 +144,15 @@ function Share:Latest(prefix, channel, text, key)
 		end
 	end
 	enqueue(channel, { text }, nil, prefix, nil, key)
+end
+
+-- How many messages of a part of the addon still wait here.
+function Share:Pending(prefix)
+	local n = 0
+	for _, item in ipairs(queue) do
+		if item.prefix == prefix then n = n + 1 end
+	end
+	return n
 end
 
 function Share:CancelLatest(prefix, key)
@@ -182,7 +224,11 @@ end
 -- Posts the boss order in the group chat; outside a group only the player sees it.
 function Share:PostOrder(key, route)
 	if not key or not route then return false end
-	local lines = self:OrderLines(key, route)
+	return self:PostLines(self:OrderLines(key, route))
+end
+
+-- Lines into the chat of the group (also the tactics of a boss guide, GuidePage.lua).
+function Share:PostLines(lines)
 	local channel = self:Channel()
 	if not channel then
 		DR:Print(L["Not in a group, only you see this:"])
@@ -227,8 +273,17 @@ local function showNextOffer()
 	DR.Dialog.Confirm(offer.title, offer.text, offer.accept, offer.acceptText)
 end
 
+-- The same question twice is one, about the newest route.
 local function offer(o)
+	for i = #offers, 1, -1 do
+		if offers[i].text == o.text then table.remove(offers, i) end
+	end
+	if DR.Dialog.GetText() == o.text then
+		DR.Dialog.Confirm(o.title, o.text, o.accept, o.acceptText)
+		return
+	end
 	table.insert(offers, o)
+	if #offers > MOST_OFFERS then table.remove(offers, 1) end
 	showNextOffer()
 end
 
@@ -305,6 +360,7 @@ function Share:OnMessage(prefix, text, channel, sender)
 	if prefix ~= PREFIX or type(text) ~= "string" or type(sender) ~= "string" or isMe(sender) then
 		return
 	end
+	if not OURS[DR.Safe(channel) or ""] then return end
 	local f = {}
 	for field in (text .. "\t"):gmatch("([^\t]*)\t") do
 		f[#f + 1] = field
