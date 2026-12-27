@@ -1,8 +1,8 @@
 local _, DR = ...
 local L = DR.L
 
--- Quest goals on the map (since 1.6.0). For the quests in the player's log, where in the
--- dungeon to find what they ask for: a yellow dot at each place, a yellow mark on a stop whose boss is a goal, and in
+-- Quest goals on the map (since 1.6.0). For the quests in the player's log, where in the dungeon to find what they ask
+-- for: a dot at each place, a mark on a stop whose boss is a goal, each quest in a color of its own (since 1.8.1), and in
 -- the tooltips the goals with the progress the game tells. The places come from the CMaNGOS world database (classic
 -- 1.12, Data/Quests.lua); Forever may have moved some. Forever's own quests (the new dungeons since the quest work of
 -- 04.12.2026, and since 05.12.2026 some new quests in classic dungeons whose goal a boss drops) come from a table
@@ -18,6 +18,21 @@ DR.QuestGoals = QuestGoals
 
 local THROTTLE = 0.3 -- seconds: the quest log reports often (each quest item looted), the map follows at most this often
 local GRID = 200     -- places of different goals closer than 1/200 of the map (5 pixels of the large map) are one dot
+
+-- One color for each quest with an open goal in the dungeon (since 1.8.1, a wish on CurseForge: with several quests in the
+-- log all dots were yellow). The first has the game's quest yellow, so with one quest all is as before; the others stand
+-- apart from it and from each other on the drawn maps and on the minimap pictures. A ninth quest begins again.
+local COLORS = {
+	{ 1.00, 0.82, 0.00 }, -- quest yellow
+	{ 0.30, 0.74, 1.00 }, -- light blue
+	{ 1.00, 0.42, 0.80 }, -- pink
+	{ 0.62, 0.95, 0.20 }, -- lime
+	{ 1.00, 0.48, 0.12 }, -- orange
+	{ 0.72, 0.56, 1.00 }, -- violet
+	{ 0.35, 0.95, 0.88 }, -- turquoise
+	{ 1.00, 0.30, 0.26 }, -- red
+}
+local slots = {}     -- [dungeonKey] = { [questID] = number of its color }
 
 local cache = {}     -- [dungeonKey] = the quests of the log with goals there, worked out once per change of the log
 local drawn = {}     -- [dungeonKey] = what the map shows of them (shown): the map is drawn again only when it changes
@@ -254,6 +269,30 @@ local function shown(list)
 	return table.concat(parts, "|")
 end
 
+-- Gives the quests with an open goal their colors: a quest keeps its color as long as it has one, whatever else is
+-- accepted or done meanwhile; a new one takes the first color that is free.
+local function giveColors(key, list)
+	local before, now, used, new = slots[key] or {}, {}, {}, {}
+	for _, quest in ipairs(list) do
+		local open = false
+		for _, goal in ipairs(quest.goals) do
+			open = open or not goal.done
+		end
+		local slot = open and before[quest.id]
+		if slot then
+			now[quest.id], used[slot] = slot, true
+		elseif open then
+			new[#new + 1] = quest.id
+		end
+	end
+	local slot = 1
+	for _, id in ipairs(new) do
+		while used[slot] do slot = slot + 1 end
+		now[id], used[slot] = slot, true
+	end
+	slots[key] = now
+end
+
 -- The quests of the log with goals in this dungeon, each with its goals and what the game says about them:
 -- { { id, key, title, complete, goals = { { kind, count, n, of, item, stops, pts, quest, index, done, known, how,
 --   text, have, need }, ... } }, ... }
@@ -277,9 +316,28 @@ function QuestGoals:Active(key)
 		end
 		table.sort(list, function(a, b) return a.id < b.id end)
 	end
+	giveColors(key, list)
 	cache[key] = list
 	drawn[key] = drawn[key] or shown(list)
 	return list
+end
+
+-- The color of a quest on the map and in the tooltips (since 1.8.1).
+local function colorOf(quest)
+	local slot = slots[quest.key] and slots[quest.key][quest.id] or 1
+	return COLORS[(slot - 1) % #COLORS + 1]
+end
+
+-- The colors of the quests a dot or mark stands for, in the order of its goals: at most three, the tooltip names them all.
+function QuestGoals:Colors(goals)
+	local colors, seen = {}, {}
+	for _, goal in ipairs(goals) do
+		if not seen[goal.quest.id] and #colors < 3 then
+			seen[goal.quest.id] = true
+			colors[#colors + 1] = colorOf(goal.quest)
+		end
+	end
+	return colors[1], colors[2], colors[3]
 end
 
 -- Whether a quest of the log still needs something in this dungeon (its dots and marks, the line in the key to the signs).
@@ -409,16 +467,17 @@ local function levelsOf(key, goal, route)
 	return list
 end
 
--- The goals in a tooltip: the quest's title in yellow, below each goal with the game's words and progress (or the
--- count in the bags), or a line saying the progress is unknown. With a floor (the "!", since 1.6.0) a goal that shows
--- only on other levels of the map says which.
+-- The goals in a tooltip: the quest's title in the color of its dots (since 1.8.1), below each goal with the game's words
+-- and progress (or the count in the bags), or a line saying the progress is unknown. With a floor (the "!", since 1.6.0) a
+-- goal that shows only on other levels of the map says which.
 function QuestGoals:AddLines(tooltip, goals, floor, route)
 	local last
 	for _, old in ipairs(goals) do
 		local goal = fresh(old)
 		if goal.quest.id ~= last then
 			last = goal.quest.id
-			tooltip:AddLine(goal.quest.title or L["Quest"], 1, 0.82, 0, true)
+			local color = colorOf(goal.quest)
+			tooltip:AddLine(goal.quest.title or L["Quest"], color[1], color[2], color[3], true)
 		end
 		local text = goal.known and goal.text
 		if goal.known and not text and goal.have and goal.need then

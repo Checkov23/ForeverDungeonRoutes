@@ -75,7 +75,7 @@ local MEMBER_COLOR = { 0.45, 0.78, 1.00 } -- rooms of the others in the group
 local MEMBER_ALPHA = 0.45
 local OWN_COLOR = { 0.40, 0.95, 0.55 }    -- the own marker (since 1.3.2), a colour no other sign on the map has
 local LOCK_COLOR = { 1.00, 0.84, 0.36 }   -- the padlock, gold like the "?" and the crosshair
-local QUEST_COLOR = { 1.00, 0.82, 0.00 }  -- since 1.6.0 the goals of the quests in the log (Quests.lua): the game's quest yellow
+local QUEST_COLOR = { 1.00, 0.82, 0.00 }  -- since 1.6.0 the "!" of the quest goals: the game's quest yellow (their dots: PaintQuestMark)
 local QUEST_DOT, QUEST_DOT_SMALL = 11, 8  -- a place of a goal on the map, on a map narrower than QUEST_WIDE the smaller
 local QUEST_WIDE = 500
 
@@ -284,6 +284,39 @@ local function showBossPicture(pin, display)
 	return true
 end
 
+-- The mark of quest goals, a dot on the map or the small one at a stop, in the color of its quest (since 1.8.1,
+-- QuestGoals:Colors in Quests.lua); without goals it hides. Where several quests need the same place or boss, the second
+-- takes the right half of the mark, with a third the two share it. These quarters come only where they are needed and hang
+-- on the mark, so they have its size. sub: the sublevel to draw them on, above the mark's own.
+function DR.PaintQuestMark(mark, goals, sub)
+	local frame = mark:GetParent()
+	local first, second, third
+	if goals then
+		first, second, third = DR.QuestGoals:Colors(goals)
+		mark:SetVertexColor(first[1], first[2], first[3], 1)
+	end
+	mark:SetShown(goals ~= nil)
+	if second and not frame.questUpper then
+		for name, quarter in pairs({ questUpper = { 0, 0.5, "TOP", "RIGHT" }, questLower = { 0.5, 1, "CENTER", "BOTTOMRIGHT" } }) do
+			local part = frame:CreateTexture(nil, "OVERLAY", nil, sub)
+			part:SetTexture(MEDIA .. "circle")
+			part:SetTexCoord(0.5, 1, quarter[1], quarter[2])
+			part:SetPoint("TOPLEFT", mark, quarter[3])
+			part:SetPoint("BOTTOMRIGHT", mark, quarter[4])
+			frame[name] = part
+		end
+	end
+	if frame.questUpper then
+		frame.questUpper:SetShown(second ~= nil)
+		frame.questLower:SetShown(second ~= nil)
+	end
+	if second then
+		third = third or second
+		frame.questUpper:SetVertexColor(second[1], second[2], second[3], 1)
+		frame.questLower:SetVertexColor(third[1], third[2], third[3], 1)
+	end
+end
+
 -- A stop with the picture of its boss is larger, its number in the small sign at the upper left; without, as before.
 local function layoutStopPin(pin, picture)
 	if pin.picture == picture then return end
@@ -358,17 +391,16 @@ local function createStopPin(view)
 	pin.Check:SetTexture(MEDIA .. "check")
 	pin.Check:SetSize(18, 18)
 	pin.Check:SetPoint("CENTER", 8, -8)
-	-- since 1.6.0 a quest of the player's log needs this boss (Quests.lua): a yellow dot at the upper right, as the
-	-- places of the other goals on the map
-	pin.QuestEdge = pin:CreateTexture(nil, "OVERLAY", nil, 6)
+	-- since 1.6.0 a quest of the player's log needs this boss (Quests.lua): a dot at the upper right, as the places of the
+	-- other goals on the map (its color, and on sublevel 7 those of more quests: PaintQuestMark)
+	pin.QuestEdge = pin:CreateTexture(nil, "OVERLAY", nil, 5)
 	pin.QuestEdge:SetTexture(MEDIA .. "circle")
 	pin.QuestEdge:SetSize(12, 12)
 	pin.QuestEdge:SetVertexColor(0.05, 0.04, 0.02, 0.95)
-	pin.Quest = pin:CreateTexture(nil, "OVERLAY", nil, 7)
+	pin.Quest = pin:CreateTexture(nil, "OVERLAY", nil, 6)
 	pin.Quest:SetTexture(MEDIA .. "circle")
 	pin.Quest:SetSize(8, 8)
 	pin.Quest:SetPoint("CENTER", 8, 8)
-	pin.Quest:SetVertexColor(QUEST_COLOR[1], QUEST_COLOR[2], QUEST_COLOR[3], 1)
 	pin.QuestEdge:SetPoint("CENTER", pin.Quest)
 	pin.Quest:Hide()
 	pin.QuestEdge:Hide()
@@ -425,7 +457,7 @@ local function createNotePin(view)
 	return pin
 end
 
--- A place of a quest goal (since 1.6.0, Quests.lua): a yellow dot with a dark edge; the mouse on it names the quest and
+-- A place of a quest goal (since 1.6.0, Quests.lua): a dot with a dark edge; the mouse on it names the quest and
 -- the goal with its progress. A press goes on to the map below (as on the start of the route), so the map can still be
 -- dragged over the dots and Shift-click still sets the own marker there.
 local function questOnEnter(pin)
@@ -452,7 +484,6 @@ local function createQuestPin(view)
 	pin.Edge:SetVertexColor(0.05, 0.04, 0.02, 0.9)
 	pin.Fill = pin:CreateTexture(nil, "OVERLAY")
 	pin.Fill:SetTexture(MEDIA .. "circle")
-	pin.Fill:SetVertexColor(QUEST_COLOR[1], QUEST_COLOR[2], QUEST_COLOR[3], 1)
 	pin:SetScript("OnEnter", questOnEnter)
 	pin:SetScript("OnLeave", GameTooltip_Hide)
 	return pin
@@ -551,7 +582,7 @@ local function legendOnEnter(button)
 		GameTooltip:AddLine(text, 0.9, 0.9, 0.9, true)
 	end
 	if View.questOpen and DR.db.showQuests ~= false then -- since 1.6.0 (Quests.lua)
-		GameTooltip:AddLine(L["Yellow dot: what a quest in your log needs; on a stop: that boss"], 0.9, 0.9, 0.9, true)
+		GameTooltip:AddLine(L["Colored dot: what a quest in your log needs, each quest in its own color; on a stop: that boss"], 0.9, 0.9, 0.9, true)
 	end
 	GameTooltip:AddLine(L["Hover over a stop for its tips"], 0.4, 0.8, 1, true)
 	-- since 1.5.5 the key to the own marker stands here only: the band at the top of the map that told it from 1.3.2
@@ -570,7 +601,7 @@ local function questToggleOnEnter(button)
 		GameTooltip:AddLine(L["Click to show where in this dungeon to find what the quests in your log need."], 0.9, 0.9, 0.9, true)
 	else
 		GameTooltip:SetText(L["Quest goals shown"], 1, 1, 1)
-		GameTooltip:AddLine(L["Yellow dots: where in this dungeon to find what the quests in your log need. Click to hide them."],
+		GameTooltip:AddLine(L["Dots: where in this dungeon to find what the quests in your log need, each quest in its own color. Click to hide them."],
 			0.9, 0.9, 0.9, true)
 	end
 	local goals = DR.QuestGoals and View.key and DR.QuestGoals:Open(View.key) or {}
@@ -2566,7 +2597,7 @@ function View:AddPins()
 			pin.Glow:SetVertexColor(1, 0.85, 0.4, 0.55)
 			pin.Glow:SetShown(pin.isNext)
 			pin.questGoals = quests and quests:AtStop(key, stop) or nil
-			pin.Quest:SetShown(pin.questGoals ~= nil)
+			DR.PaintQuestMark(pin.Quest, pin.questGoals, 7)
 			pin.QuestEdge:SetShown(pin.questGoals ~= nil)
 			self:PlacePin(pin, stop.x, stop.y)
 		end
@@ -2592,11 +2623,12 @@ function View:AddPins()
 	end
 end
 
--- The places of the open quest goals on this floor (since 1.6.0, Quests.lua): a yellow dot each, smaller on a narrow map.
+-- The places of the open quest goals on this floor (since 1.6.0, Quests.lua): a dot each, smaller on a narrow map.
 function View:AddQuestPins()
 	for _, place in ipairs(DR.QuestGoals:Places(self.key, self.floor, self.route)) do
 		local pin = acquire(self, self.questPins, "numQuests", createQuestPin)
 		pin.goals, pin.boss = place.goals, place.boss
+		DR.PaintQuestMark(pin.Fill, place.goals, 1)
 		self:PlacePin(pin, place.u, place.v)
 	end
 	self.questDot = nil -- the dots just placed get their size

@@ -710,7 +710,7 @@ local function makeRow(index)
 	row.Number:SetPoint("CENTER", row.Badge, "CENTER", 0, 0)
 	DR.ThemeText(row.Number)
 
-	-- since 1.6.0 a quest of the log needs this boss (Quests.lua): the yellow dot of the map, at the number
+	-- since 1.6.0 a quest of the log needs this boss (Quests.lua): the dot of the map, at the number
 	row.QuestEdge = row:CreateTexture(nil, "OVERLAY", nil, 1)
 	row.QuestEdge:SetTexture(MEDIA .. "circle")
 	row.QuestEdge:SetSize(9, 9)
@@ -721,7 +721,6 @@ local function makeRow(index)
 	row.Quest:SetTexture(MEDIA .. "circle")
 	row.Quest:SetSize(6, 6)
 	row.Quest:SetPoint("CENTER", row.QuestEdge)
-	row.Quest:SetVertexColor(1, 0.82, 0, 1)
 	row.Quest:Hide()
 
 	row.Check = row:CreateTexture(nil, "OVERLAY")
@@ -1039,7 +1038,7 @@ local function refreshSidebar()
 			row.Guide:SetShown(guide)
 			row.Name:SetPoint("RIGHT", guide and row.Guide or row.Tick, "LEFT", -2, 0)
 			row.questGoals = DR.db.showQuests ~= false and DR.QuestGoals and DR.QuestGoals:AtStop(key, stop) or nil
-			row.Quest:SetShown(row.questGoals ~= nil)
+			DR.PaintQuestMark(row.Quest, row.questGoals, 3)
 			row.QuestEdge:SetShown(row.questGoals ~= nil)
 			if orn then
 				-- the next stop on a warm row of its own (nextBase), the others banded

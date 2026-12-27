@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.8.1
+
+Every quest in its own color, and fresh replays of the fastest raids.
+
+- **A color for each quest:** with several quests in your log, all their dots on the map were yellow. Now each quest has its
+  own color, on the map, at its bosses, in the stop list and in the tooltips. Point at the "!" on the map to see which color
+  belongs to which quest. Where two quests need the same place, the dot is split and shows both colors. With only one quest
+  everything stays yellow, and a quest keeps its color while you finish the others.
+- **Fresh replays:** the three fastest kills of every raid boss from the rankings of Warcraft Logs of December 27. 18 of the 69
+  fights are new. Data © Warcraft Logs, used with permission.
+- No new files: coming from 1.8.0, /reload is enough. Coming from an older version, quit the game completely and start it again.
+
 ## 1.8.0
 
 Click a boss and watch the fight: animated guides for all 23 raid bosses, replays of the fastest raids inside the game, and a

@@ -203,14 +203,15 @@ replace them.
 - The weekly quest of Booty Bay on the screen (since 1.3.14, level 60): a very small display of which quest Pix
   Xizzix has this week, whether you have accepted it and which of its three dungeons are done. Drag it where you
   like; the X hides it until next week, a right-click on the X switches it off.
-- Quest goals on the map (since 1.6.0): for the quests in your quest log, yellow dots mark where in the
-  dungeon to find what they need, and a stop whose boss a quest needs gets a yellow dot at its corner, on the
-  map and in the stop list. Hover for the quest and your progress. The "!" left of the padlock stands in every
+- Quest goals on the map (since 1.6.0): for the quests in your quest log, dots mark where in the dungeon to
+  find what they need, and a stop whose boss a quest needs gets a dot at its corner, on the map and in the stop
+  list. Since 1.8.1 each quest has its own color, the first one yellow; a dot for two quests is split and shows
+  both. Hover for the quest and your progress. The "!" left of the padlock stands in every
   dungeon with quest goals: it lists the quests of your log that still need something there and shows or hides
   the goals, as does a Shift-click on the minimap button. The places come from the CMaNGOS world database for
   classic WoW, so in WoW: Forever some may differ or be missing. The quests of the nine new dungeons, and seven new
   Forever quests in classic dungeons whose goal a boss drops, come from Forever quest databases, with no places: their
-  bosses get the yellow dot at their stop, and goals without a boss stand only in the list at the "!". Many of the
+  bosses get the dot at their stop, and goals without a boss stand only in the list at the "!". Many of the
   tier 0.5 (dungeon set 2) quests and a few other classic quests, which WoW: Forever also has under a new number or
   as a version for the other faction, show the goals of the classic quest under the new number too. The raids have
   no quest goals yet.
