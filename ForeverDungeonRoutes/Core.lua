@@ -25,6 +25,12 @@ local DB_DEFAULTS = {
 	miniSolid = false,  -- the small map always fully visible, not only under the mouse (since 1.7.3, issue 4 on GitHub)
 	centerMap = false,  -- the map opens closer, on the player's room or the next boss, and moves along (since 1.7.3, two
 	                    -- wishes on CurseForge; Window.lua, centerOnRun)
+	centerMe = true,    -- the own arrow stays in the middle of the map with every step (since 1.8.2, a wish on CurseForge;
+	                    -- Window.lua, keeping; gear button and right click on the crosshair). On from the start, but there
+	                    -- is an arrow only with locate: without it this does nothing (DR:CentersMe), nor where that finds
+	                    -- no place (Window.lua, knowsArrow)
+	centerZoom = 2,     -- how close the map is then: 1 the whole map, up to 4, as last set by the wheel
+	centerMeTold = false, -- whether the chat has said once that the map does this, and how to switch it off
 	autoCheck = true,   -- tick bosses off when the game reports the kill
 	bossClick = "guide", -- since 1.8.0 what a click on a boss with a guide does: "guide" (opens it, the right button
 	                    -- ticks the boss off) or "done" (the other way round, as before 1.8.0)
@@ -187,6 +193,40 @@ function DR.UpgradeCharacter(cdb)
 	end
 end
 
+-- Whether the map keeps the own arrow in its middle (setting centerMe): only with the own position, else there is none.
+function DR:CentersMe()
+	return self.db.centerMe and self.db.locate ~= false and self.Locator ~= nil
+end
+
+-- What the experimental position does and that the group sees it, below the line why the addon asks (first); only a click on
+-- "Try it" switches it on, and where the player asked for the arrow in the middle of the map (centers) that too. Asked this
+-- way once, the addon does not come up with it by itself any more.
+local function offerPosition(first, centers)
+	positionPromptPending = false
+	DR.db.positionPromptShown = true
+	DR.Dialog.Confirm(L["Forever Dungeon Routes"],
+		first
+			.. "\n" .. L["Find your position in the dungeon again, and see group members who also use this feature."]
+			.. "\n" .. L["Your position is shared only with your group, only while someone is watching this dungeon. Nothing is stored."]
+			.. "\n" .. L["You can switch it anytime: %s > %s."]:format(L["Settings"], L["My position in dungeons (experimental)"])
+			.. "\n" .. L["Problems? Please report them with /fdr report."],
+		function()
+			DR.db.locate = true
+			if centers then DR.db.centerMe = true end
+			DR:Fire("SETTINGS_CHANGED", "locate")
+			-- the question may have come from the map of another dungeon: to the player's, like the click with the position on.
+			-- With the map closed before the answer there is nothing to move: once opened it finds the player by itself
+			if centers and DR.Window:IsShown() and DR.Window:GetShownKey() ~= DR.currentKey then DR:Redetect() end
+		end, L["Try it"], L["Not now"], "navigation")
+end
+
+-- The player wants the own arrow in the middle of the map (DR:SetCenterMe, since 1.8.2), but the position that puts it there is
+-- off. An open dialog stays: the player asked with a click and can do so again.
+function DR:AskForPosition()
+	if self.db.locate ~= false or not self.Locator or self.Dialog.IsShown() then return end
+	offerPosition(L["Your arrow on the map needs your position in the dungeon, and that is switched off."], true)
+end
+
 -- One explicit invitation after the update. If another dialog is open, wait rather than replace it;
 -- only an actually shown invitation is remembered, and accepting it is the only thing that turns locating on.
 function DR:OfferPositionNavigation()
@@ -199,18 +239,7 @@ function DR:OfferPositionNavigation()
 		C_Timer.After(3, function() DR:OfferPositionNavigation() end)
 		return
 	end
-	positionPromptPending = false
-	self.db.positionPromptShown = true
-	self.Dialog.Confirm(L["Forever Dungeon Routes"],
-		L["Try experimental dungeon navigation?"]
-			.. "\n" .. L["Find your position in the dungeon again, and see group members who also use this feature."]
-			.. "\n" .. L["Your position is shared only with your group, only while someone is watching this dungeon. Nothing is stored."]
-			.. "\n" .. L["You can switch it anytime: %s > %s."]:format(L["Settings"], L["My position in dungeons (experimental)"])
-			.. "\n" .. L["Problems? Please report them with /fdr report."],
-		function()
-			DR.db.locate = true
-			DR:Fire("SETTINGS_CHANGED", "locate")
-		end, L["Try it"], L["Not now"], "navigation")
+	offerPosition(L["Try experimental dungeon navigation?"])
 end
 
 -- Progress older than this is considered a finished run and is cleared on the next visit.

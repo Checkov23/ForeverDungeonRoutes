@@ -19,6 +19,14 @@ local HELD_ALPHA = 0.45     -- the own place kept through a fight or, since 1.4.
 local GLIDE = 0.1           -- seconds: in this time the drawn arrow closes about two thirds of the way to a new place
 local GLIDE_TURN = 0.08     -- seconds: the same for its turn
 local GLIDE_JUMP = 0.20     -- map widths: a new place farther than this is a jump (another floor, a long gap), no walk
+-- Since 1.8.2 (a wish on CurseForge) the map can keep the own arrow in its middle, like the game's minimap (setting
+-- centerMe, View:KeepPlayer): the arrow stands still and the map glides along under it.
+local KEEP = 0.4            -- seconds: so far the arrow is behind its place meanwhile (follow), calmer, as the whole map moves
+local PING_EDGE = 22        -- pixels: the ring of a stop shown to the group stays so far inside the picture (PlacePing)
+local KEEP_PAN = 0.25       -- seconds: the same for the way of the map to an arrow that is not in its middle yet
+local KEEP_STAND = 2.5      -- yards: so far the place found for a standing player may waver before the map moves again
+local KEEP_COLOR = { 0.45, 0.80, 1.00 } -- the crosshair while the map does this (else gold), like the glow of the arrow
+local MOUSE_RESTS = 0.1     -- seconds without a move of the mouse: signs passing under it show no tooltip then
 local PLAYER_ARROW = "Interface\\Minimap\\MinimapArrow" -- since 1.5.0 the arrow of the game's minimap for the player
 local PLAYER_ARROW_SIZE = 38                          -- its size (the marker of the player is 28)
 local PLAYER_GLOW = { 0.55, 0.85, 1.00, 0.65 }        -- and the soft glow under it
@@ -147,6 +155,20 @@ local function pinMouseUp(pin)
 	if pin.dragging then
 		DR.Editor:StopDrag(pin)
 	end
+end
+
+-- The tooltip of a sign (show), but not of one that only passes under a resting mouse, while the map glides along with the
+-- player (KeepPlayer, since 1.8.2): the own position rests while a tooltip is shown (Locator.lua), so the map would stop at
+-- the first boss it brings to the mouse. Such a sign waits until the mouse moves (WatchMouse).
+local function onEnter(pin, show)
+	pin:SetScript("OnEnter", function(sign)
+		local x, y = GetCursorPosition()
+		if View.keep and x == View.mouseX and y == View.mouseY and GetTime() - View.mouseAt > MOUSE_RESTS then
+			View.passing = sign
+		else
+			show(sign)
+		end
+	end)
 end
 
 local function stopOnEnter(pin)
@@ -405,7 +427,7 @@ local function createStopPin(view)
 	pin.Quest:Hide()
 	pin.QuestEdge:Hide()
 	pin.picture = false
-	pin:SetScript("OnEnter", stopOnEnter)
+	onEnter(pin, stopOnEnter)
 	pin:SetScript("OnLeave", stopOnLeave)
 	pin:SetScript("OnMouseDown", pinMouseDown)
 	pin:SetScript("OnMouseUp", pinMouseUp)
@@ -449,7 +471,7 @@ local function createNotePin(view)
 	pin.Label = pin:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	pin.Label:SetPoint("CENTER", 0, 0)
 	pin.Label:SetText("!")
-	pin:SetScript("OnEnter", noteOnEnter)
+	onEnter(pin, noteOnEnter)
 	pin:SetScript("OnLeave", GameTooltip_Hide)
 	pin:SetScript("OnMouseDown", pinMouseDown)
 	pin:SetScript("OnMouseUp", pinMouseUp)
@@ -484,7 +506,7 @@ local function createQuestPin(view)
 	pin.Edge:SetVertexColor(0.05, 0.04, 0.02, 0.9)
 	pin.Fill = pin:CreateTexture(nil, "OVERLAY")
 	pin.Fill:SetTexture(MEDIA .. "circle")
-	pin:SetScript("OnEnter", questOnEnter)
+	onEnter(pin, questOnEnter)
 	pin:SetScript("OnLeave", GameTooltip_Hide)
 	return pin
 end
@@ -518,7 +540,7 @@ local function createLinkPin(view)
 	pin.Edge:SetVertexColor(0.67, 0.82, 1, 1)
 	pin.Label = pin:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	pin.Label:SetPoint("CENTER", 0, 0)
-	pin:SetScript("OnEnter", linkOnEnter)
+	onEnter(pin, linkOnEnter)
 	pin:SetScript("OnLeave", GameTooltip_Hide)
 	pin:SetScript("OnClick", linkOnClick)
 	return pin
@@ -560,7 +582,7 @@ local function createStartPin(view)
 		arm:SetColorTexture(ARROW_COLOR[1], ARROW_COLOR[2], ARROW_COLOR[3], 1)
 		pin.Arms[i] = arm
 	end
-	pin:SetScript("OnEnter", startOnEnter)
+	onEnter(pin, startOnEnter)
 	pin:SetScript("OnLeave", GameTooltip_Hide)
 	pin:Hide()
 	return pin
@@ -585,6 +607,8 @@ local function legendOnEnter(button)
 		GameTooltip:AddLine(L["Colored dot: what a quest in your log needs, each quest in its own color; on a stop: that boss"], 0.9, 0.9, 0.9, true)
 	end
 	GameTooltip:AddLine(L["Hover over a stop for its tips"], 0.4, 0.8, 1, true)
+	-- since 1.8.2, as the map can be close up from the start (setting centerMe)
+	GameTooltip:AddLine(L["Mouse wheel on the map: zoom in and out (right-click shows the whole map)"], 0.4, 0.8, 1, true)
 	-- since 1.5.5 the key to the own marker stands here only: the band at the top of the map that told it from 1.3.2
 	-- until the first marker is gone (the map less full)
 	GameTooltip:AddLine(L["Shift-click on the map: your own marker (drag it along, right-click removes it)"], 0.4, 0.8, 1, true)
@@ -611,6 +635,22 @@ local function questToggleOnEnter(button)
 		GameTooltip:AddLine(L["None of your quests needs anything here right now."], 0.9, 0.9, 0.9, true)
 	end
 	GameTooltip:AddLine(L["Places from CMaNGOS (classic) and Forever quest databases; some may differ or be missing."], 0.6, 0.6, 0.6, true)
+	GameTooltip:Show()
+end
+
+-- The crosshair: what a click shows, and since 1.8.2 what a right click does (setting centerMe). While the map shows no
+-- arrow (no place found yet, another level or dungeon) a click does what it did before.
+local function locateOnEnter(button)
+	local on = DR:CentersMe()
+	GameTooltip:SetOwner(button, "ANCHOR_LEFT")
+	GameTooltip:SetText(L["Show where you are"], 1, 1, 1)
+	GameTooltip:AddLine(on and View.player:IsShown()
+		and L["The map keeps your arrow in the middle. Drag the map away and it waits 30 seconds, longer while you stand still; a click here brings you back at once."]
+		or L["The room you are in, else the next open boss. The map follows you again."], 0.7, 0.7, 0.7, true)
+	if DR.Locator then
+		GameTooltip:AddLine(on and L["Right-click: stop keeping your arrow in the middle of the map"]
+			or L["Right-click: keep your arrow in the middle of the map"], 0.4, 0.8, 1, true)
+	end
 	GameTooltip:Show()
 end
 
@@ -701,7 +741,7 @@ local function createRemoteMember(view)
 		if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
 		if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
 	end
-	pin:SetScript("OnEnter", function(self)
+	onEnter(pin, function(self)
 		local m = self.member
 		if not m then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -873,7 +913,7 @@ function View:Create(parent)
 	own:SetScript("OnClick", function(_, button)
 		if button == "RightButton" then DR:ClearMarker(View.key) end
 	end)
-	own:SetScript("OnEnter", ownOnEnter)
+	onEnter(own, ownOnEnter)
 	own:SetScript("OnLeave", GameTooltip_Hide)
 	own:Hide()
 	self.own = own
@@ -958,14 +998,23 @@ function View:Create(parent)
 	locate.Highlight:SetTexture(MEDIA .. "glow")
 	locate.Highlight:SetBlendMode("ADD")
 	locate.Highlight:SetAllPoints()
-	-- finds the dungeon and its wing once more (as on entering) and shows where the player is
-	locate:SetScript("OnClick", function() DR:Redetect() end)
-	locate:SetScript("OnEnter", function(button)
-		GameTooltip:SetOwner(button, "ANCHOR_LEFT")
-		GameTooltip:SetText(L["Show where you are"], 1, 1, 1)
-		GameTooltip:AddLine(L["The room you are in, else the next open boss. The map follows you again."], 0.7, 0.7, 0.7, true)
-		GameTooltip:Show()
+	-- finds the dungeon and its wing once more (as on entering) and shows where the player is; a right click (since 1.8.2)
+	-- keeps the own arrow in the middle from then on, or no longer. The tooltip goes with the click: while one is shown the
+	-- own position rests (Locator.lua), and the map would not move. Switched off it comes back and says so, as the map
+	-- itself may look the same (another dungeon, no arrow yet)
+	locate:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	locate:SetScript("OnClick", function(button, mouse)
+		GameTooltip:Hide()
+		if mouse == "RightButton" and DR.Locator then
+			DR:SetCenterMe(not DR:CentersMe())
+			if not DR:CentersMe() then -- off, or the addon asks for the position first
+				if DR.db.locate ~= false and button:IsMouseOver() then locateOnEnter(button) end
+				return
+			end
+		end
+		DR:Redetect()
 	end)
+	locate:SetScript("OnEnter", locateOnEnter)
 	locate:SetScript("OnLeave", GameTooltip_Hide)
 	locate:Hide()
 	self.locate = locate
@@ -1124,7 +1173,8 @@ function View:Create(parent)
 	frame:SetScript("OnMouseDown", function(_, button) View:OnMouseDown(button) end)
 	frame:SetScript("OnMouseUp", function(_, button) View:OnMouseUp(button) end)
 	frame:SetScript("OnUpdate", function(_, elapsed) View:OnUpdate(elapsed) end)
-	frame:SetScript("OnHide", function() View.press = nil end)
+	-- closed with the mouse button down, no OnMouseUp comes: neither the map nor the own marker hangs on the mouse any more
+	frame:SetScript("OnHide", function() View.press, View.dragOwn = nil, nil end)
 
 	self.zoom, self.ox, self.oy, self.fit, self.scale = 1, 0, 0, 1, 1
 	self.elapsed = 0
@@ -1337,7 +1387,14 @@ function View:PlaceHelp()
 	end
 end
 
--- Places the canvas for the current zoom and pan; the map stays inside the view where it can.
+-- An offset on whole pixels of the screen. The game rounds every picture and sign to them on its own; a map moving by parts
+-- of a pixel (KeepPlayer) would let them tremble against each other.
+local function wholePixels(frame, offset)
+	return PixelUtil and PixelUtil.GetNearestPixelSize(offset, frame:GetEffectiveScale()) or offset
+end
+
+-- Places the canvas for the current zoom and pan; the map stays inside the view where it can. With the own arrow in the
+-- middle (free, since 1.8.2) it goes past its edges, as far as any place on it needs to stand in the middle.
 function View:ApplyTransform(redraw)
 	local w, h = self.frame:GetWidth(), self.frame:GetHeight()
 	if not w or w <= 0 or not h or h <= 0 then return end
@@ -1346,21 +1403,29 @@ function View:ApplyTransform(redraw)
 	-- what the map shows: the canvas, or more on the map turned north up (UpdateExtent, since 1.3.5)
 	local e = self.extent or CANVAS
 	local cw, ch = (e[3] - e[1]) * s, (e[4] - e[2]) * s
-	if cw <= w then
-		self.ox = (w - cw) / 2 - e[1] * s
+	if self.free and self.zoom > 1 then
+		self.ox = DR.Clamp(self.ox, w / 2 - e[3] * s, w / 2 - e[1] * s)
+		self.oy = DR.Clamp(self.oy, h / 2 - e[4] * s, h / 2 - e[2] * s)
 	else
-		self.ox = DR.Clamp(self.ox, w - e[3] * s, -e[1] * s)
-	end
-	if ch <= h then
-		self.oy = (h - ch) / 2 - e[2] * s
-	else
-		self.oy = DR.Clamp(self.oy, h - e[4] * s, -e[2] * s)
+		if cw <= w then
+			self.ox = (w - cw) / 2 - e[1] * s
+		else
+			self.ox = DR.Clamp(self.ox, w - e[3] * s, -e[1] * s)
+		end
+		if ch <= h then
+			self.oy = (h - ch) / 2 - e[2] * s
+		else
+			self.oy = DR.Clamp(self.oy, h - e[4] * s, -e[2] * s)
+		end
 	end
 	local rescaled = s ~= self.scale
 	self.scale = s
+	local px, py = wholePixels(self.frame, self.ox), wholePixels(self.frame, self.oy)
+	if px == self.px and py == self.py and not rescaled and not redraw then return end
+	self.px, self.py = px, py
 	self.canvas:SetScale(s)
 	self.canvas:ClearAllPoints()
-	self.canvas:SetPoint("TOPLEFT", self.frame, "TOPLEFT", self.ox / s, -self.oy / s)
+	self.canvas:SetPoint("TOPLEFT", self.frame, "TOPLEFT", px / s, -py / s)
 	if rescaled or redraw then
 		self:PlaceAllPins()
 		self:RequestRedraw()
@@ -1393,6 +1458,14 @@ function View:CursorOnShownMap()
 	return self:FromCanvas(DR.Clamp((fx - self.ox) / s, e[1], e[3]), DR.Clamp((fy - self.oy) / s, e[2], e[4]))
 end
 
+-- Where the own arrow stands within the view, in the coordinates of CursorInFrame; nil while the map shows none.
+local function arrowInFrame(view)
+	local player = view.player
+	if not player:IsShown() or not player.du then return nil end
+	local x, y = view:ToCanvas(player.du, player.dv)
+	return view.ox + x * view.scale, view.oy + y * view.scale
+end
+
 function View:ZoomAt(fx, fy, factor)
 	local zoom = DR.Clamp(self.zoom * factor, 1, MAX_ZOOM)
 	if zoom == self.zoom then return end
@@ -1404,19 +1477,26 @@ function View:ZoomAt(fx, fy, factor)
 	self:ApplyTransform()
 end
 
--- Centers the map on a point, zooming in to at least the given zoom.
-function View:CenterOn(u, v, zoom)
+-- Centers the map on a point, zooming in to at least the given zoom; free: past the edges of the map too (ApplyTransform),
+-- and the own arrow stands at its place at once.
+function View:CenterOn(u, v, zoom, free)
 	local w, h = self.frame:GetWidth(), self.frame:GetHeight()
 	if not w or w <= 0 then return end
 	self.zoom = DR.Clamp(math.max(self.zoom, zoom or 1), 1, MAX_ZOOM)
 	local s = self.fit * self.zoom
 	local x, y = self:ToCanvas(u, v)
 	self.ox, self.oy = w / 2 - x * s, h / 2 - y * s
+	self.free, self.keep = free or nil, nil
 	self:ApplyTransform()
+	local player = self.player
+	if free and player.du then
+		player.du, player.dv = player.u, player.v
+		self:PlacePinAt(player, player.du, player.dv)
+	end
 end
 
 function View:ResetZoom()
-	self.zoom = 1
+	self.zoom, self.free = 1, nil
 	self:ApplyTransform()
 end
 
@@ -1425,7 +1505,21 @@ end
 function View:OnMouseWheel(delta)
 	local fx, fy = self:CursorInFrame()
 	if not fx then return end
+	if DR.Window:KeepsPlayer() then
+		-- since 1.8.2: around the own arrow, so that it stays where it is; while the map shows none around the middle
+		fx, fy = arrowInFrame(self)
+		if not fx then fx, fy = self.frame:GetWidth() / 2, self.frame:GetHeight() / 2 end
+	end
 	self:ZoomAt(fx, fy, delta > 0 and ZOOM_STEP or 1 / ZOOM_STEP)
+end
+
+-- As close as zoom, around the own arrow (since 1.8.2): on the screen that stays where it is, and from there the map brings it
+-- to its middle (KeepPlayer).
+function View:ZoomToPlayer(zoom)
+	local fx, fy = arrowInFrame(self)
+	if not fx then return end
+	self.free = true
+	self:ZoomAt(fx, fy, zoom / self.zoom)
 end
 
 function View:OnMouseDown(button)
@@ -1439,6 +1533,7 @@ end
 function View:OnMouseUp(button)
 	local press = self.press
 	self.press = nil
+	self.pulled = press ~= nil and press.moved == true -- the map was moved, not only clicked (Window.lua, usedByHand)
 	if not press or press.button ~= button or press.moved then return end
 	local u, v = self:GetCursorUV()
 	if not u then return end
@@ -1480,8 +1575,10 @@ function View:OnUpdate(elapsed)
 	if self.elapsed >= UPDATE_INTERVAL then
 		self.elapsed = 0
 		self:UpdateGroup()
+		self:UpdateLocate()
 	end
 	self:GlidePlayer(elapsed)
+	self:KeepPlayer(elapsed)
 	self:GlideRemoteMembers(elapsed)
 	if self.ping:IsShown() then
 		self.pingPulse = (self.pingPulse or 0) + elapsed
@@ -1490,6 +1587,8 @@ function View:OnUpdate(elapsed)
 		self.ping.Ring:SetAlpha(0.55 + 0.45 * k)
 		if not DR.Group:GetShownStop() then
 			self.ping:Hide()
+		elseif self.zoom > 1 then
+			self:PlacePing() -- the map may move under it
 		end
 	end
 	if self.numRoomLines > 0 and not self.roomStill then
@@ -1622,7 +1721,7 @@ end
 function View:SetFloor(key, floor)
 	if key ~= self.key or floor ~= self.floor then
 		self.key, self.floor = key, floor
-		self.zoom = 1
+		self.zoom, self.free = 1, nil
 		self:UpdateArt()
 	end
 	self:Refresh()
@@ -1862,6 +1961,8 @@ function View:UpdateArt()
 end
 
 function View:Refresh()
+	-- the signs are made anew: the one whose tooltip is open shows it again at once, though the mouse rests (onEnter)
+	if GameTooltip:IsShown() then self.mouseX = nil end
 	self.route = self.key and DR:GetActiveRoute(self.key)
 	self.questOpen = self.key ~= nil and DR.QuestGoals ~= nil and DR.QuestGoals:HasOpen(self.key)
 	self.questData = self.key ~= nil and DR.QuestGoals ~= nil and DR.QuestGoals:Has(self.key) -- the "!" (Layout)
@@ -2105,11 +2206,25 @@ function View:UpdatePing()
 	if not self.ping then return end
 	local shownStop = DR.Group:GetShownStop()
 	if shownStop and shownStop.key == self.key and shownStop.floor == self.floor then
+		self.ping.u, self.ping.v = shownStop.x, shownStop.y
 		self.ping:Show()
-		self:PlacePin(self.ping, shownStop.x, shownStop.y)
+		self:PlacePing()
 	else
 		self.ping:Hide()
 	end
+end
+
+-- Where that stop lies outside the part of the map one sees (since 1.8.2 that may be close around the own arrow), the ring
+-- waits at the edge on its side.
+function View:PlacePing()
+	local ping, s = self.ping, self.scale
+	self:PlacePinAt(ping, ping.u, ping.v)
+	if self.zoom <= 1 or not self.px then return end
+	local x, y = self:ToCanvas(ping.u, ping.v)
+	local ex = DR.Clamp(self.px + x * s, PING_EDGE, self.frame:GetWidth() - PING_EDGE)
+	local ey = DR.Clamp(self.py + y * s, PING_EDGE, self.frame:GetHeight() - PING_EDGE)
+	ping:ClearAllPoints()
+	ping:SetPoint("CENTER", self.canvas, "TOPLEFT", ex - self.px, self.py - ey)
 end
 
 function View:RequestRedraw()
@@ -2526,7 +2641,7 @@ function View:PlaceAllPins()
 		end
 	end
 	if self.ping and self.ping:IsShown() and self.ping.u then
-		self:PlacePin(self.ping, self.ping.u, self.ping.v)
+		self:PlacePing()
 	end
 	if self.own and self.own:IsShown() and self.own.u then
 		self:PlacePin(self.own, self.own.u, self.own.v)
@@ -2811,6 +2926,7 @@ function View:UpdateGroup()
 		if jump then
 			player.du, player.dv, player.dfloor = u, v, self.floor
 			self:PlacePinAt(player, u, v)
+			self.keep = nil -- the map glides there (KeepPlayer)
 		end
 	end
 	local members = DR:GroupOnFloor(self.floor)
@@ -2837,9 +2953,20 @@ local function wrapAngle(a)
 	return a
 end
 
--- Since 1.5.3, every frame: the drawn arrow closes part of the way to the place UpdateGroup set (GLIDE) and of the
--- turn (GLIDE_TURN). The turn follows the view every frame, as the locator reads it every frame (Locator.lua); only
--- the arrow moves, nothing else of the map is drawn anew.
+-- One step of a damped spring, the way the camera of a game follows its hero (since 1.8.2, for the map under the own arrow):
+-- from the place at with the speed towards the goal, neither with a jerk when that moves on nor past it when it stops; time
+-- says how far it stays behind. Returns the new place and speed.
+local function follow(at, speed, goal, time, elapsed)
+	local w = 2 / time
+	local fade = math.exp(-w * elapsed)
+	local away = at - goal
+	local pull = (speed + w * away) * elapsed
+	return goal + (away + pull) * fade, (speed - w * pull) * fade
+end
+
+-- Since 1.5.3, every frame: the drawn arrow closes part of the way to the place UpdateGroup set (GLIDE, since 1.8.2 as a
+-- spring while the map lies under it: KEEP) and of the turn (GLIDE_TURN). The turn follows the view every frame, as the
+-- locator reads it every frame (Locator.lua); only the arrow moves, nothing else of the map is drawn anew.
 function View:GlidePlayer(elapsed)
 	local player = self.player
 	if not player.du or not player.u or not player:IsShown() or elapsed <= 0 then return end
@@ -2857,16 +2984,30 @@ function View:GlidePlayer(elapsed)
 			if math.abs(nu - player.du) + math.abs(nv - player.dv) > GLIDE_JUMP then
 				player.du, player.dv = nu, nv
 				self:PlacePinAt(player, nu, nv)
+				self.keep = nil
 			end
 		else
 			self.elapsed = UPDATE_INTERVAL
 		end
 	end
-	local u, v = player.u, player.v
-	if player.du ~= u or player.dv ~= v then
-		local k = 1 - math.exp(-elapsed / GLIDE)
-		local du, dv = player.du + (u - player.du) * k, player.dv + (v - player.dv) * k
-		if math.abs(u - du) + math.abs(v - dv) < 2e-4 then du, dv = u, v end -- about a fifth of a pixel: there
+	local u, v, keep = player.u, player.v, self.keep
+	if player.du == u and player.dv == v then
+		player.rests = true
+	else
+		local du, dv, rests
+		if keep then
+			-- while the player stands, the place only wavers around the drawn arrow (Rests): then that just comes to a stop
+			rests = self:Rests(u, v)
+			du, keep.su = follow(player.du, keep.su, rests and player.du or u, KEEP, elapsed)
+			dv, keep.sv = follow(player.dv, keep.sv, rests and player.dv or v, KEEP, elapsed)
+		else
+			local k = 1 - math.exp(-elapsed / GLIDE)
+			du, dv = player.du + (u - player.du) * k, player.dv + (v - player.dv) * k
+		end
+		if not rests and math.abs(u - du) + math.abs(v - dv) < 2e-4 then -- about a fifth of a pixel: there
+			du, dv = u, v
+			if keep then keep.su, keep.sv = 0, 0 end
+		end
 		player.du, player.dv = du, dv
 		self:PlacePinAt(player, du, dv)
 	end
@@ -2885,6 +3026,87 @@ function View:GlidePlayer(elapsed)
 	end
 	player.da = wrapAngle(drawn + d * (1 - math.exp(-elapsed / GLIDE_TURN)))
 	player.Arrow:SetRotation(player.da)
+end
+
+-- How long a yard is on the canvas of the shown floor, in its pixels.
+local function yardOnCanvas(view)
+	local x0, y0 = view:ToCanvas(DR:WorldToFloor(view.floor, 0, 0))
+	local x1, y1 = view:ToCanvas(DR:WorldToFloor(view.floor, 1, 0))
+	return math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+end
+
+-- Whether the place found for a standing player only wavers around the drawn one: once the arrow is there, it and the map
+-- under it rest until the place is more than KEEP_STAND away. Where the game does not say that the player stands, every
+-- new place counts.
+function View:Rests(u, v)
+	local player = self.player
+	if DR.Safe(IsPlayerMoving()) ~= false then
+		player.rests = nil
+		return false
+	end
+	local x0, y0 = self:ToCanvas(player.du, player.dv)
+	local x, y = self:ToCanvas(u, v)
+	local yards = math.sqrt((x - x0) ^ 2 + (y - y0) ^ 2) / yardOnCanvas(self)
+	player.rests = yards <= (player.rests and KEEP_STAND or KEEP_STAND / 5)
+	return player.rests
+end
+
+-- Since 1.8.2, every frame while the window wants it (Window:KeepsPlayer): the map lies so that the own arrow stands in its
+-- middle. An arrow that is not there yet (the map opened on the room, or was pulled away for a while) comes there in a short
+-- glide; keep is how far it still stands from the middle, in pixels, with the speeds of both (follow: sx and sy of this way,
+-- su and sv of the arrow on the map). The map holds still while a mouse button is down on it or the own marker is dragged,
+-- and while the arrow shows an old place (Locator:Held, for example in a fight).
+function View:KeepPlayer(elapsed)
+	self:WatchMouse()
+	if self.zoom <= 1 and not self.press and not self.dragOwn then DR.Window:ComeCloser() end
+	local player = self.player
+	local w, h, s = self.frame:GetWidth(), self.frame:GetHeight(), self.scale
+	if self.zoom <= 1 or self.press or self.dragOwn or not player:IsShown() or not player.du or not w or w <= 0 or not h or h <= 0
+		or (DR.Locator and DR.Locator:Held()) or not DR.Window:KeepsPlayer() then
+		self.keep = nil
+		return
+	end
+	local x, y = self:ToCanvas(player.du, player.dv)
+	x, y = x * s, y * s
+	local keep = self.keep
+	if not keep then
+		keep = { x = self.ox + x - w / 2, y = self.oy + y - h / 2, sx = 0, sy = 0, su = 0, sv = 0 }
+		self.keep = keep
+		DR.Window:TellCentering()
+	end
+	keep.x, keep.sx = follow(keep.x, keep.sx, 0, KEEP_PAN, elapsed)
+	keep.y, keep.sy = follow(keep.y, keep.sy, 0, KEEP_PAN, elapsed)
+	if math.abs(keep.x) + math.abs(keep.y) < 1 then keep.x, keep.y, keep.sx, keep.sy = 0, 0, 0, 0 end
+	self.free = true
+	self.ox, self.oy = w / 2 + keep.x - x, h / 2 + keep.y - y
+	self:ApplyTransform()
+	-- the map lies on whole pixels, the arrow makes up for the rest: so it really stands still
+	player:ClearAllPoints()
+	player:SetPoint("CENTER", self.canvas, "TOPLEFT", self.ox + x - self.px, -(self.oy + y - self.py))
+end
+
+-- Where the mouse is, for onEnter; once it moves on a sign that had only passed under it, that shows its tooltip. Only
+-- where the mouse is really on the sign: another window may have opened above it in the meantime.
+function View:WatchMouse()
+	local x, y = GetCursorPosition()
+	if x == self.mouseX and y == self.mouseY then return end
+	local sign = self.passing
+	self.passing, self.mouseX = nil, nil
+	if sign and sign:IsVisible() and sign:IsMouseMotionFocus() then sign:GetScript("OnEnter")(sign) end
+	self.mouseX, self.mouseY, self.mouseAt = x, y, GetTime()
+end
+
+-- The crosshair is lit while the map keeps the own arrow in the middle (since 1.8.2), gold while it does not: switched off,
+-- the whole map shown, pulled away by hand, or no arrow there. While the arrow shows an old place (Locator:Held, for example
+-- in a fight) it stays lit, also where the map shows another room the player came into meanwhile (moveAlong): with the next
+-- place the map goes back to the arrow by itself. KeepsPlayer comes before the arrow: it also ends the pause after a pull,
+-- and KeepPlayer does not ask it while there is no arrow or only an old one.
+function View:UpdateLocate()
+	local on = self.zoom > 1 and DR.Window:KeepsPlayer() and self.player:IsShown()
+	if on == self.locateLit then return end
+	self.locateLit = on
+	local c = on and KEEP_COLOR or LOCK_COLOR
+	self.locate.Icon:SetVertexColor(c[1], c[2], c[3])
 end
 
 -- Only the already received points move here; no game API queries, conversion or solver work per frame.

@@ -29,11 +29,14 @@ local mini             -- the small map (see "Small map" below)
 -- Since 1.3.13 (a wish on CurseForge: Escape closes the big map, and the small one was gone with it): the window was
 -- opened from the small map, so closing it in the dungeon brings that back; toMini while the small map itself opens.
 local backToMini, toMini = false, false
-local restoreMiniGeometry, movedByHand, startCentering, moveAlong
+local restoreMiniGeometry, usedByHand, startCentering, moveAlong, centerOnRun, keeping, knowsArrow
 local shown = {}       -- key, floor
 local following = true
 local chosenAt         -- time() when the player last chose a floor by hand (a boss fight then leaves it, since 1.3.0)
 local movedAt          -- and when the player last moved or zoomed the map by hand (since 1.7.3, centerOnRun)
+local awayIn           -- the instance on whose map that was a look elsewhere (since 1.8.2, movedByHand)
+local arrowIn          -- the instance whose map showed the player's arrow last (since 1.8.2, knowsArrow)
+local roomAt = 0       -- GetTime() when the game last named another room (since 1.8.2, arrowCounts)
 local guideOpen = false -- since 1.8.0 a boss guide (GuidePage.lua) stands where the map and the stops are
 local HAND_CHOICE = 30 -- for so many seconds after either the map is the player's, looking at something right now
 local rows = {}
@@ -372,6 +375,17 @@ function DR:SetShowQuests(on)
 	setting("showQuests", on and true or false)
 end
 
+-- The own arrow always in the middle of the map (since 1.8.2), by the box below and by a right click on the crosshair of the
+-- map. Without the own position there is no arrow: where that is off, both count as off, and the addon asks for the position
+-- first (Core.lua), as the group sees it. A yes switches on both, a no leaves both as they are.
+function DR:SetCenterMe(on)
+	if on and self.db.locate == false then
+		self:AskForPosition()
+	else
+		setting("centerMe", on and true or false)
+	end
+end
+
 -- The colours of the route line (MapView.lua, DR.LineColor), since 1.3.0: the gradient as before, or one colour
 -- that stands out on the drawn maps and on the game's dark minimap pictures alike.
 local LINE_COLOR_CHOICES = { { "gradient", L["Turquoise to orange"] }, { "white", L["White"] },
@@ -412,6 +426,9 @@ local function settingsList()
 		{ "centerMap", L["Center map on your room or next boss"] },
 		{ "showGroup", L["Show your group on the map (players with this addon)"] },
 		{ "locate", L["My position in dungeons (experimental)"], absent = not DR.Locator, gear = true },
+		-- since 1.8.2, behind the gear only like the position it needs
+		{ "centerMe", L["Keep your arrow in the middle of the map"], absent = not DR.Locator, gear = true,
+			get = function() return DR:CentersMe() end, set = function(on) DR:SetCenterMe(on) end },
 		{ "gameMinimap", L["Map from the game's minimap"] },
 		{ "bossPictures", L["Boss pictures on the map"] },
 		{ "showQuests", L["Quest goals on the map"], absent = not DR.QuestGoals },
@@ -614,6 +631,8 @@ function DR:ReportText()
 		DR.QuestGoals and onOff(DR.db.showQuests ~= false) or "not loaded (restart needed)")
 	lines[#lines + 1] = "Boss guides: " .. (DR.guideError and "off after an error: " .. DR.guideError
 		or DR.GuidePage and "loaded" or "not loaded (restart needed)") -- since 1.8.0
+	lines[#lines + 1] = ("Map follows: arrow in the middle %s, room or boss %s, zoom %.2f, kept %.2f"):format( -- since 1.8.2
+		onOff(DR:CentersMe()), onOff(DR.db.centerMap), map.zoom or 1, DR.db.centerZoom)
 	if DR.Locator then lines[#lines + 1] = "Locator: " .. DR.Locator:Describe() end
 	if DR.Motion then
 		local history = DR.Motion.Trace()
@@ -1564,10 +1583,7 @@ local function build()
 	view = DR.MapView
 	view:Create(frame)
 	for _, script in ipairs({ "OnMouseDown", "OnMouseUp", "OnMouseWheel" }) do
-		-- made further down; the wheel zooms, a right click shows the whole map
-		view.frame:HookScript(script, function(_, button)
-			movedByHand(script == "OnMouseWheel" or button == "RightButton")
-		end)
+		view.frame:HookScript(script, function(_, button) usedByHand(script, button) end) -- made further down
 	end
 	buildSidebar()
 	frame.Sidebar = sidebar
@@ -1756,7 +1772,9 @@ function Window:SetGuide(on)
 	guideOpen = on
 	layout()
 	self:Refresh()
-	if not on then view:Layout() end
+	if on then return end
+	view:Layout()
+	if keeping() then centerOnRun() end -- the arrow went on meanwhile: the map is there at once (since 1.8.2)
 end
 
 function Window:Refresh()
@@ -1902,14 +1920,18 @@ function Window:SelectFloor(floor, byHand)
 	local dungeon = DR:GetDungeon(shown.key)
 	if not floor or not dungeon or DR:GetDungeonForFloor(floor) ~= dungeon then return end
 	if byHand then
-		following = false
+		-- since 1.8.2: the level that has the player's own arrow is no look elsewhere, there the map goes along (again), and a
+		-- click on the level already shown changes nothing
+		local was = following
+		following = knowsArrow() and (following and floor == shown.floor or select(2, DR:LocatePlayer(floor)) == floor)
+		if following and not was then movedAt = nil end -- what was pulled or zoomed before is not on the map any more
 		chosenAt = time()
 	end
 	if floor == shown.floor then return end
 	shown.floor = floor
 	DR:MatchRouteToFloor(shown.key, floor)
 	self:Refresh()
-	if not byHand then moveAlong() end -- a level the map goes to by itself
+	if not byHand or following then moveAlong() end -- a level the map goes to by itself, or back to the player's
 end
 
 function Window:StepFloor(delta)
@@ -1922,13 +1944,27 @@ function Window:StepFloor(delta)
 	end
 end
 
--- Where the run is, on the floor shown: the middle of the player's room, else the next open boss.
+-- Whether the map shows the player's arrow, and not at an old place, as for example in a fight (Locator:Held).
+local function arrowIsFresh()
+	return view:GetPlayerUV() ~= nil and not (DR.Locator ~= nil and DR.Locator:Held())
+end
+
+-- Whether the arrow tells where the run is: one at an old place too, until the game names another room.
+local function arrowCounts()
+	return arrowIsFresh() or view:GetPlayerUV() ~= nil and roomAt <= (DR.Locator:FixTime() or 0)
+end
+
+-- Where the run is, on the floor shown: the middle of the player's room, else the next open boss. With the setting centerMe
+-- (since 1.8.2) before both the player's arrow, as long as it counts.
 local function runPlace()
+	local me = DR:CentersMe()
+	if me and arrowCounts() then return view:GetPlayerUV() end
 	local room = DR.Room:Get()
 	local u, v
 	if room then
 		u, v = DR.Room:Center(room, shown.floor)
 	end
+	if not u and me then u, v = view:GetPlayerUV() end
 	if not u then
 		local route = DR:GetActiveRoute(shown.key)
 		local index = DR:GetNextStopIndex(shown.key, route)
@@ -1943,53 +1979,139 @@ end
 -- With the setting centerMap (since 1.7.3, two wishes on CurseForge) the map opens closer, with the player's room or the
 -- next boss in the middle, and moves along from room to room, boss to boss and level to level. Only while it follows the
 -- run, not within HAND_CHOICE seconds after the player moved or zoomed it nor while a route is edited, and zoomed out by
--- hand it stays whole.
-local CENTER_ZOOM = 2
-local runZoom = CENTER_ZOOM
+-- hand it stays whole. Since 1.8.2 also with the setting centerMe (keeping, below), and then as close as the player had it
+-- last (centerZoom: also on the next level, in the next dungeon and after logging in), else at least twice the whole map.
+local runZoom = 2
+
+-- Whether the setting centerMe counts here: once this dungeon has shown the player's arrow. It is on from the start, so
+-- where the own position finds no place, and until it does, the map stays as it is without the setting.
+knowsArrow = function()
+	if not DR:CentersMe() or not DR.currentKey then return false end
+	if arrowIn ~= DR.currentInstanceID and shown.key == DR.currentKey and view:GetPlayerUV() then
+		arrowIn = DR.currentInstanceID
+		if awayIn ~= arrowIn then movedAt = nil end -- zoomed before the arrow was found: no reason to keep the map from it
+	end
+	return arrowIn == DR.currentInstanceID
+end
+
+local function goesAlong()
+	return DR.db.centerMap or knowsArrow()
+end
 
 -- The seconds the map still is the player's after a move or zoom by hand.
 local function handLeft()
 	return movedAt and movedAt + HAND_CHOICE - time() or 0
 end
 
-local function centerOnRun()
-	if not DR.db.centerMap or not following or shown.key ~= DR.currentKey or runZoom <= 1 then return end
-	if handLeft() > 0 or DR.Editor:IsActive() then return end
+-- Whether it is the player's: where the map keeps the arrow in its middle also longer, while the player stands and reads it.
+local function isByHand()
+	return handLeft() > 0 or movedAt ~= nil and knowsArrow() and DR.Safe(IsPlayerMoving()) == false
+end
+
+centerOnRun = function()
+	if not goesAlong() or not following or shown.key ~= DR.currentKey or runZoom <= 1 then return end
+	if isByHand() or DR.Editor:IsActive() then return end
+	if view.press or view.dragOwn then
+		-- the mouse holds the map or the own marker: once it lets go. To a fresh arrow the map then glides by itself
+		C_Timer.After(1, function() if not DR:CentersMe() or not arrowIsFresh() then centerOnRun() end end)
+		return
+	end
 	local u, v = runPlace()
 	if u then
-		view:CenterOn(u, v, runZoom)
+		view:CenterOn(u, v, runZoom, knowsArrow())
 	end
 end
 
--- The run went on: a room, a boss, another route or level. At once, or as soon as the player's seconds are over, unless
--- the map was opened or called back in the meantime.
+-- The run went on: a room, a boss, another route or level. At once, or as soon as the player's seconds are over, unless the
+-- map was opened or called back in the meantime. The player's arrow the map keeps in its middle by itself (View:KeepPlayer),
+-- so as long as it counts there is nothing to do here.
 moveAlong = function()
+	if DR:CentersMe() and view.zoom > 1 and arrowCounts() then return end
 	centerOnRun()
 	local left = handLeft()
-	if left > 0 and DR.db.centerMap then
+	if left > 0 and goesAlong() and not knowsArrow() then -- else keeping sees to it
 		C_Timer.After(left, function()
 			if movedAt then moveAlong() end
 		end)
 	end
 end
 
+-- With the setting centerMe (since 1.8.2, a wish on CurseForge) the map keeps the player's arrow in its middle with every
+-- step, as close as the player set it: in the player's dungeon, while it follows the run and no route is edited. Pulled away
+-- by hand it stays for HAND_CHOICE seconds, and longer while the player stands and reads it; it comes back with the next
+-- steps, or at once with the crosshair.
+keeping = function()
+	if not knowsArrow() or not following or shown.key ~= DR.currentKey or DR.Editor:IsActive() then return false end
+	if isByHand() then return false end
+	if movedAt then
+		movedAt = nil
+		if not arrowIsFresh() then centerOnRun() end -- to a fresh arrow it glides
+	end
+	return true
+end
+
+-- View:KeepPlayer asks in every frame.
+function Window:KeepsPlayer()
+	return keeping()
+end
+
+-- And it tells when the map begins to do it. As that is on from the start, the chat says so the first time, once.
+function Window:TellCentering()
+	if DR.db.centerMeTold then return end
+	DR.db.centerMeTold = true
+	DR:Print(L["The map now keeps your arrow in the middle. A right-click on the crosshair of the map switches that off."])
+end
+
+-- The same while the whole map is shown: once there is an arrow the map comes closer, unless the player zoomed out by hand.
+function Window:ComeCloser()
+	-- keeping first: it also ends the player's seconds and then may come closer itself
+	if runZoom > 1 and keeping() and view.zoom <= 1 and arrowIsFresh() then view:ZoomToPlayer(runZoom) end
+end
+
 -- The map opens, or the setting goes on: close up, whatever was done by hand before. From the small map to the window and
 -- back (switch) is no opening: there it still counts, if the map was following the run.
 startCentering = function(switch)
-	if not DR.db.centerMap then return end
-	if not switch then movedAt, runZoom = nil, math.max(view.zoom, CENTER_ZOOM) end
+	if not DR.db.centerMap and not DR:CentersMe() then return end
+	if not switch then movedAt, runZoom = nil, math.max(view.zoom, DR:CentersMe() and DR.db.centerZoom or 2) end
 	centerOnRun()
 	C_Timer.After(0, centerOnRun) -- once more, should the game only now have worked out the size of the map
 end
 
-movedByHand = function(zoomed)
+-- away: the player looks elsewhere, pulled the map there or picked a stop in the list. It stays so while the wheel then turns.
+local function movedByHand(zoomed, away)
+	if away then awayIn = DR.currentInstanceID elseif not movedAt then awayIn = nil end
 	movedAt = time()
 	if zoomed then runZoom = view.zoom end
 end
 
+-- What the mouse did on the map: the wheel zooms, a right click shows the whole map, else it was pressed or let go. Once the map
+-- knows the player's arrow (setting centerMe, since 1.8.2) a click alone is no move, and while it keeps that in the middle it is
+-- the player's for a while only when it was pulled away: the wheel and the right click then only say how close it is, and with
+-- the whole map that is over too.
+usedByHand = function(script, button)
+	local wheel = script == "OnMouseWheel"
+	local zoomed = wheel or button == "RightButton"
+	local pulled = script == "OnMouseUp" and view.pulled and view.zoom > 1
+	if not zoomed and not pulled and knowsArrow() then return end
+	if zoomed and view.zoom <= 1 then movedAt = nil end
+	if pulled or not keeping() then
+		movedByHand(zoomed, pulled)
+	else
+		runZoom = view.zoom
+		if not arrowIsFresh() then centerOnRun() end -- the room, say, or the old place of a fight stays in the middle
+	end
+	local zoom = view.zoom
+	if wheel and zoom > 1 and knowsArrow() and shown.key == DR.currentKey then
+		-- kept once it stood for a moment: on the way to the whole map the wheel passes other values
+		C_Timer.After(2, function()
+			if view.zoom == zoom then DR.db.centerZoom = zoom end
+		end)
+	end
+end
+
 -- Back to where the player is: the current dungeon on the player's floor where the game reveals
--- it, else the floor of the room the player is in, else of the next open boss; centered on it
--- when zoomed in, with the setting centerMap also from the whole map. The map follows again.
+-- it, else the floor of the room the player is in, else of the next open boss; centered on it when zoomed in, with the
+-- setting centerMap or once the map knows the player's arrow (knowsArrow) also from the whole map. The map follows again.
 function Window:FollowPlayer()
 	following = true
 	movedAt = nil
@@ -1999,12 +2121,13 @@ function Window:FollowPlayer()
 		startCentering()
 		return
 	end
-	local u, v = view:GetPlayerUV()
+	local u, v
+	if not DR:CentersMe() then u, v = view:GetPlayerUV() end
 	if not u then
 		u, v = runPlace()
 	end
 	if u then
-		view:CenterOn(u, v)
+		view:CenterOn(u, v, nil, knowsArrow())
 	end
 end
 
@@ -2015,8 +2138,10 @@ function Window:FocusStop(index)
 	if not DR.OnFloor(stop, shown.floor) then
 		self:SelectFloor(stop.floor, true)
 	end
-	view:CenterOn(stop.x, stop.y, 2)
-	movedByHand(true)
+	-- as close as the player likes it where the map keeps the own arrow in its middle (since 1.8.2), so that it is the same
+	-- when the map goes back to that
+	view:CenterOn(stop.x, stop.y, shown.key == DR.currentKey and knowsArrow() and DR.db.centerZoom or 2)
+	movedByHand(true, true)
 end
 
 function Window:Open(key, floor)
@@ -2166,7 +2291,20 @@ DR:On("SETTINGS_CHANGED", function(key)
 		view:UpdateRoom()
 		view:UpdateMembers()
 	elseif key == "centerMap" then
-		startCentering()
+		if DR.db.centerMap then startCentering() end
+	elseif key == "centerMe" or key == "locate" then
+		if DR:CentersMe() then
+			if Window:IsShown() and shown.key == DR.currentKey then
+				if select(2, DR:LocatePlayer(shown.floor)) then
+					Window:FollowPlayer()
+				else -- no place yet: the map waits for the arrow where it is; the whole map then comes as close as the player likes it
+					following, movedAt, runZoom = true, nil, view.zoom > 1 and view.zoom or DR.db.centerZoom
+				end
+			end
+		elseif view.free then -- switched off: the whole map again, as without it
+			view:ResetZoom()
+			if runZoom > 1 then startCentering() end -- zoomed out by hand it stays whole
+		end
 	elseif key == "lockWindow" then
 		applyLock()
 	elseif key == "theme" then
@@ -2180,12 +2318,13 @@ end)
 local lastInstance
 DR:On("DUNGEON_CHANGED", function(key)
 	-- a map chosen by hand holds for the instance it was chosen in: through a door into the next one (from Blackmaw Hold to
-	-- The Barrow Deeps) the map follows again
+	-- The Barrow Deeps) the map follows again; with the setting centerMe (since 1.8.2) also coming in from outside, where
+	-- one looks at the map before the run
 	local instance = key and DR:GetDungeon(key).instanceID
-	if instance and lastInstance and instance ~= lastInstance then following = true end
+	if instance and instance ~= lastInstance and (lastInstance or DR:CentersMe()) then following = true end
 	lastInstance = instance
 	-- the run is over, the whole map again
-	if not key and frame and following and DR.db.centerMap then view:ResetZoom() end
+	if not key and frame and following and (DR.db.centerMap or view.free) then view:ResetZoom() end
 	-- leaving the dungeon closes the small map
 	if not key and Window:IsMini() then
 		Window:CloseMini()
@@ -2203,10 +2342,13 @@ end)
 -- The player walked into another named room or out of one: while the map follows, it shows the floor (roomFloor: for a
 -- room on several floors the one of the next open boss, since 1.3.6).
 DR:On("ROOM_CHANGED", function()
+	roomAt = GetTime()
 	if not Window:IsShown() then return end
 	if following and shown.key == DR.currentKey then
 		local floor = roomFloor(shown.key)
-		if floor and floor ~= shown.floor then
+		-- since 1.8.2 not where the player's arrow says the level shown: with a room on several levels (floorOfRoom) the map went
+		-- to that of the next boss and in the same moment back, and forgot on the way how the player had it
+		if floor and floor ~= shown.floor and select(2, DR:LocatePlayer(floor)) ~= shown.floor then
 			Window:SelectFloor(floor)
 			return
 		end

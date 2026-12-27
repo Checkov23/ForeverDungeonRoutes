@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.8.2
+
+The map follows you: your arrow stays in the middle, with the zoom you set. For everyone who uses the experimental position in
+dungeons.
+
+- **Your arrow in the middle:** as soon as the addon knows where you are, the map comes closer and keeps your arrow in the middle,
+  in the window and on the small map. It glides along as you walk, past the edge of the map and from level to level.
+- **Your zoom stays:** the mouse wheel zooms around your arrow, and the map remembers how close you like it, also for the next
+  dungeon and the next login. A right-click on the map still shows all of it, until you zoom in or click the crosshair.
+- **Look around whenever you want:** drag the map and it waits half a minute, and longer while you stand still. A click on the
+  crosshair in the corner of the map brings you back at once. The crosshair is blue while the map follows your arrow.
+- **Easy to switch off:** right-click the crosshair, or switch off "Keep your arrow in the middle of the map" behind the gear
+  button. It is on from the start, but it needs "My position in dungeons (experimental)". That stays off until you switch it on,
+  because your group sees your position too. While it is off, the map moves as before.
+- In a fight the position rests as before, and the map rests with it; if you come into another room on the same level, it shows
+  that room. Both also rest while a tooltip is open, for example that of a boss under your mouse; once it closes, the map
+  catches up.
+- With "Center map on your room or next boss" switched on as well, your arrow comes first. As long as the map does not show your
+  arrow, it centers on your room or the next boss.
+- With or without your position: when someone in your group shows a stop that lies outside the part of the map you see, its ring
+  waits at the edge of the map on that side.
+- Fixed: with your position on, a room that lies on several levels (the Hall of the Crafters in Uldaman, for example) could zoom
+  the map out as you came in.
+- **Fresh replays:** 5 of the 69 fights are new, from the rankings of Warcraft Logs of the evening of December 27. Data © Warcraft
+  Logs, used with permission.
+- We tried this in our simulator of the game's interface, not in the game yet. If the map trembles or falls behind, please send
+  us the text that `/fdr report` shows.
+- No new files: coming from 1.8.0 or 1.8.1, /reload is enough. Coming from an older version, quit the game completely and start
+  it again.
+
 ## 1.8.1
 
 Every quest in its own color, and fresh replays of the fastest raids.

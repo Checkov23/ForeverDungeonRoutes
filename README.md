@@ -168,7 +168,7 @@ replace them.
   was; in a fight the lower left corner says "Position paused in combat". Version 1.6.2 switches the experimental
   locator off once on update after its first projection version could exceed the game's script time limit; turning it
   on again stays on. Secret marker data or too few answering flight masters disable locating safely. The technique follows Dungeon Maps Navigation by Stiven_RS (see Credits),
-  with an independent projection and solver.
+  with an independent projection and solver. Since 1.8.2 the map keeps the arrow in its middle as you walk (see "Use").
 - Your group on the map: the others in your group who also use the addon show as a small blue number
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
   grey when they are on another level or the game names no room), so nothing else covers the map. Off
@@ -196,8 +196,9 @@ replace them.
   gear button chooses
   what shows on entering a dungeon: the small map, the route map or nothing. Since 1.3.9 "Small
   map background" (gear button, Opacity) makes it see-through down to the route, for example to lay
-  the route over your own minimap; the minimap stays centred on you, so drag the map along. The big
-  map always shows in full (since 1.3.10).
+  the route over your own minimap; the minimap stays centred on you, and since 1.8.2 so does the map while
+  your position in dungeons is switched on (see "Use"). Without it, drag the map along. The big
+  map does not follow this setting (since 1.3.10).
 - Small display in dungeons (optional): dungeon, bosses down, run time, the next boss with its room
   and your room in a small box, for when the map stays closed.
 - The weekly quest of Booty Bay on the screen (since 1.3.14, level 60): a very small display of which quest Pix
@@ -261,14 +262,26 @@ By hand:
 - Choose the dungeon and the map level in the header. Inside a dungeon the window opens on the
   level of the room you are in, else of the next open boss.
 - Mouse wheel zooms, dragging moves the map, right-click zooms out. After you choose a level by
-  hand the map stays there (a boss fight that starts more than half a minute later shows the level
-  of that boss); the crosshair button shows where you are (your room, else the next open boss) and
+  hand, or show a stop on another level from the list, the map stays there (a boss fight that starts
+  more than half a minute later shows the level of that boss); the crosshair button shows where you are (your arrow, your room, else the next open boss) and
   lets the map follow you again. Since 1.7.3 the map can do that by itself ("Center map on your room or next boss"
   behind the gear button, off at first): it opens closer and moves along from room to room and from boss to boss. After
   you move or zoom it by hand it stays put for half a minute, then it moves along again; zoomed out completely it stays
-  that way until you click the crosshair or open the map again. The `?` beside it explains the signs on the map. Inside a dungeon it is there also while the map
+  that way until you zoom in or click the crosshair. The `?` beside it explains the signs on the map. Inside a dungeon it is there also while the map
   shows another one, and a click finds the dungeon and its wing anew (handy after loading the
   addon inside a dungeon).
+- Since 1.8.2 the map keeps your arrow in the middle while your position in dungeons is switched on. It comes closer once it
+  knows where you are and glides along as you walk, in the window and on the small map, past the edge of the map and from
+  level to level; the crosshair is blue meanwhile. The mouse wheel zooms around your arrow, and that zoom is kept for the next
+  level, the next dungeon and the next login. A right-click shows the whole map, until you zoom in again or click the
+  crosshair. Drag the map to look elsewhere: it waits half a minute, and longer while you stand still; a click on the
+  crosshair brings you back at once. Another level that you choose by hand stays, and once you choose your own again, the map
+  goes along again. In a fight the position rests, and the map with it; if you come into another room on the
+  same level, it shows that room. Both also rest while a tooltip is open; once it closes, the map catches up. With "Center map on
+  your room or next boss" switched on as well, your arrow comes first; as long as the map does not show your arrow, it centers on
+  your room or the next boss. A right-click on the crosshair switches all this off and on again, and so does "Keep your arrow in
+  the middle of the map" behind the gear button. It is on from the start; until the addon has found your position in a dungeon,
+  the map there behaves as before.
 - The padlock beside the `?` locks the window and the small map: they stay where they are, keep their
   size, and Escape no longer closes the window (the X, `/fdr` and the key still do). Click it again to
   unlock.
@@ -284,7 +297,8 @@ By hand:
   is off. The "?" on the map tells the keys (until 1.5.4 a band at the top of the map did as well).
 - Bosses tick themselves off when they die. A click on a boss on the map or in the list ticks it
   off by hand, for your whole group. Shift-click a list entry to show it on the map, Alt-click a
-  stop to show it to your group (a ring on their map for half a minute).
+  stop to show it to your group (a ring on their map for half a minute; since 1.8.2 it waits at the edge of the map
+  where the stop lies outside the part they see).
 - Since 1.8.0 a click on a raid boss with a guide (a small play sign in the list, and on its picture under the mouse) opens the
   guide instead. A right-click on the map, or a click on the check at the end of its line in the list, ticks it off. "Click on
   a boss" behind the gear button turns the two round.
@@ -329,7 +343,8 @@ By hand:
   the stop list, window style (gilded, dark, parchment, classic), opacity of the window and, since 1.3.9,
   the background of the small map on its own (the map pictures and the ground behind them; route, stops
   and signs stay; since 1.3.10 for the small map only). Since 1.7.3 the menu stays open while you choose, and the same
-  settings are in the game's options as well (Options, AddOns), except the switch for your position in dungeons.
+  settings are in the game's options as well (Options, AddOns), except the switch for your position in dungeons and,
+  since 1.8.2, the one that keeps your arrow in the middle of the map.
 - With a controller (the game's controller mode) the menus of the addon show as a list of its own: the game steers
   its own menus there itself and blocks them when an addon opens them. A submenu opens in place with a line back at
   the top ("< ..."); a click beside the list, Escape or a second click on the same button closes it. From a button
