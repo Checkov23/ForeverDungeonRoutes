@@ -11,6 +11,7 @@ local DB_DEFAULTS = {
 	showPlayer = true,  -- own position and group on the map, where the game reveals it (not in dungeons)
 	locate = false,     -- the own position inside dungeons from flight-master navigation markers (since 1.4.0,
 	                    -- Locator.lua; gear button "My position in dungeons"); since 1.4.1 off at first
+	position183PromptShown = false, -- the explicit opt-in offer for the independent 1.8.3 position solver
 	showStops = true,   -- stop list beside the map
 	showRoom = false,   -- rooms glow on the map: the player's own (gold) and, with showGroup, the group's (blue);
 	                    -- since 1.0.13 off at first, since 1.0.14 for the group too; the map follows the rooms either way
@@ -106,9 +107,11 @@ local OBSOLETE_CHAR = { "ping" }
 local positionPromptPending = false
 
 function DR.UpgradeSettings(db)
-	-- Only players coming from the version with the projection locator get this offer, not a fresh install.
-	-- The choice remains off unless the player explicitly accepts it in the dialog below.
-	positionPromptPending = db.locateProjectionOptIn == true and db.locate == false and db.positionPromptShown ~= true
+	if not db.locate183OptIn then
+		db.locate = false
+		db.locate183OptIn = true
+	end
+	positionPromptPending = db.locateProjectionOptIn == true and db.position183PromptShown ~= true
 	if db.onEnter == nil and db.autoOpen ~= nil then
 		db.onEnter = db.autoOpen and "window" or "mini"
 	end
@@ -204,6 +207,7 @@ end
 local function offerPosition(first, centers)
 	positionPromptPending = false
 	DR.db.positionPromptShown = true
+	DR.db.position183PromptShown = true
 	DR.Dialog.Confirm(L["Forever Dungeon Routes"],
 		first
 			.. "\n" .. L["Find your position in the dungeon again, and see group members who also use this feature."]

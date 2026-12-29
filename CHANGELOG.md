@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.8.3
+
+A new, independently written dungeon position solver. The experimental arrow and optional group positions stay, and the
+addon asks once whether you want to try the new implementation.
+
+- The solver intersects world rays from the raw positions of Blizzard's navigation frame for known flight masters,
+  including raw positions beyond the visible screen. It does not need the game's blocked distance function.
+- The former terrain maps, terrain movement and camera-collision code have been removed. Position and camera direction
+  come from the new triangulation. Cold starts try several distinct camera orientations; a warm start uses the last pose.
+- Every large correction needs two distinct, agreeing solutions. A single outlier or alternating mirrored solutions
+  does not move the arrow. A large camera turn still needs direction consensus.
+- A short movement estimate uses your measured speed, ends after 0.16 seconds and stops when you stop. Searches resume
+  across frames with a 2-ms budget; there is no terrain preparation or terrain lookup in the frame loop.
+- At the first start a Forever Dungeon Routes window with a small map preview asks "Try it" or "Not now". Only "Try it"
+  enables the position; declining keeps it off and the question does not return. The gear switch and group privacy stay.
+- **Fresh replays:** 46 of the 69 fights are new, from the Warcraft Logs rankings of December 29. Data © Warcraft Logs,
+  used with permission.
+- **Quit and restart the game after this update:** 1.8.3 adds new Lua files, so `/reload` is not enough.
+- If the arrow jumps or the map stutters, please send `/fdr report`. `/fdr trace` shows the latest position decisions.
+- Checked in the simulator in all ten languages, including cold starts, camera turns, movement, mirrored outliers and
+  the frame budget. Not tried in the running game yet.
+
 ## 1.8.2
 
 The map follows you: your arrow stays in the middle, with the zoom you set. For everyone who uses the experimental position in

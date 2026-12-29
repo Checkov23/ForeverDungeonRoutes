@@ -2,14 +2,11 @@ local _, DR = ...
 
 -- Where the player stands inside a dungeon. Since 1.6.1 the locator uses the two-dimensional screen
 -- position of the navigation marker instead of C_Navigation.GetDistance. It tracks known flight masters in turn,
--- reads each marker after the game has drawn the change, and Projection.lua fits player position, camera yaw and
--- pitch to those observations. Markers clamped to a screen edge contribute too. A fix is accepted only when at
--- least six current markers agree; a large position change also needs two distinct matching solutions (Motion.lua).
+-- reads the raw position of Blizzard's navigation frame and triangulates their world rays in SightSolver.lua.
+-- Marker positions outside the visible screen remain useful; the separate PositionFilter.lua confirms large changes.
 -- Secret marker data stops locating for this game session without errors.
 --
--- The old distance solver remains only for clients without C_Navigation.GetFrame. The technique
--- follows Dungeon Maps Navigation by Stiven_RS and OneForAll by Smoergi in principle only; the projection and solver
--- are implemented for this addon. Dungeon Maps Navigation © Stiven_RS, OneForAll © Smoergi.
+-- The old distance solver remains only for clients without C_Navigation.GetFrame.
 --
 -- A session runs only while this addon's map is shown in a known instance (or a group member asks for positions there)
 -- and the opt-in setting is on. It hides the
@@ -982,16 +979,27 @@ local function projectionStep(r, t)
 		return
 	end
 	if x and DR.Safe(call(C_Navigation.HasValidScreenPosition)) ~= false then
-		if current.x and (math.abs(x - current.x) > 3 or math.abs(y - current.y) > 3) then
-			r.samples, r.search = {}, nil -- the camera moved: old markers and an old search belong to another view
+		if not moving and current.x and (math.abs(x - current.x) > 3 or math.abs(y - current.y) > 3) then
+			r.samples, r.search = {}, nil -- a larger camera move invalidates observations from the previous view
 			current.frames = 1
 		end
+		local screenA = (x * (g.markerScale or 1) - g.cx) / g.focal
+		if current.screenA and current.readAt and t > current.readAt then
+			local rate = wrap(math.atan(screenA) - math.atan(current.screenA)) / (t - current.readAt)
+			if math.abs(rate) <= VIEW_RATE_MAX then
+				view.sampleRate = view.sampleRate and view.sampleRate * 0.75 + rate * 0.25 or rate
+			end
+		end
+		current.screenA, current.readAt = screenA, t
 		current.x, current.y = x, y
 		if current.frames >= 2 then
 			local n = DR.TaxiNodes[current.id]
 			local rawZoom = DR.Safe(call(GetCameraZoom)) or 0
+			if r.zoom and math.abs(rawZoom - r.zoom) > 0.1 then r.samples, r.search = {}, nil end
+			r.zoom = rawZoom
 			r.samples[current.id] = { id = current.id, x = x, y = y, xw = n[3], yw = n[4], zw = n[5],
-				zoom = motion and motion:Camera(rawZoom, t) or rawZoom, kind = DR.Projection.Kind({ x = x, y = y }, g), t = t }
+				zoom = motion and motion:Camera(rawZoom, t) or rawZoom,
+				kind = DR.Safe(call(C_Navigation.WasClampedToScreen)) == true and "side" or "free", t = t }
 			silent = 0
 		end
 	end
@@ -1001,10 +1009,14 @@ local function projectionStep(r, t)
 	for _, s in pairs(r.samples) do if s.t >= oldest then list[#list + 1] = s end end
 	table.sort(list, function(a, b) return a.id < b.id end)
 	if #list >= 6 and not r.search and t - r.solveAt >= 0.1 then
+		if r.estimate and motion then r.estimate.vx, r.estimate.vy, r.estimate.at = motion:Velocity() end
+		if r.estimate then r.estimate.rate = view.sampleRate end
 		r.search = DR.Projection.Start(list, g, r.home, r.estimate)
-		r.search.zoom = list[1].zoom
-		r.search.newest = 0
-		for _, s in ipairs(list) do r.search.newest = math.max(r.search.newest, s.t) end
+		if r.search then
+			r.search.zoom = list[1].zoom
+			r.search.newest = 0
+			for _, s in ipairs(list) do r.search.newest = math.max(r.search.newest, s.t) end
+		end
 	end
 	projectionSwitch(r, t)
 end
@@ -1457,7 +1469,12 @@ function Locator:Describe()
 			last.readings, frames, last.anchors, last.refused)
 	end
 	if motion and motion:Status() then text = text .. ", " .. motion:Status() end
-	if running then text = text .. (running.search and ", live, searching within the frame budget" or ", live") end
+	if running then
+		local sampleCount = 0
+		for _ in pairs(running.samples or {}) do sampleCount = sampleCount + 1 end
+		text = text .. (running.search and ", live, searching within the frame budget" or ", live")
+			.. (", %d collected markers"):format(sampleCount)
+	end
 	if pending then text = text .. ", gives the tracking back when the world map closes" end
 	if DR.currentInstanceID and gaveUp[DR.currentInstanceID] then text = text .. ", too few flight masters answer here" end
 	if running and not moving and now() < restUntil then text = text .. ", rests after a round without a place" end

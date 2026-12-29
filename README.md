@@ -148,27 +148,22 @@ replace them.
   group's)", off at first; big rooms such as the Chapel Gardens glow faint and still instead of
   pulsing). Between named rooms the map follows your run: after a boss kill it shows the level of
   the next open boss, and when a boss fight starts the level of that boss.
-- Your position in dungeons (experimental, since 1.4.0; since 1.4.1 off at first, gear button: "My position in
-  dungeons (experimental)"): inside dungeons the map shows where you stand, live while you walk, as the arrow of the
-  game's minimap pointing where you look (before the first fix a dot with a ring). Since 1.6.1 the addon works this
-  out from the two-dimensional navigation markers of known flight masters, including those clamped to a screen edge;
-  it no longer needs the distance function blocked by the game's hotfix. While the map or small map is open, the game
-  tracks those flight masters in turn and its navigation marker is hidden. Your quest or waypoint comes back when you
-  close the map or a fight starts. With the world map open nothing changes until it closes, so quest details stay open;
-  quest changes meanwhile are respected, and a tracking choice of yours or another addon stops the session instead of
-  being overwritten. The arrow points where the camera looks, or the way you walk when no view has been measured. Since
-  1.7.2 a majority of recent direction estimates confirms a large camera turn; a bounded angular-speed estimate approaches
-  it between solutions without overshooting. This reduces direction jitter without changing the position solver.
-  Since 1.7.5 position corrections are also checked against recent movement, the room and walkable terrain. A large
-  correction or a return to an earlier position needs two distinct matching solutions. While you walk, a short bounded
-  estimate follows your actual speed and the terrain instead of jumping through obstacles. Camera zoom is limited by terrain where needed.
-  The projection search keeps its 2-ms frame budget; terrain preparation processes one small record per call. `/fdr trace` shows the latest
-  position decisions, and `/fdr report` includes them for a bug report. These decisions are only kept in memory.
-  Your position is worked out locally, never in combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it
-  was; in a fight the lower left corner says "Position paused in combat". Version 1.6.2 switches the experimental
-  locator off once on update after its first projection version could exceed the game's script time limit; turning it
-  on again stays on. Secret marker data or too few answering flight masters disable locating safely. The technique follows Dungeon Maps Navigation by Stiven_RS (see Credits),
-  with an independent projection and solver. Since 1.8.2 the map keeps the arrow in its middle as you walk (see "Use").
+- Your position in dungeons (experimental, off at first, gear button: "My position in dungeons (experimental)"):
+  inside dungeons the map shows where you stand, live while you walk, as the arrow of the game's minimap pointing
+  where you look. Version 1.8.3 replaces the former calculation with this addon's own ray triangulation. It reads
+  the raw positions of Blizzard's navigation frame for known flight masters, including positions beyond the visible
+  screen, and intersects their world rays. It does not use the old terrain maps or terrain movement code. A large
+  correction needs two distinct, agreeing solutions; alternating solutions do not move the arrow.
+  A short movement estimate is limited by your actual speed and lasts at most 0.16 seconds. A majority of recent
+  direction estimates confirms a large camera turn. Searches resume across frames within a 2-ms budget.
+  While the map or small map is open, the game tracks those flight masters in turn and its navigation marker is hidden.
+  Your quest or waypoint comes back when you close the map or a fight starts. With the world map open nothing changes
+  until it closes, so quest details stay open; quest changes meanwhile are respected, and a tracking choice of yours
+  or another addon stops the session instead of being overwritten. Your position is worked out locally, never in
+  combat, as a ghost or while a tooltip is shown: then the arrow stays faint where it was. Secret marker data or too
+  few answering flight masters disable locating safely. Version 1.8.3 asks once whether you want to try the new
+  implementation; only "Try it" switches it on. `/fdr trace` shows the latest decisions and `/fdr report` includes
+  them for a bug report; they are only kept in memory. Since 1.8.2 the map keeps the arrow in its middle as you walk.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
   in the room the game names for them, with a legend in the lower left corner (number, name, room;
   grey when they are on another level or the game names no room), so nothing else covers the map. Off
@@ -538,12 +533,6 @@ Warcraft Logs, used with permission. The guides also follow the game's own spell
 Wowhead, method.gg, Icy Veins, Warcraft Tavern, Mobalytics, wowfguides.com, ConquestCapped, classicwowforever.com, forg.gg,
 umbralmarket.com, timesaver.gg, talentsforever.com, WarcraftDB and foreverchanges.pro: only facts were taken, such as what an ability
 does and what raids do about it. All texts, films, drawings, signs and the code are this addon's own.
-
-The position in dungeons uses the technique of the addon
-[Dungeon Maps Navigation](https://www.curseforge.com/wow/addons/dungeon-maps-navigation) by Stiven_RS: the game
-tracks flight masters, and the position follows from the distances it reports. Since 1.4.1 this addon also follows
-it in reading the distances at once, in hiding the game's navigation marker while it measures and in noticing when
-you start and stop moving. The code is this addon's own. Dungeon Maps Navigation © Stiven_RS.
 
 The rough routes of the four new dungeons place the bosses after the boss sections of the Icy Veins
 guides ([The Hall of Thanes](https://www.icy-veins.com/wow-forever/hall-of-thanes-guide),
