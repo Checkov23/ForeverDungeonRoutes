@@ -13,7 +13,7 @@
 ## Author: Checkov23
 ## X-Copyright: Copyright (c) 2026 Checkov23
 ## X-License: GPL-3.0-or-later
-## Version: 1.8.3
+## Version: 1.9.0
 ## Category: Map
 ## Category-deDE: Karte
 ## Category-frFR: Carte
@@ -40,6 +40,7 @@ Data\Rooms.lua
 Data\Pictures.lua
 Data\Minimaps.lua
 Data\Entrances.lua
+Data\LoadingScreens.lua
 Data\TaxiNodes.lua
 Data\Quests.lua
 Data\Guides.lua
@@ -65,6 +66,7 @@ Locator.lua
 Room.lua
 Entrance.lua
 Theme.lua
+Looks.lua
 Dialogs.lua
 Share.lua
 RouteList.lua
@@ -72,7 +74,12 @@ Group.lua
 Recorder.lua
 MapView.lua
 Editor.lua
+LookPages.lua
+LookTactics.lua
+LookJournal.lua
+LookGilded.lua
 Window.lua
+LookChoice.lua
 Guide.lua
 Replay.lua
 GuideStage.lua

@@ -27,6 +27,23 @@ local function line(font, y)
 	return text
 end
 
+-- The styles with a layout of their own (Looks.lua) draw the display themselves, each in a frame of its own on it.
+local function dress(look)
+	if frame.look == look then return frame.parts[look and look.key] end
+	local before = frame.look and frame.parts[frame.look.key]
+	if before then before:Hide() end
+	frame.look = look
+	for _, text in ipairs({ frame.Title, frame.Count, frame.Next, frame.Room }) do text:SetShown(look == nil) end
+	if not look then
+		frame:SetWidth(WIDTH)
+		return nil
+	end
+	local part = frame.parts[look.key] or select(2, DR.TryLook(look, "BuildTracker", frame))
+	frame.parts[look.key] = part
+	if part then part:Show() end
+	return part
+end
+
 local function build()
 	frame = CreateFrame("Button", "ForeverDungeonRoutesTracker", UIParent, "BackdropTemplate")
 	DR.StyleBox(frame, 0.85, "small")
@@ -54,6 +71,7 @@ local function build()
 	DR.ThemeText(frame.Count, "text")
 	DR.ThemeText(frame.Next, "text")
 	DR.ThemeText(frame.Room, "accent")
+	frame.parts = {}
 
 	frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
 	frame:SetScript("OnDragStop", function(self)
@@ -85,6 +103,7 @@ function Tracker:UpdateTime()
 	local key = DR.currentKey
 	local route = key and DR:GetActiveRoute(key)
 	if not route then return end
+	if frame.look then return DR.TryLook(frame.look, "TrackerTime", DR.RunTimes({ key = key }), frame.parts[frame.look.key]) end
 	local done, total = DR:CountBosses(key, route)
 	local parts = {}
 	if total > 0 then
@@ -105,6 +124,15 @@ function Tracker:Update()
 		return
 	end
 	if not frame then build() end
+	local look = DR.Look()
+	local part = dress(look)
+	if look then
+		frame:SetBackdrop(nil)
+		local room = DR.Room:Get()
+		DR.TryLook(look, "RefreshTracker", DR.RunState(key, DR:GetDungeon(key).floors[1]), part, room and DR.LocText(room, "name") or nil)
+		frame:Show()
+		return
+	end
 	frame.Title:SetText(DR:GetKeyName(key))
 	local index = DR:GetNextStopIndex(key, route)
 	local nextStop = index and route.stops[index]

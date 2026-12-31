@@ -27,6 +27,8 @@ local TOOL_HINT = {
 	note = "Left-click on the map: place a note. On a note: click to edit, drag to move, right-click to delete.",
 }
 
+Editor.toolHints = TOOL_HINT
+
 local function round(v)
 	return math.floor(v * 10000 + 0.5) / 10000
 end
@@ -457,6 +459,15 @@ function Editor:BuildToolbar(parent)
 		self:SetHeight(-y + 22)
 	end
 	return bar
+end
+
+-- For the styles with a layout of their own (Looks.lua), whose toolbar draws its buttons itself: the tools with their names,
+-- the chosen one, its hint and whether a piece can be deleted.
+Editor.tools, Editor.toolLabels = TOOLS, TOOL_LABEL
+function Editor:ToolState()
+	if not state then return nil end
+	return { tool = state.tool, hint = L[TOOL_HINT[state.tool]],
+		piece = state.pathIndex ~= nil and (state.tool == "main" or state.tool == "side") }
 end
 
 function DR:InitEditor()

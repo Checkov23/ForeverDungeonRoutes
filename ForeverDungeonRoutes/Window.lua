@@ -38,6 +38,7 @@ local awayIn           -- the instance on whose map that was a look elsewhere (s
 local arrowIn          -- the instance whose map showed the player's arrow last (since 1.8.2, knowsArrow)
 local roomAt = 0       -- GetTime() when the game last named another room (since 1.8.2, arrowCounts)
 local guideOpen = false -- since 1.8.0 a boss guide (GuidePage.lua) stands where the map and the stops are
+local page -- a page of a style with a layout of its own (Looks.lua) over the map: "dungeons" or "options"
 local HAND_CHOICE = 30 -- for so many seconds after either the map is the player's, looking at something right now
 local rows = {}
 
@@ -143,10 +144,43 @@ local function restoreGeometry()
 	frame:SetSize(math.max(MIN_W, g.width or DEFAULT_W), math.max(MIN_H, g.height or DEFAULT_H))
 end
 
+-- A style with a layout of its own (Looks.lua) takes over the window and the small map: its frames stand there instead of the
+-- header, the sidebar and the bar; without it those come back. Returns it, nil for the other styles.
+local function switchLook()
+	local look = DR.Look()
+	if frame.look ~= look then
+		if frame.look then DR.TryLook(frame.look, "Leave") end
+		view:SetInsets()
+		page = nil
+		frame.look = look
+		frame.Header:SetShown(look == nil)
+		frame.RouteButton:SetShown(look == nil)
+		if look then DR.TryLook(look, "Enter", frame, view) end
+		DR.DressTools(view, look)
+		if not look then view.helpBeside = nil view:PlaceHelp() view:FitStatus() view:PlaceLegend() end
+	end
+	if look then frame:SetBackdrop(nil) end -- a change of style gives every box its ground, this one draws its own
+	if mini then
+		mini.Bar:SetShown(look == nil)
+		if look and not mini[look] then mini[look] = select(2, DR.TryLook(look, "BuildMini", mini)) end
+		for _, other in pairs(DR.Looks) do
+			if mini[other] then mini[other]:SetShown(other == look) end
+		end
+	end
+	return look
+end
+
 local function layout()
+	local look = switchLook()
 	-- while the map sits in the small map, the window is laid out when it gets the map back
 	if mini and view.frame:GetParent() == mini then
 		styleOrnate()
+		return
+	end
+	if look then
+		styleOrnate()
+		sidebar:Hide()
+		DR.TryLook(look, "Layout", frame:GetWidth(), frame:GetHeight(), page or guideOpen and "guide" or nil)
 		return
 	end
 	local o = ornate()
@@ -459,6 +493,9 @@ local function settingsList()
 		{ "listScale", L["Text size of the stop list"], choices = percent(0.9, 1, 1.15, 1.3) },
 		{ "theme", L["Window style"], choices = themes, get = function() return DR.Theme().key end,
 			set = function(key) DR:SetTheme(key) end },
+		-- since 1.9.0 the three styles with a layout of their own with their pictures (LookChoice.lua)
+		{ "lookChoice", L["Compare the new designs"], absent = not DR.LookChoice, gear = true, opens = true, choices = { { true, L["Show"] } },
+			get = function() end, set = function() DR.LookChoice:Open() end },
 		-- since 1.3.9 two strengths: the window as before, and the map's ground (the pictures and the dark behind them;
 		-- route, stops and signs stay). A wish on CurseForge: the route over the own minimap, the small map then
 		-- see-through; since 1.3.10 for the small map only (another wish: the big map stays fully usable).
@@ -483,6 +520,8 @@ local function fillMenu(menu, entries, inGroup)
 			-- nothing to switch
 		elseif entry.entries then
 			fillMenu(menu:CreateButton(entry[2]), entry.entries, true)
+		elseif entry.opens then
+			menu:CreateButton(entry[2], set)
 		elseif entry.choices then
 			local list = menu
 			if inGroup then
@@ -549,16 +588,18 @@ function DR:AddOptionsPage()
 	end)
 end
 
+local function resetGeometry()
+	DR.db.window, DR.db.mini = {}, {}
+	restoreGeometry()
+	if mini then restoreMiniGeometry() end
+end
+
 local function openSettingsMenu(owner)
 	DR.OpenMenu(owner, function(_, root)
 		root:CreateTitle(L["Settings"])
 		fillMenu(root, settingsList())
 		root:CreateDivider()
-		root:CreateButton(L["Reset window size and position"], function()
-			DR.db.window, DR.db.mini = {}, {}
-			restoreGeometry()
-			if mini then restoreMiniGeometry() end
-		end)
+		root:CreateButton(L["Reset window size and position"], resetGeometry)
 		root:CreateDivider()
 		-- a text to copy for a report on CurseForge or GitHub (since 1.3.3, DR:ShowReport below)
 		root:CreateButton(L["Report a problem or idea"], function() DR:ShowReport() end)
@@ -629,6 +670,8 @@ function DR:ReportText()
 	lines[#lines + 1] = ("Settings: map from the game's minimap %s, controller mode %s, window style %s, quest goals %s"):format(
 		onOff(DR.db.gameMinimap), onOff(DR.ControllerUI()), tostring(DR.db.theme),
 		DR.QuestGoals and onOff(DR.db.showQuests ~= false) or "not loaded (restart needed)")
+	if DR.lookError then lines[#lines + 1] = "Window style off after an error: " .. DR.lookError end -- since 1.9.0
+	if not DR.LookChoice then lines[#lines + 1] = "New window styles: not loaded (restart needed)" end
 	lines[#lines + 1] = "Boss guides: " .. (DR.guideError and "off after an error: " .. DR.guideError
 		or DR.GuidePage and "loaded" or "not loaded (restart needed)") -- since 1.8.0
 	lines[#lines + 1] = ("Map follows: arrow in the middle %s, room or boss %s, zoom %.2f, kept %.2f"):format( -- since 1.8.2
@@ -693,6 +736,41 @@ local function rowButton(row, onClick, tip)
 		GameTooltip:Hide()
 	end)
 	return b
+end
+
+-- What the mouse on a stop tells, on a row of the list as on the stops of a style with a layout of its own: s = { stopName,
+-- note, otherFloor, floor, questGoals, guided, auto }.
+local function stopTip(owner, s, anchor)
+	GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
+	GameTooltip:SetText(s.stopName, 1, 0.82, 0)
+	if s.note and s.note ~= "" then
+		GameTooltip:AddLine(s.note, 1, 1, 1, true)
+	end
+	if s.otherFloor then
+		GameTooltip:AddLine(L["On another map level"] .. ": " .. DR:GetFloorName(s.floor), 0.7, 0.7, 0.7)
+	end
+	if s.questGoals then
+		DR.QuestGoals:AddLines(GameTooltip, s.questGoals)
+	end
+	GameTooltip:AddLine(s.guided and L["Click: open the boss guide\nShift-click: show on map\nAlt-click: show to the group"]
+		or L["Click: mark as done\nShift-click: show on map\nAlt-click: show to the group"], 0.4, 0.8, 1, true)
+	if s.auto and DR.db.autoCheck then
+		GameTooltip:AddLine(L["Ticks itself off when the boss dies."], 0.6, 0.6, 0.6, true)
+	end
+	GameTooltip:Show()
+end
+
+local function clickStop(index, guided, button)
+	local route = DR:GetActiveRoute(shown.key)
+	if IsAltKeyDown() and button == "LeftButton" then
+		DR.Group:ShowStop(shown.key, route, index)
+	elseif IsShiftKeyDown() or button == "RightButton" then
+		Window:FocusStop(index)
+	elseif guided and DR.GuidePage then
+		DR.GuidePage:Open(shown.key, route, index)
+	else
+		DR:ToggleStopDone(shown.key, route, index)
+	end
 end
 
 local function makeRow(index)
@@ -772,23 +850,7 @@ local function makeRow(index)
 		self.over = true
 		paintRow(self)
 		DR:Fire("HIGHLIGHT_STOP", self.index)
-		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		GameTooltip:SetText(self.stopName, 1, 0.82, 0)
-		if self.note and self.note ~= "" then
-			GameTooltip:AddLine(self.note, 1, 1, 1, true)
-		end
-		if self.otherFloor then
-			GameTooltip:AddLine(L["On another map level"] .. ": " .. DR:GetFloorName(self.floor), 0.7, 0.7, 0.7)
-		end
-		if self.questGoals then
-			DR.QuestGoals:AddLines(GameTooltip, self.questGoals)
-		end
-		GameTooltip:AddLine(self.guided and L["Click: open the boss guide\nShift-click: show on map\nAlt-click: show to the group"]
-			or L["Click: mark as done\nShift-click: show on map\nAlt-click: show to the group"], 0.4, 0.8, 1, true)
-		if self.auto and DR.db.autoCheck then
-			GameTooltip:AddLine(L["Ticks itself off when the boss dies."], 0.6, 0.6, 0.6, true)
-		end
-		GameTooltip:Show()
+		stopTip(self, self)
 	end)
 	row:SetScript("OnLeave", function(self)
 		self.over = false
@@ -796,17 +858,7 @@ local function makeRow(index)
 		DR:Fire("HIGHLIGHT_STOP", nil)
 		GameTooltip:Hide()
 	end)
-	row:SetScript("OnClick", function(self, button)
-		if IsAltKeyDown() and button == "LeftButton" then
-			DR.Group:ShowStop(shown.key, DR:GetActiveRoute(shown.key), self.index)
-		elseif IsShiftKeyDown() or button == "RightButton" then
-			Window:FocusStop(self.index)
-		elseif self.guided and DR.GuidePage then
-			DR.GuidePage:Open(shown.key, DR:GetActiveRoute(shown.key), self.index)
-		else
-			DR:ToggleStopDone(shown.key, DR:GetActiveRoute(shown.key), self.index)
-		end
-	end)
+	row:SetScript("OnClick", function(self, button) clickStop(self.index, self.guided, button) end)
 	rows[index] = row
 	return row
 end
@@ -852,6 +904,65 @@ local function entranceLeave(self)
 	self.Text:SetTextColor(c[1], c[2], c[3])
 	GameTooltip:Hide()
 end
+
+local function editRoute()
+	local key = shown.key
+	local route = DR:GetActiveRoute(key)
+	if DR:IsBuiltIn(route) then
+		local copy = DR:CopyRoute(key, route)
+		DR:Print(L["The standard route stays unchanged. You are editing a copy: %s"], DR:GetRouteName(copy))
+		DR.Editor:Start(key, copy)
+	else
+		DR.Editor:Start(key, route)
+	end
+end
+
+-- What a style with a layout of its own can do (Looks.lua): the same calls as behind the header, the sidebar and the menus.
+Window.Actions = {
+	routes = function(owner) openRouteMenu(owner) end,
+	floors = function(owner) openFloorMenu(owner) end,
+	dungeons = function(owner)
+		-- the pages take the mouse; with a controller the menus of the game, which it can steer
+		if DR.ControllerUI() then openDungeonMenu(owner) else Window:ShowPage("dungeons") end
+	end,
+	options = function(owner)
+		if DR.ControllerUI() then openSettingsMenu(owner) else Window:ShowPage("options") end
+	end,
+	map = function() Window:ShowPage(nil) end,
+	choose = function(key) -- a dungeon of the page
+		page = nil
+		following = key == DR.currentKey
+		layout()
+		Window:ShowDungeon(key)
+		Window:Refresh()
+		view:Layout()
+		if following then startCentering() end
+	end,
+	floor = function(floor) Window:SelectFloor(floor, true) end,
+	step = function(delta) Window:StepFloor(delta) end,
+	tick = function(index) DR:ToggleStopDone(shown.key, DR:GetActiveRoute(shown.key), index) end,
+	guide = function(index) DR.GuidePage:Open(shown.key, DR:GetActiveRoute(shown.key), index) end,
+	focus = function(index) Window:FocusStop(index) end,
+	click = clickStop, tip = stopTip, lastRuns = showLastRuns, count = showCount,
+	edit = editRoute, newRoute = newRoute, import = importRoute, export = exportRoute,
+	restart = function() DR:ResetProgress(shown.key) end,
+	waypoint = function() DR:SetEntranceWaypoint(shown.key) end,
+	smaller = function() Window:OpenMini(shown.key) end,
+	larger = function() Window:Open(shown.key, shown.floor) end,
+	close = function() frame:Hide() end,
+	closeMini = function() Window:CloseMini() end,
+	settings = settingsList, access = accessors, resetWindow = resetGeometry,
+	drag = function(handle, target, save) -- a part of the window (or the small map) that moves it
+		handle:EnableMouse(true)
+		handle:RegisterForDrag("LeftButton")
+		handle:SetScript("OnDragStart", function() if not DR.db.lockWindow then target():StartMoving() end end)
+		handle:SetScript("OnDragStop", function()
+			target():StopMovingOrSizing()
+			save()
+		end)
+	end,
+	saveWindow = saveGeometry,
+}
 
 local function buildSidebar()
 	sidebar = CreateFrame("Frame", nil, frame)
@@ -934,17 +1045,7 @@ local function buildSidebar()
 
 	sidebar.EditButton = makeButton(bottom, L["Edit"], 108)
 	sidebar.EditButton:SetPoint("BOTTOMLEFT", 0, 0)
-	sidebar.EditButton:SetScript("OnClick", function()
-		local key = shown.key
-		local route = DR:GetActiveRoute(key)
-		if DR:IsBuiltIn(route) then
-			local copy = DR:CopyRoute(key, route)
-			DR:Print(L["The standard route stays unchanged. You are editing a copy: %s"], DR:GetRouteName(copy))
-			DR.Editor:Start(key, copy)
-		else
-			DR.Editor:Start(key, route)
-		end
-	end)
+	sidebar.EditButton:SetScript("OnClick", editRoute)
 	sidebar.ResetButton = makeButton(bottom, L["New run"], 108)
 	sidebar.ResetButton:SetPoint("LEFT", sidebar.EditButton, "RIGHT", 6, 0)
 	sidebar.ResetButton:SetScript("OnClick", function() DR:ResetProgress(shown.key) end)
@@ -1513,8 +1614,18 @@ local function build()
 	-- Escape closes the window unless it is locked (applyLock at the end of build)
 	restoreGeometry()
 	frame:SetAlpha(DR.db.alpha or 1)
+	frame:SetScript("OnSizeChanged", function()
+		if frame.look and not (mini and view.frame:GetParent() == mini) then
+			layout()
+			Window:Refresh()
+		end
+	end)
 	frame:SetScript("OnHide", function()
 		DR:Fire("WINDOW_HIDDEN")
+		if page then
+			page = nil
+			layout()
+		end
 		-- closed by Escape, X, /fdr or the key, not hidden along with the whole screen (the frame then stays shown itself)
 		if backToMini and not toMini and not frame:IsShown() then
 			backToMini = false
@@ -1630,7 +1741,10 @@ local MINI_GROUND = 0.9 -- the small map's own ground, times its "background" se
 -- The small map's own ground at the strength of its background setting (since 1.3.9): whenever it opens and when it
 -- changes; DR.SetBoxAlpha keeps it through a change of style.
 local function applyMiniGround()
-	if mini then DR.SetBoxAlpha(mini, MINI_GROUND * DR.MapAlpha()) end
+	if not mini then return end
+	DR.SetBoxAlpha(mini, MINI_GROUND * DR.MapAlpha())
+	local look = DR.Look()
+	if look and look.MiniGround then DR.TryLook(look, "MiniGround", DR.MapAlpha()) end
 end
 
 local function saveMiniGeometry()
@@ -1677,6 +1791,7 @@ local function buildMini()
 	end)
 
 	local bar = CreateFrame("Frame", nil, mini)
+	mini.Bar = bar
 	bar:SetPoint("TOPLEFT", 0, 0)
 	bar:SetPoint("TOPRIGHT", 0, 0)
 	bar:SetHeight(MINI_BAR)
@@ -1727,7 +1842,9 @@ local function buildMini()
 		saveMiniGeometry()
 	end)
 	mini.Grip = grip
+	mini.Save = saveMiniGeometry
 	applyLock()
+	switchLook()
 end
 
 -- Puts the map view back into the window, shown or not.
@@ -1735,7 +1852,7 @@ local function mapToWindow()
 	view.frame:SetParent(frame)
 	view:UpdateMapAlpha() -- the window shows the map in full (since 1.3.10)
 	layout()
-	frame.RouteButton:Show()
+	frame.RouteButton:SetShown(frame.look == nil)
 	view:Layout()
 end
 
@@ -1770,6 +1887,7 @@ end
 function Window:SetGuide(on)
 	if not frame or guideOpen == on then return end
 	guideOpen = on
+	if on then page = nil end
 	layout()
 	self:Refresh()
 	if on then return end
@@ -1777,8 +1895,32 @@ function Window:SetGuide(on)
 	if keeping() then centerOnRun() end -- the arrow went on meanwhile: the map is there at once (since 1.8.2)
 end
 
+-- A page of a style with a layout of its own in the map's place, the same again or nil: the map.
+function Window:ShowPage(name)
+	if not frame or not frame.look then return end
+	name = name ~= page and name or nil
+	if name and guideOpen then DR.GuidePage:Close() end
+	page = name
+	layout()
+	self:Refresh()
+	if not page then view:Layout() end
+end
+
+function Window:GetPage()
+	return page
+end
+
 function Window:Refresh()
 	if not frame or not shown.key then return end
+	if frame.look then
+		local state = DR.RunState(shown.key, shown.floor)
+		state.page = page or guideOpen and "guide" or nil
+		frame.look.state = state
+		DR.TryLook(frame.look, "Refresh", state)
+		if mini then DR.TryLook(frame.look, "RefreshMini", state, mini[frame.look]) end
+		view:SetFloor(shown.key, shown.floor)
+		return
+	end
 	local dungeon = DR:GetDungeon(shown.key)
 	frame.DungeonButton.Text:SetText(DR:GetKeyName(shown.key))
 	local floors = dungeon.floors
@@ -1825,6 +1967,10 @@ end
 -- Run time while a run is on (or how long it took), and the best time of the shown dungeon.
 function Window:UpdateTime()
 	if not sidebar or not frame:IsVisible() then return end
+	if frame.look then
+		if frame.look.state then DR.TryLook(frame.look, "Time", DR.RunTimes(frame.look.state)) end
+		return
+	end
 	local started, finished, best = DR:GetRunTimes(shown.key)
 	local parts = {}
 	if started then
@@ -2202,6 +2348,11 @@ end
 function Window:AnchorMiniMap()
 	local inset = ornate() and 5 or 3
 	local map = view.frame
+	if frame.look then
+		view:SetInsets()
+		DR.TryLook(frame.look, "LayoutMini", mini, map)
+		return
+	end
 	map:ClearAllPoints()
 	map:SetPoint("TOPLEFT", mini, "TOPLEFT", inset, -MINI_BAR)
 	map:SetPoint("BOTTOMRIGHT", mini, "BOTTOMRIGHT", -inset, inset)
@@ -2369,7 +2520,12 @@ DR:On("ENCOUNTER_STARTED", function(encounterID, encounterName)
 		Window:SelectFloor(stop.floor)
 	end
 end)
+-- the stops of a style with a layout of its own stay beside an open boss guide: they show whose it is
+DR:On("GUIDE_OPENED", function()
+	if frame and frame.look then Window:Refresh() end
+end)
 DR:On("STOP_HOVER", function(index)
+	if frame and frame.look then return DR.TryLook(frame.look, "Hover", index) end
 	for _, row in ipairs(rows) do
 		row.Hover:SetShown(row:IsShown() and row.index == index)
 	end

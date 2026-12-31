@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.9.0
+
+Three new designs for the whole addon. Each one is a layout of its own, not just other colors, and you pick your favorite from three
+previews when you log in.
+
+- **Tactics:** the map fills the window and the next boss stands large beside it. All bosses run along the lower edge as a row of
+  portraits.
+- **Journal:** an open book. The bosses are listed on the left page, the map is glued onto the right one, and bookmarks at the edge
+  lead to the dungeons and the settings.
+- **Gilded:** the golden look, drawn anew: a slim frame, the map levels as tabs, and a stone for every boss that lights up once it is
+  down.
+- The boss guides, the replays, the small map, the small display, the route editor and the questions of the addon follow the design
+  you choose.
+- **You choose:** the choice opens once after you log in, with a picture of each design, never in a dungeon or in a fight. A click
+  shows a design at once, with your own route. "Keep my current design" changes nothing. The choice comes back with "Compare the new
+  designs" in the settings. New installs start with the new Gilded.
+- The design you had stays in the list of window styles as "Gilded (old)", next to Dark, Parchment and Classic.
+- **All dungeons and raids on one page** in the new designs, with their pictures, your progress and your best time: click the name of
+  the dungeon.
+- **The settings as a page** in the new designs: everything in one place, with a switch for each, instead of a long menu. With a
+  controller the lists stay as they are.
+- The next boss comes with picture, room and note, and with a button that shows it on the map.
+- **Fresh replays:** 58 of the 69 fights are new, from the Warcraft Logs rankings of December 31. © Warcraft Logs.
+- Should a new design stop with an error, the window goes on in the style Gilded (old) and says so. `/fdr report` then names the
+  error, please send it to us.
+- New fonts for the designs Tactics and Journal: Roboto and Noto Serif, under the SIL Open Font License 1.1.
+- **Quit the game completely and start it again after this update:** it brings new pictures and fonts, and `/reload` does not load
+  them. Until then you see your old design.
+- Checked in the simulator of the game's interface in all ten languages. Not tried in the running game yet.
+
 ## 1.8.3
 
 A new, independently written dungeon position solver. The experimental arrow and optional group positions stay, and the
@@ -15,8 +45,7 @@ addon asks once whether you want to try the new implementation.
   across frames with a 2-ms budget; there is no terrain preparation or terrain lookup in the frame loop.
 - At the first start a Forever Dungeon Routes window with a small map preview asks "Try it" or "Not now". Only "Try it"
   enables the position; declining keeps it off and the question does not return. The gear switch and group privacy stay.
-- **Fresh replays:** 46 of the 69 fights are new, from the Warcraft Logs rankings of December 29. Data © Warcraft Logs,
-  used with permission.
+- **Fresh replays:** 46 of the 69 fights are new, from the Warcraft Logs rankings of December 29. © Warcraft Logs.
 - **Quit and restart the game after this update:** 1.8.3 adds new Lua files, so `/reload` is not enough.
 - If the arrow jumps or the map stutters, please send `/fdr report`. `/fdr trace` shows the latest position decisions.
 - Checked in the simulator in all ten languages, including cold starts, camera turns, movement, mirrored outliers and
@@ -45,8 +74,8 @@ dungeons.
   waits at the edge of the map on that side.
 - Fixed: with your position on, a room that lies on several levels (the Hall of the Crafters in Uldaman, for example) could zoom
   the map out as you came in.
-- **Fresh replays:** 5 of the 69 fights are new, from the rankings of Warcraft Logs of the evening of December 27. Data © Warcraft
-  Logs, used with permission.
+- **Fresh replays:** 5 of the 69 fights are new, from the rankings of Warcraft Logs of the evening of December 27. © Warcraft
+  Logs.
 - We tried this in our simulator of the game's interface, not in the game yet. If the map trembles or falls behind, please send
   us the text that `/fdr report` shows.
 - No new files: coming from 1.8.0 or 1.8.1, /reload is enough. Coming from an older version, quit the game completely and start
@@ -61,7 +90,7 @@ Every quest in its own color, and fresh replays of the fastest raids.
   belongs to which quest. Where two quests need the same place, the dot is split and shows both colors. With only one quest
   everything stays yellow, and a quest keeps its color while you finish the others.
 - **Fresh replays:** the three fastest kills of every raid boss from the rankings of Warcraft Logs of December 27. 18 of the 69
-  fights are new. Data © Warcraft Logs, used with permission.
+  fights are new. © Warcraft Logs.
 - No new files: coming from 1.8.0, /reload is enough. Coming from an older version, quit the game completely and start it again.
 
 ## 1.8.0
@@ -78,7 +107,7 @@ plan your raid leader can draw on.
 - **Replays of the fastest raids:** "Replay" plays the three fastest kills of each boss from the rankings of Warcraft Logs,
   right inside the game, at up to four times the speed: who stood where, what the boss cast, who died when. The links below
   lead to the report of the fight and to today's rankings. Every update brings the best kills of its day, these are from
-  December 24. Data © Warcraft Logs, used with permission.
+  December 24. © Warcraft Logs.
 - **Draw the plan with your raid:** pen, arrow, circle, text and the eight raid marks, on every step of a guide and on the
   replays. The raid leader and the assistants can go live: everyone in the raid with the addon gets a small note, joins with
   one click and sees every step and every stroke at once. Alone you draw for yourself, and your plan is kept.

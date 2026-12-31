@@ -224,7 +224,7 @@ local function showTooltip(self)
 end
 
 local function newText(font)
-	local text = frame:CreateFontString(nil, "OVERLAY", font)
+	local text = DR.NewText(frame, font)
 	text:SetJustifyH("LEFT")
 	text:SetWordWrap(false)
 	return text

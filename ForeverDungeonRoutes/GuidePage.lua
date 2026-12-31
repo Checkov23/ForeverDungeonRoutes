@@ -26,6 +26,7 @@ local clamp = DR.Clamp
 
 local page, bar, plan, player, column, list, scroll
 local window, side, top, bottom = nil, 10, 36, 10 -- the route window and where its content begins (Window.lua)
+local barRight, barY, gap -- where the bar ends and stands, and the gap to the steps, given by a style with a layout of its own
 local g, role, now, playing = nil, "melee", 0, false
 local dungeon, route, stopIndex -- where the boss stands in the route
 local key, title                -- its guide and what the route calls it
@@ -103,7 +104,10 @@ local function textButton(parent, text, onClick)
 	b:SetText(text)
 	b:GetFontString():SetFontObject(GameFontNormalSmall)
 	DR.StyleButton(b, { small = true })
-	b:SetSize(b:GetFontString():GetStringWidth() + 22, 22)
+	-- as wide as its text, which another style may write in other letters
+	function b:Refit() self:SetWidth(self:GetFontString():GetStringWidth() + 22) end
+	b:SetHeight(22)
+	b:Refit()
 	b:SetScript("OnClick", onClick)
 	return b
 end
@@ -289,7 +293,7 @@ local function buildPlayer()
 	player.Speed:SetPoint("RIGHT", 0, 0)
 	player.Speed:HookScript("OnEnter", function(self) tooltip(self, L["Speed"], L["Click to change the speed."]) end)
 	player.Speed:HookScript("OnLeave", function() GameTooltip:Hide() end)
-	player.Clock = player:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	player.Clock = DR.NewText(player, "GameFontHighlightSmall")
 	player.Clock:SetPoint("RIGHT", player.Speed, "LEFT", -6, 0)
 	player.Clock:SetWidth(34)
 	player.Clock:SetJustifyH("RIGHT")
@@ -340,7 +344,7 @@ local source -- the line under the player
 -- A text that opens a link: the game shows the address to copy. tip: tells a title and a text for its tooltip.
 local function linkButton(parent, text, onClick, tip)
 	local b = CreateFrame("Button", nil, parent)
-	b.Text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	b.Text = DR.NewText(b, "GameFontNormalSmall")
 	b.Text:SetPoint("LEFT")
 	DR.ThemeText(b.Text)
 	b.Text:SetText(text)
@@ -348,9 +352,10 @@ local function linkButton(parent, text, onClick, tip)
 	crisp(b.Icon, "external")
 	b.Icon:SetSize(10, 10)
 	b.Icon:SetPoint("LEFT", b.Text, "RIGHT", 4, 0)
-	b:SetSize(b.Text:GetStringWidth() + 16, 15)
+	b:SetHeight(15)
 	function b:Paint()
 		local t = DR.Theme()
+		self:SetWidth(self.Text:GetStringWidth() + 16)
 		local c = self.over and t.linkHover or t.link
 		self.Text:SetTextColor(c[1], c[2], c[3])
 		self.Icon:SetVertexColor(c[1], c[2], c[3])
@@ -387,7 +392,7 @@ local function buildSource()
 		Replay:ShowLink(L["This fight on Warcraft Logs"], Replay:ReportLink(g.replay))
 	end)
 	source.Report:SetPoint("RIGHT", source.Ranking, "LEFT", -10, 0)
-	source.Text = source:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	source.Text = DR.NewText(source, "GameFontNormalSmall")
 	source.Text:SetPoint("LEFT", 2, 0)
 	source.Text:SetJustifyH("LEFT")
 	source.Text:SetWordWrap(false)
@@ -431,7 +436,7 @@ local function buildBar()
 	bar.Face = bar:CreateTexture(nil, "ARTWORK")
 	bar.Face:SetSize(20, 20)
 	bar.Face:SetPoint("LEFT", bar.Back, "RIGHT", 12, 0)
-	bar.Name = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	bar.Name = DR.NewText(bar, "GameFontNormal")
 	bar.Name:SetJustifyH("LEFT")
 	bar.Name:SetWordWrap(false)
 	DR.ThemeText(bar.Name, "title")
@@ -508,17 +513,17 @@ local function makeStep(i)
 	crisp(row.Badge, "guide\\ring-thin")
 	row.Badge:SetSize(21, 21)
 	row.Badge:SetPoint("LEFT", 7, 0)
-	row.Number = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	row.Number = DR.NewText(row, "GameFontNormalSmall")
 	row.Number:SetPoint("CENTER", row.Badge, "CENTER", 0, 0)
 	DR.ThemeText(row.Number)
-	row.Title = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	row.Title = DR.NewText(row, "GameFontHighlight")
 	row.Title:SetJustifyH("LEFT")
 	row.Title:SetWordWrap(false)
 	DR.ThemeText(row.Title)
 	row.Drawn = row:CreateTexture(nil, "ARTWORK") -- a small pen where somebody drew something for this step
 	crisp(row.Drawn, "pen")
 	row.Drawn:SetSize(10, 10)
-	row.Time = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- when it happens, in a replay
+	row.Time = DR.NewText(row, "GameFontHighlightSmall") -- when it happens, in a replay
 	row.Time:SetPoint("RIGHT", -6, 0)
 	DR.ThemeText(row.Time)
 	row:SetScript("OnClick", stepClick)
@@ -532,7 +537,7 @@ local function takeText(n)
 	if not item then
 		item = CreateFrame("Frame", nil, list)
 		item.Dot = item:CreateTexture(nil, "ARTWORK")
-		item.Text = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		item.Text = DR.NewText(item, "GameFontHighlightSmall")
 		item.Text:SetPoint("TOPLEFT", 16, 0)
 		item.Text:SetJustifyH("LEFT")
 		item.Text:SetSpacing(2)
@@ -571,7 +576,7 @@ end
 local function putHead(n, y, text)
 	local fs = heads[n]
 	if not fs then
-		fs = list:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		fs = DR.NewText(list, "GameFontNormalSmall")
 		fs:SetJustifyH("LEFT")
 		fs:SetWordWrap(false)
 		DR.ThemeText(fs)
@@ -705,11 +710,11 @@ local function putRaid(i, r, y)
 		row.Bar:SetPoint("TOPLEFT")
 		row.Bar:SetPoint("BOTTOMLEFT")
 		row.Bar:SetWidth(3)
-		row.Rank = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		row.Rank = DR.NewText(row, "GameFontNormalSmall")
 		row.Rank:SetPoint("CENTER", row, "LEFT", 18, 0)
-		row.Time = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		row.Time = DR.NewText(row, "GameFontHighlightSmall")
 		row.Time:SetPoint("RIGHT", -6, 0)
-		row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		row.Name = DR.NewText(row, "GameFontHighlight")
 		row.Name:SetPoint("LEFT", 36, 0)
 		row.Name:SetPoint("RIGHT", row.Time, "LEFT", -6, 0)
 		row.Name:SetJustifyH("LEFT")
@@ -866,7 +871,7 @@ local function layoutSteps()
 end
 
 local function buildRoles()
-	column.RoleText = column:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	column.RoleText = DR.NewText(column, "GameFontNormalSmall")
 	column.RoleText:SetPoint("TOPLEFT", 2, -5)
 	column.RoleText:SetJustifyH("LEFT")
 	column.RoleText:SetWordWrap(false)
@@ -914,7 +919,7 @@ local function buildModes()
 		local b = CreateFrame("Button", nil, column, "BackdropTemplate")
 		b:SetHeight(22)
 		DR.StyleBox(b, 1, "field")
-		b.Text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		b.Text = DR.NewText(b, "GameFontNormalSmall")
 		b.Text:SetPoint("CENTER")
 		b.Text:SetText(mode == "guide" and L["Guide"] or L["Replay"])
 		DR.ThemeText(b.Text)
@@ -993,7 +998,7 @@ local function buildColumn()
 		Replay:ShowLink(L["The fastest raids on Warcraft Logs"], Replay:RankingLink(dungeon, key))
 	end)
 	list.Link:Hide()
-	list.Day = list:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	list.Day = DR.NewText(list, "GameFontNormalSmall")
 	list.Day:SetPoint("TOPRIGHT", -6, -2)
 	DR.ThemeText(list.Day)
 	list.Day:Hide()
@@ -1093,9 +1098,16 @@ local function build(parent)
 end
 
 -- Where the content of the window begins (Window.lua: layout), kept for the next change of size.
-function Page:Place(newSide, newTop, newBottom)
-	side, top, bottom = newSide, newTop, newBottom
+-- barRight, barY, gap: where the bar ends and stands, and how far the steps stand from the plan, in a style with a layout of
+-- its own.
+function Page:Place(newSide, newTop, newBottom, newBarRight, newBarY, newGap)
+	side, top, bottom, barRight, barY, gap = newSide, newTop, newBottom, newBarRight, newBarY, newGap
 	if page then guarded(self.Layout, self) end
+end
+
+-- The middle of the gap between the plan and the steps in a window of this width (the style "Journal" has its fold there).
+function Page:Split(width)
+	return width - side - clamp(width * 0.275, COLUMN_MIN, COLUMN_MAX) - (gap or GAP) / 2
 end
 
 function Page:Layout()
@@ -1108,13 +1120,13 @@ function Page:Layout()
 		bar:SetPoint("BOTTOMRIGHT", window, "TOPRIGHT", -side, -(top - 7))
 	else
 		-- in the header instead of the dungeon and its floor, left of the window's own buttons
-		bar:SetPoint("TOPLEFT", window, "TOPLEFT", side, -6)
-		bar:SetPoint("TOPRIGHT", window, "TOPRIGHT", -(side + 86), -6)
+		bar:SetPoint("TOPLEFT", window, "TOPLEFT", side, -(barY or 6))
+		bar:SetPoint("TOPRIGHT", window, "TOPRIGHT", -(barRight or side + 86), -(barY or 6))
 	end
 	plan:ClearAllPoints()
 	plan:SetPoint("TOPLEFT", window, "TOPLEFT", side, -top)
 	local replay = g ~= nil and g.replay ~= nil
-	plan:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -(side + wide + GAP), bottom + PLAYER_H + (replay and SOURCE_H - 3 or 0))
+	plan:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -(side + wide + (gap or GAP)), bottom + PLAYER_H + (replay and SOURCE_H - 3 or 0))
 	player:ClearAllPoints()
 	player:SetPoint("TOPLEFT", plan, "BOTTOMLEFT", 0, 0)
 	player:SetPoint("TOPRIGHT", plan, "BOTTOMRIGHT", 0, 0)
@@ -1142,11 +1154,12 @@ end
 function Page:Paint()
 	if not page then return end
 	local t = DR.Theme()
-	local trim = t.ornate and t.ornate.trim or t.border
+	local trim = t.trim or t.ornate and t.ornate.trim or t.border
 	plan.Edge:SetBackdropBorderColor(trim[1], trim[2], trim[3], 1)
 	plan.Dark:SetBackdropBorderColor(0, 0, 0, t.shadow and 0.85 or 0.25)
 	column.Line:SetVertexColor(trim[1], trim[2], trim[3], 1)
 	for _, b in ipairs({ player.Previous, player.Play, player.Next, bar.Previous, bar.Next }) do b:Paint() end
+	bar.Back:Refit()
 	paintModes()
 	paintRoles()
 	paintPlayer()

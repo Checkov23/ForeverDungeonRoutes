@@ -57,7 +57,8 @@ local DB_DEFAULTS = {
 	liked = {},         -- routes of the list this player recommended: [hash] = "sent" or "done"
 	runs = {},          -- last runs: [dungeonKey] = { { time = seconds, date = epoch, route = name }, ... }
 	listScale = 1,      -- text size of the stop list
-	theme = "gilded",   -- window style (Theme.lua); new installs since 0.5.18, a style chosen before stays
+	theme = "gildednew", -- window style (Theme.lua); new installs since 1.9.0 (before "gilded"), a style chosen before stays
+	-- lookAsked (since 1.9.0): the choice between the window styles with a layout of their own was shown (LookChoice.lua)
 	lineWidth = 3,      -- 3 to 6; since 1.3.13 the thinnest by default (until then 4, UpgradeSettings)
 	lineColor = "gradient", -- colour of the route line (since 1.3.0): "gradient" (turquoise to orange), "white",
 	                        -- "magenta" or "cyan" (MapView.lua, LINE_COLORS)

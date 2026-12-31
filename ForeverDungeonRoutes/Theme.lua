@@ -40,7 +40,7 @@ DR.THEMES = {
 		-- a beveled gold frame on a dark ground, the title plate on the top edge, gold stones at the
 		-- corners, the dungeon as title, the floors as tabs, the map set in, gold-framed buttons and a
 		-- footer (Window.lua draws these where a style has "ornate"; since 1.2.0, before brick walls)
-		key = "gilded", name = "Gilded", needsMedia = true,
+		key = "gilded", name = "Gilded (old)", needsMedia = true,
 		window = GILDED_FRAME, small = GILDED_SMALL, bg = { 1, 1, 1 }, border = { 1, 1, 1, 1 }, -- the frame's own colours
 		field = SOLID, fieldBg = { 0.05, 0.037, 0.025, 1 }, fieldBorder = { 0.62, 0.48, 0.21, 1 },
 		hover = { 0.98, 0.82, 0.44, 1 }, fieldText = { 0.95, 0.91, 0.82 }, arrow = { 0.88, 0.72, 0.38 },
@@ -80,6 +80,54 @@ DR.THEMES = {
 			dropShadow = { 0, 0, 0, 0.6 },         -- around the window
 		},
 		gripHover = { 1, 0.9, 0.6 },
+	},
+	{
+		-- the map takes the window, the next boss large beside it (LookTactics.lua); these are the colours of what the look
+		-- does not draw itself: the boss guide, the dialogs, the small display, the menus' owners
+		key = "tactics", name = "Tactics", look = "tactics", needsMedia = true,
+		window = SOLID, bg = { 0.043, 0.055, 0.071 }, border = { 0.235, 0.265, 0.305 },
+		field = SOLID, fieldBg = { 0.085, 0.105, 0.13, 1 }, fieldBorder = { 0.235, 0.265, 0.305 },
+		hover = { 1, 1, 1, 0.45 }, fieldText = { 0.925, 0.94, 0.955 }, arrow = { 0.64, 0.69, 0.735 },
+		icon = { 0.64, 0.69, 0.735 }, iconHover = { 1, 1, 1 },
+		text = { 0.925, 0.94, 0.955 }, next = { 1, 0.86, 0.55 }, dim = { 0.64, 0.69, 0.735 }, done = { 0.45, 0.5, 0.55 },
+		muted = { 0.6, 0.65, 0.7 }, title = { 0.965, 0.975, 0.985 }, accent = { 0.96, 0.78, 0.5 },
+		link = { 0.5, 0.78, 1 }, linkHover = { 0.72, 0.9, 1 }, hint = { 0.72, 0.78, 0.84 },
+		highlight = { 1, 1, 1, 0.09 }, badgeFill = { 0.03, 0.04, 0.052, 0.95 },
+		kinds = { boss = { 0.96, 0.78, 0.5 }, rare = { 0.89, 0.92, 0.97 }, optional = { 0.55, 0.75, 1 } },
+		shadow = false, mapBg = { 0.027, 0.035, 0.046, 1 }, grip = { 0.6, 0.65, 0.7 }, gripHover = { 1, 1, 1 },
+		button = {
+			fill = { 0.1, 0.122, 0.15, 1 }, shine = { 1, 1, 1, 0 }, outline = { 0, 0, 0, 0 },
+			borderTop = { 0.24, 0.27, 0.31, 1 }, borderSide = { 0.24, 0.27, 0.31, 1 }, borderBottom = { 0.24, 0.27, 0.31, 1 },
+			hover = { 1, 1, 1, 0.08 }, hoverBorder = { 0.55, 0.6, 0.66, 1 }, pressed = { 0.05, 0.06, 0.075, 1 },
+			disabledFill = { 0.06, 0.074, 0.092, 0.8 }, disabledBorder = { 0.15, 0.17, 0.2, 1 },
+			primaryFill = { 0.2, 0.235, 0.28, 1 }, primaryTop = { 0.6, 0.65, 0.7, 1 }, primarySide = { 0.6, 0.65, 0.7, 1 },
+			primaryBottom = { 0.6, 0.65, 0.7, 1 }, round = 6,
+			text = { 0.925, 0.94, 0.955 }, textHover = { 1, 1, 1 }, textDisabled = { 0.42, 0.47, 0.52 }, textPlain = { 0.64, 0.69, 0.735 },
+		},
+	},
+	{
+		-- an open book (LookJournal.lua); these are the colours of what the look does not draw itself
+		key = "journal", name = "Journal", look = "journal", needsMedia = true,
+		window = SOLID, bg = { 0.905, 0.852, 0.738 }, border = { 0.36, 0.25, 0.14 },
+		field = SOLID, fieldBg = { 0.965, 0.932, 0.855, 1 }, fieldBorder = { 0.45, 0.33, 0.19 },
+		hover = { 0.575, 0.155, 0.10, 1 }, fieldText = { 0.18, 0.125, 0.078 }, arrow = { 0.40, 0.30, 0.19 },
+		input = { 0.965, 0.932, 0.855 }, inputText = { 0.18, 0.125, 0.078 },
+		icon = { 0.40, 0.30, 0.19 }, iconHover = { 0.575, 0.155, 0.10 },
+		text = { 0.18, 0.125, 0.078 }, next = { 0.575, 0.155, 0.10 }, dim = { 0.40, 0.30, 0.19 }, done = { 0.55, 0.455, 0.33 },
+		muted = { 0.40, 0.30, 0.19 }, title = { 0.18, 0.125, 0.078 }, accent = { 0.575, 0.155, 0.10 },
+		link = { 0.16, 0.29, 0.45 }, linkHover = { 0.24, 0.42, 0.66 }, hint = { 0.40, 0.30, 0.19 },
+		highlight = { 0.45, 0.30, 0.12, 0.15 }, badgeFill = { 0.965, 0.932, 0.855, 1 },
+		kinds = { boss = { 0.62, 0.36, 0.05 }, rare = { 0.4, 0.37, 0.33 }, optional = { 0.18, 0.36, 0.62 } },
+		shadow = false, mapBg = { 0, 0, 0, 0 }, grip = { 0.40, 0.30, 0.19 }, gripHover = { 0.575, 0.155, 0.10 },
+		button = {
+			fill = { 0.965, 0.932, 0.855, 1 }, shine = { 1, 1, 1, 0 }, outline = { 0, 0, 0, 0 },
+			borderTop = { 0.45, 0.33, 0.19, 1 }, borderSide = { 0.45, 0.33, 0.19, 1 }, borderBottom = { 0.45, 0.33, 0.19, 1 },
+			hover = { 0.45, 0.30, 0.12, 0.12 }, hoverBorder = { 0.575, 0.155, 0.10, 1 }, pressed = { 0.84, 0.77, 0.63, 1 },
+			disabledFill = { 0.89, 0.835, 0.72, 0.8 }, disabledBorder = { 0.66, 0.56, 0.42, 1 },
+			primaryFill = { 0.87, 0.79, 0.62, 1 }, primaryTop = { 0.575, 0.155, 0.10, 1 }, primarySide = { 0.575, 0.155, 0.10, 1 },
+			primaryBottom = { 0.575, 0.155, 0.10, 1 }, round = 4,
+			text = { 0.18, 0.125, 0.078 }, textHover = { 0.575, 0.155, 0.10 }, textDisabled = { 0.6, 0.51, 0.39 }, textPlain = { 0.40, 0.30, 0.19 },
+		},
 	},
 	{
 		key = "dark", name = "Dark",
@@ -124,49 +172,80 @@ DR.THEMES = {
 	},
 }
 
+-- "Gilded" since 1.9.0 (LookGilded.lua), the style of new installs: the same frames and colours for what the look does not draw
+-- itself, without the decoration of the window. In the choice the three styles with a layout of their own come first.
+do
+	local old, new = table.remove(DR.THEMES, 1), {}
+	for field, value in pairs(old) do new[field] = value end
+	new.key, new.name, new.look, new.trim, new.ornate = "gildednew", "Gilded", "gildednew", old.ornate.trim, nil
+	table.insert(DR.THEMES, 3, new)
+	table.insert(DR.THEMES, 4, old)
+end
+
 local byKey = {}
 for _, theme in ipairs(DR.THEMES) do byKey[theme.key] = theme end
+
+-- Filled by Looks.lua and the files after it, all new in 1.9.0. The game reads new files only at its start: after an update with
+-- /reload only they are missing, and then no style has a layout of its own.
+DR.Looks = {}
+function DR.Look() return nil end
 
 -- The pictures of the style "Gilded" (since 1.2.0, media\frame, panel, chevron ...) are files the game
 -- finds only after a start: after an update with /reload only they are missing, and the game shows such
 -- pictures bright green. Whether the game has them: SetTexture tells (success).
-local mediaOk, hinted
+local mediaOk, looksOk, hinted
+local function finds(...)
+	local probe = UIParent:CreateTexture(nil, "BACKGROUND")
+	probe:Hide()
+	local all = true
+	for _, name in ipairs({ ... }) do all = probe:SetTexture(MEDIA .. name) ~= false and all end
+	probe:SetTexture(nil)
+	return all
+end
+
 function DR.MediaReady(recheck)
-	if mediaOk == nil or recheck then
-		local probe = UIParent:CreateTexture(nil, "BACKGROUND")
-		probe:Hide()
-		mediaOk = probe:SetTexture(MEDIA .. "frame") ~= false and probe:SetTexture(MEDIA .. "panel") ~= false
-			and probe:SetTexture(MEDIA .. "chevron") ~= false
-		probe:SetTexture(nil)
-	end
+	if mediaOk == nil or recheck then mediaOk = finds("frame", "panel", "chevron") end
 	return mediaOk
 end
 
--- The chosen style; "Gilded" without its pictures shows as "Dark" until the next start, with a hint once.
+-- The same for the pictures of the styles with a layout of their own (media\look, since 1.9.0).
+function DR.LooksReady(recheck)
+	if looksOk == nil or recheck then looksOk = DR.MediaReady(recheck) and finds("look\\round", "look\\paper", "look\\gold-ring") end
+	return looksOk
+end
+
+-- The chosen style. One whose pictures are missing shows as an older one until the next start, with a hint once, and so does one
+-- with a layout of its own that failed (DR.TryLook, Looks.lua).
 function DR.Theme()
-	local theme = byKey[DR.db and DR.db.theme] or DR.THEMES[1]
-	if theme.needsMedia and not DR.MediaReady() then
-		if not hinted and DR.db then
-			hinted = true
-			DR:Print(L["Please restart the game once (quit and start again; /reload is not enough): the pictures of the window style %s are new files the game only finds after a start. Until then the window shows in the style %s."],
-				L[theme.name], L[byKey.dark.name])
-		end
-		return byKey.dark
+	local theme = byKey[DR.db and DR.db.theme] or byKey.gildednew
+	local look = DR.Looks[theme.look or ""]
+	if look and look.failed then theme = byKey.gilded end
+	local ready = not theme.needsMedia
+	if theme.look then ready = look ~= nil and DR.LooksReady() elseif not ready then ready = DR.MediaReady() end
+	if ready then return theme end
+	local instead = theme.look and DR.MediaReady() and byKey.gilded or byKey.dark
+	if not hinted and DR.db then
+		hinted = true
+		DR:Print(L["Please restart the game once (quit and start again; /reload is not enough): the pictures of the window style %s are new files the game only finds after a start. Until then the window shows in the style %s."],
+			L[theme.name], L[instead.name])
 	end
-	return theme
+	return instead
 end
 
 function DR.ThemeName(theme)
-	return L[theme.name]
+	return L[(type(theme) == "string" and byKey[theme] or theme).name]
 end
 
 local boxes, texts, icons = {}, {}, {}
 
 local function styleBox(frame, alpha, role)
 	local t = DR.Theme()
+	if t.look and role == nil then alpha = 1 end -- a dialog over the window: nothing shines through
 	if role == "field" or role == "input" then
 		frame:SetBackdrop(t.field)
-		if role == "input" then
+		if role == "input" and t.input then
+			frame:SetBackdropColor(t.input[1], t.input[2], t.input[3], 1)
+		elseif role == "input" then
 			frame:SetBackdropColor(0, 0, 0, 0.6) -- input fields stay dark, their text is white
 		else
 			local c = t.fieldBg
@@ -180,6 +259,24 @@ local function styleBox(frame, alpha, role)
 		frame:SetBackdropBorderColor(t.border[1], t.border[2], t.border[3], t.border[4])
 	end
 	if frame.solid then frame.solid:SetShown(t.window == GOLD_DIALOG) end
+end
+
+-- What is typed into a field, in a style whose fields are light.
+local edits = {}
+
+local function styleEdit(edit)
+	local c = DR.Theme().inputText
+	if c or edit.inked then
+		c = c or { 1, 1, 1 }
+		edit.inked = true
+		edit:SetTextColor(c[1], c[2], c[3])
+	end
+end
+
+function DR.StyleEdit(edit)
+	edits[#edits + 1] = edit
+	edit.inked = false
+	styleEdit(edit)
 end
 
 -- Since 1.8.0: the game's own dialog ground (style "Classic") lets through what lies below. A box that stands over the window of
@@ -239,6 +336,39 @@ function DR.ThemeText(fs, role)
 	styleText(fs, role)
 end
 
+-- The letters of the style: a style with a look of its own (Looks.lua) brings fonts along. The addon's texts in the game's
+-- fonts take them, a little larger, and go back with the next style. DR.NewText makes such a text, DR.Letters gives a text
+-- one of the game's fonts (its name).
+local letters = {}
+local function styleLetters(fs)
+	local own, look = fs.fdrLetters, DR.Look()
+	if look then
+		local _, size = own.object:GetFont()
+		look.kit:SetFont(fs, own.strong and "strong" or "text", size + (look.larger or 1.5))
+		own.changed = true
+	elseif own.changed then
+		fs:SetFont(own.object:GetFont())
+		own.changed = nil
+	end
+end
+
+function DR.Letters(fs, font)
+	if not fs.fdrLetters then
+		fs.fdrLetters = {}
+		letters[#letters + 1] = fs
+	end
+	local own = fs.fdrLetters
+	own.object, own.strong, own.changed = _G[font], font:find("Normal", 1, true) ~= nil, nil
+	fs:SetFontObject(own.object)
+	styleLetters(fs)
+end
+
+function DR.NewText(parent, font)
+	local fs = parent:CreateFontString(nil, "OVERLAY", font)
+	DR.Letters(fs, font)
+	return fs
+end
+
 local WHITE = { 1, 1, 1, 1 }
 local BLACK = { 0, 0, 0, 1 }
 
@@ -286,12 +416,18 @@ local function buttonFonts(small, s)
 		end
 		return GameFontNormal, GameFontHighlight, GameFontDisable, GameFontHighlight
 	end
-	local key = small and "Small" or ""
+	local key = DR.Theme().key .. (small and "Small" or "")
 	if not fontSets[key] then
+		local look = DR.Look()
 		local set = {}
 		for i, c in ipairs({ s.text, s.textHover, s.textDisabled, s.textPlain }) do
 			local font = CreateFont("ForeverDungeonRoutesButton" .. key .. i)
 			font:SetFontObject(small and GameFontNormalSmall or GameFontNormal)
+			if look then
+				local _, size = font:GetFont()
+				look.kit:SetFont(font, "strong", size + (look.larger or 1.5))
+				font:SetShadowColor(0, 0, 0, DR.Theme().shadow and 1 or 0)
+			end
 			font:SetTextColor(c[1], c[2], c[3])
 			set[i] = font
 		end
@@ -317,6 +453,17 @@ local function edges(b, layer, inset)
 		lines[i] = line
 	end
 	return lines
+end
+
+-- A style whose buttons have round corners (button.round: their radius) draws them with the shapes of the looks.
+local shapes
+local function buildRound(b, radius)
+	shapes = shapes or DR.NewKit({ c = {}, fonts = {} })
+	return {
+		Fill = shapes:Slices(b, "round", radius, "BACKGROUND", 1),
+		Line = shapes:Slices(b, "round-line", radius, "BORDER", 1),
+		Hover = shapes:Slices(b, "round", radius, "HIGHLIGHT", 0),
+	}
 end
 
 local function buildSkin(b)
@@ -382,14 +529,26 @@ local function styleButton(b)
 		end
 		return
 	end
-	for _, r in ipairs({ k.Fill, k.Shine, k.Hover }) do r:SetShown(s ~= nil) end
+	local round = s ~= nil and s.round ~= nil
+	local flat = s ~= nil and not round
+	for _, r in ipairs({ k.Fill, k.Shine, k.Hover }) do r:SetShown(flat) end
 	for i = 1, 4 do
-		k.Outline[i]:SetShown(s ~= nil)
-		k.Edges[i]:SetShown(s ~= nil)
-		k.HoverEdges[i]:SetShown(s ~= nil)
+		k.Outline[i]:SetShown(flat)
+		k.Edges[i]:SetShown(flat)
+		k.HoverEdges[i]:SetShown(flat)
+	end
+	if round and not k.Round then k.Round = buildRound(b, s.round) end
+	if k.Round then
+		for _, part in pairs(k.Round) do part:SetShown(round) end
 	end
 	if not s then return end
 	local on, primary = b:IsEnabled(), b.skinPrimary
+	if round then
+		k.Round.Fill:SetColor(not on and s.disabledFill or b.skinPressed and s.pressed or primary and s.primaryFill or s.fill)
+		k.Round.Line:SetColor(not on and s.disabledBorder or primary and s.primaryTop or s.borderTop)
+		k.Round.Hover:SetColor(s.hover)
+		return
+	end
 	local edge = not on and { s.disabledBorder, s.disabledBorder, s.disabledBorder, s.disabledBorder }
 		or primary and { s.primaryTop, s.primaryBottom, s.primarySide, s.primarySide }
 		or { s.borderTop, s.borderBottom, s.borderSide, s.borderSide }
@@ -435,9 +594,11 @@ function DR:SetTheme(key)
 	if not byKey[key] then return end
 	DR.db.theme = key
 	for _, b in ipairs(boxes) do styleBox(b.frame, b.alpha, b.role) end
+	for _, e in ipairs(edits) do styleEdit(e) end
 	for _, x in ipairs(texts) do styleText(x.fs, x.role) end
 	for _, i in ipairs(icons) do tintIcon(i.tex, i.role) end
 	for _, f in ipairs(fills) do fill(f.tex, f.role) end
 	for _, b in ipairs(buttons) do styleButton(b) end
+	for _, fs in ipairs(letters) do styleLetters(fs) end
 	DR:Fire("SETTINGS_CHANGED", "theme")
 end

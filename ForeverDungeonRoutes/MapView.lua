@@ -350,10 +350,10 @@ local function layoutStopPin(pin, picture)
 	pin.BadgeRing:SetShown(picture)
 	pin.Label:ClearAllPoints()
 	if picture then
-		pin.Label:SetFontObject(GameFontNormalSmall)
+		DR.Letters(pin.Label, "GameFontNormalSmall")
 		pin.Label:SetPoint("CENTER", pin, "TOPLEFT", 4, -4)
 	else
-		pin.Label:SetFontObject(GameFontNormal)
+		DR.Letters(pin.Label, "GameFontNormal")
 		pin.Label:SetPoint("CENTER", 0, 0)
 	end
 	local off = picture and 10 or 8
@@ -406,7 +406,7 @@ local function createStopPin(view)
 	pin.BadgeRing:SetSize(15, 15)
 	pin.BadgeRing:SetPoint("CENTER", pin.Badge)
 	pin.BadgeRing:Hide()
-	pin.Label = pin:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	pin.Label = DR.NewText(pin, "GameFontNormal")
 	pin.Label:SetDrawLayer("OVERLAY", 4)
 	pin.Label:SetPoint("CENTER", 0, 0)
 	pin.Check = pin:CreateTexture(nil, "OVERLAY", nil, 5)
@@ -468,7 +468,7 @@ local function createNotePin(view)
 	pin.Edge:SetTexture(MEDIA .. "diamondring")
 	pin.Edge:SetAllPoints()
 	pin.Edge:SetVertexColor(1, 0.78, 0.7, 1)
-	pin.Label = pin:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	pin.Label = DR.NewText(pin, "GameFontHighlightSmall")
 	pin.Label:SetPoint("CENTER", 0, 0)
 	pin.Label:SetText("!")
 	onEnter(pin, noteOnEnter)
@@ -538,7 +538,7 @@ local function createLinkPin(view)
 	pin.Edge:SetTexture(MEDIA .. "squarering")
 	pin.Edge:SetAllPoints()
 	pin.Edge:SetVertexColor(0.67, 0.82, 1, 1)
-	pin.Label = pin:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	pin.Label = DR.NewText(pin, "GameFontHighlightSmall")
 	pin.Label:SetPoint("CENTER", 0, 0)
 	onEnter(pin, linkOnEnter)
 	pin:SetScript("OnLeave", GameTooltip_Hide)
@@ -919,7 +919,7 @@ function View:Create(parent)
 	self.own = own
 	self.startPin = createStartPin(self)
 
-	self.message = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	self.message = DR.NewText(frame, "GameFontNormal")
 	self.message:SetPoint("CENTER")
 	self.message:SetText(L["The game has no map art for this floor."])
 	self.message:Hide()
@@ -1147,6 +1147,7 @@ function View:Create(parent)
 		b.Text:SetText(segment.text)
 		-- the width as worked out here (a frame's own GetWidth can still be 0 before the game has laid it out)
 		local w = math.floor(math.max(b.Text:GetStringWidth() or 0, 30) + 2 * SWITCH_PAD + 0.5)
+		b.wide = w -- for the way back from a style with a layout of its own (Looks.lua)
 		b:SetSize(w, SWITCH_H)
 		b:SetPoint("TOPLEFT", switch, "TOPLEFT", width, 0)
 		width = width + w
@@ -1164,6 +1165,7 @@ function View:Create(parent)
 		b:SetScript("OnLeave", GameTooltip_Hide)
 		switch.segments[i] = b
 	end
+	switch.wide = width
 	switch:SetWidth(width)
 	switch:Hide()
 	self.artSwitch = switch
@@ -1333,7 +1335,7 @@ end
 function View:UpdateStopToggle()
 	if self.stopToggle then
 		self.stopToggle.Icon:SetRotation(DR.db.showStops and math.rad(-90) or math.rad(90))
-		self.stopToggle.Icon:SetShown(DR.MediaReady())
+		self.stopToggle.Icon:SetShown(DR.MediaReady() and DR.Look() == nil)
 	end
 end
 
@@ -1347,7 +1349,8 @@ function View:Layout()
 		x, y = (self.width / 2 - self.ox) / self.scale, (self.height / 2 - self.oy) / self.scale
 	end
 	local e = self.extent or CANVAS -- the canvas, or more where the map is turned north up (UpdateExtent, since 1.3.5)
-	self.fit = math.min(w / (e[3] - e[1]), h / (e[4] - e[2]))
+	local left, top_, right, bottom = self:Insets()
+	self.fit = math.min((w - left - right) / (e[3] - e[1]), (h - top_ - bottom) / (e[4] - e[2]))
 	if x then
 		local s = self.fit * self.zoom
 		self.ox, self.oy = w / 2 - x * s, h / 2 - y * s
@@ -1371,12 +1374,32 @@ function View:Layout()
 	self.newMap:ClearAllPoints()
 	self.newMap:SetPoint("TOPLEFT", 20, top)
 	self.newMap:SetPoint("TOPRIGHT", -20, top)
+	self:PlaceTools()
 	self:ApplyTransform(true)
+end
+
+-- What the panels of a window style with a layout of its own (Looks.lua) cover at the edges of the map: left, top, right,
+-- bottom. The whole map fits between them; seen closer it runs on under them, and its edges can still be pulled free.
+function View:Insets()
+	local i = self.insets
+	if not i then return 0, 0, 0, 0 end
+	return i[1], i[2], i[3], i[4]
+end
+
+function View:SetInsets(left, top, right, bottom)
+	self.insets = left and { left, top, right, bottom } or nil
+end
+
+-- Such a style places the map's buttons and signs itself and draws them in its own way.
+function View:PlaceTools()
+	local look = DR.Look()
+	if look and self.artSwitch then DR.TryLook(look, "PlaceTools", self) end
 end
 
 -- The "?" beside the crosshair, or in its corner where the crosshair is hidden (outside the dungeons).
 function View:PlaceHelp()
 	local beside = self.locate:IsShown()
+	if DR.Look() then return self:PlaceTools() end
 	if self.helpBeside == beside then return end
 	self.helpBeside = beside
 	self.help:ClearAllPoints()
@@ -1407,15 +1430,16 @@ function View:ApplyTransform(redraw)
 		self.ox = DR.Clamp(self.ox, w / 2 - e[3] * s, w / 2 - e[1] * s)
 		self.oy = DR.Clamp(self.oy, h / 2 - e[4] * s, h / 2 - e[2] * s)
 	else
-		if cw <= w then
-			self.ox = (w - cw) / 2 - e[1] * s
+		local left, top, right, bottom = self:Insets()
+		if cw <= w - left - right then
+			self.ox = left + (w - left - right - cw) / 2 - e[1] * s
 		else
-			self.ox = DR.Clamp(self.ox, w - e[3] * s, -e[1] * s)
+			self.ox = DR.Clamp(self.ox, w - right - e[3] * s, left - e[1] * s)
 		end
-		if ch <= h then
-			self.oy = (h - ch) / 2 - e[2] * s
+		if ch <= h - top - bottom then
+			self.oy = top + (h - top - bottom - ch) / 2 - e[2] * s
 		else
-			self.oy = DR.Clamp(self.oy, h - e[4] * s, -e[2] * s)
+			self.oy = DR.Clamp(self.oy, h - bottom - e[4] * s, top - e[2] * s)
 		end
 	end
 	local rescaled = s ~= self.scale
@@ -1486,6 +1510,10 @@ function View:CenterOn(u, v, zoom, free)
 	local s = self.fit * self.zoom
 	local x, y = self:ToCanvas(u, v)
 	self.ox, self.oy = w / 2 - x * s, h / 2 - y * s
+	if not free then -- in the middle of what the panels leave free
+		local left, top, right, bottom = self:Insets()
+		self.ox, self.oy = self.ox + (left - right) / 2, self.oy + (top - bottom) / 2
+	end
 	self.free, self.keep = free or nil, nil
 	self:ApplyTransform()
 	local player = self.player
@@ -2019,6 +2047,13 @@ function View:UpdateQuestToggle()
 	if not toggle then return end
 	local c = DR.db.showQuests == false and SWITCH_OFF or QUEST_COLOR
 	toggle.Text:SetTextColor(c[1], c[2], c[3])
+	self:PaintTools()
+end
+
+-- The map's buttons in the drawing of a style with a layout of its own (Looks.lua).
+function View:PaintTools()
+	local look = DR.Look()
+	if look and self.artSwitch then DR.TryLook(look, "PaintTools", self) end
 end
 
 -- The padlock shut (shackle down, full gold) or open (shackle lifted, faint), since 1.3.2.
@@ -2031,6 +2066,7 @@ function View:UpdateLock()
 	lock.Shackle:SetPoint("BOTTOM", lock.Body, "TOP", locked and 0 or 2, locked and -1 or 2)
 	lock.Shackle:SetVertexColor(LOCK_COLOR[1], LOCK_COLOR[2], LOCK_COLOR[3], alpha)
 	lock.Body:SetVertexColor(LOCK_COLOR[1], LOCK_COLOR[2], LOCK_COLOR[3], alpha)
+	self:PaintTools()
 end
 
 -- The switch between minimap pictures and drawn map (since 1.3.4; since 1.3.7 "Minimap | Map" in the upper left corner
@@ -2073,6 +2109,7 @@ function View:UpdateArtToggle()
 		b.On:SetShown(on)
 		b.Text:SetTextColor(c[1], c[2], c[3])
 	end
+	self:PaintTools()
 end
 
 -- The room's name in the lower left ends before the buttons in the lower right (since 1.3.4: with the switch to the
@@ -2083,6 +2120,7 @@ local STATUS_LEFT, STATUS_PAD, BUTTON_GAP, BUTTON_MARGIN = 14, 7, 4, 6
 function View:FitStatus()
 	local status, frame = self.status, self.frame
 	if not status or not frame then return end
+	if DR.Look() then return self:PlaceTools() end
 	local right = BUTTON_MARGIN
 	for _, button in ipairs({ self.locate, self.help, self.lock, self.questToggle, self.stopToggle }) do
 		if button and button:IsShown() then
@@ -2110,7 +2148,7 @@ local function createLabel(view)
 	label:SetSize(10, 10)
 	label:SetFrameLevel(view.canvas:GetFrameLevel() + 18)
 	label:EnableMouse(false)
-	label.Text = label:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	label.Text = DR.NewText(label, "GameFontHighlightSmall")
 	label.Text:SetPoint("CENTER")
 	label.Text:SetTextColor(MEMBER_COLOR[1], MEMBER_COLOR[2], MEMBER_COLOR[3])
 	label.Back = label:CreateTexture(nil, "BACKGROUND")
@@ -2125,6 +2163,7 @@ end
 function View:PlaceLegend()
 	local legend = self.legend
 	if not legend then return end
+	if DR.Look() then return self:PlaceTools() end
 	legend:ClearAllPoints()
 	if self.status:IsShown() then
 		legend:SetPoint("BOTTOMLEFT", self.status, "TOPLEFT", 0, 11)

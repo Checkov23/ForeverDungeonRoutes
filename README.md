@@ -14,15 +14,28 @@ Santiago Reyes and routes for all 9 new Forever dungeons (Blackmaw Hold since 1.
 themselves off, an editor for your own routes in the spirit of Mythic Dungeon Tools, and a route list where players put
 up their routes for everyone. Since 1.8.0 a click on a raid boss plays its fight: animated guides for all 23 bosses of
 WoW: Forever's raids, replays of the fastest raids on Warcraft Logs, and a plan the raid leader draws on while the raid watches.
+Since 1.9.0 you choose between three designs, each with a layout of its own.
 
-![Inside the Deadmines: the mouse on the next boss shows how to beat it, the first boss ticked itself off, the room you are in is named below the map, the run time counts](docs/screenshots/dungeon.png)
+![Three new designs: the Deadmines in Journal as an open book, Scholomance in Gilded with its golden frame, and in front Blackrock Depths in Tactics, the map across the window and the bosses as a row of portraits](docs/screenshots/designs.png)
 
-| New in 1.8.0: click a boss and watch the fight, step by step | New in 1.8.0: replays of the fastest raids |
+| New in 1.9.0: Tactics, the map fills the window | New in 1.9.0: Journal, an open book |
 |---|---|
-| ![The boss guide of Onyxia: the arena from above with the raid, her Deep Breath fills the middle in red while the raid moves to the sides, the steps of the fight and the tips for the role at the right, the player below](docs/screenshots/boss-guide.png) | ![A replay of one of the fastest Onyxia kills: every player where they stood, the health of the boss, the steps of the fight, below it the note Data © Warcraft Logs with links to the report and the rankings](docs/screenshots/boss-replay.png) |
-| **The raid leader draws the plan, the raid sees it live** | **The same guide in the window style Dark, for healers** |
-| ![The guide of Bandalar with an arrow, a circle, a text and raid marks drawn on the plan, the drawing tools above it, 19 players are watching live](docs/screenshots/boss-draw.png) | ![A guide in the window style Dark with the tips for healers](docs/screenshots/boss-guide-dark.png) |
-| **New in 1.5.0: your position live, the arrow points where you look** | **New in 1.5.0: the other levels grey below** |
+| ![Blackrock Depths in the design Tactics: the map across the window, at the left the painting of the dungeon and the next boss, Phalanx, with a note, along the lower edge every boss as a portrait, twelve of them ticked off](docs/screenshots/design-tactics.png) | ![The Deadmines in the design Journal: the bosses with a note on the left page, the map glued onto the right page, bookmarks at the edge](docs/screenshots/design-journal.png) |
+| **New in 1.9.0: Gilded, the golden look drawn anew** | **You choose when you log in, and later in the settings** |
+| ![Scholomance in the design Gilded: a slim golden frame, the map levels as tabs, a stone for every boss, two of them lit, the list with the next boss at the right](docs/screenshots/design-gilded.png) | ![The window Choose your design with a picture of Tactics, Journal and Gilded and the button Keep my current design](docs/screenshots/design-choice.png) |
+| **In the new designs: a page with all dungeons and raids** | **... and all settings on one page** |
+| ![The page with all dungeons in the design Tactics, each with its painting, its level and the best time, the Deadmines marked with You are here and 1/6](docs/screenshots/dungeons-page.png) | ![The settings in the design Journal: switches for the map, the bosses, the dungeon and the window, on two pages](docs/screenshots/settings-page.png) |
+
+The small map when you enter a dungeon and the small display below it, in each design:
+
+![The small map of the Deadmines and below it the small display with the next boss, three times: in the designs Tactics, Journal and Gilded](docs/screenshots/small-maps.png)
+
+| Click a raid boss and watch the fight, step by step | Replays of the fastest raids |
+|---|---|
+| ![The boss guide of Onyxia in the design Gilded: the arena from above with the raid, her Deep Breath fills the middle in red while the raid moves to the sides, the steps of the fight and the tips for the role at the right, the player below](docs/screenshots/guide-gilded.png) | ![A replay of one of the fastest Onyxia kills in the design Tactics: every player where they stood, the health of the boss, the steps of the fight, below it the note Data © Warcraft Logs with links to the report and the rankings](docs/screenshots/replay-tactics.png) |
+| **A guide with the tips for healers, all bosses of the raid below** | **The raid leader draws the plan, the raid sees it live** |
+| ![The guide of Elder Tangleclaw in the design Tactics with the tips for healers, along the lower edge the portraits of the nine bosses of The Barrow Deeps](docs/screenshots/guide-tactics.png) | ![The guide of Bandalar in the design Journal with arrows, circles, a text and raid marks drawn on the plan, the drawing tools above it, 19 players are watching live](docs/screenshots/draw-journal.png) |
+| **Your position live, the arrow points where you look** | **The other levels grey below** |
 | ![Gnomeregan, Launch Bay, on the game's minimap pictures: your position as the arrow of the minimap on the route, the other levels of Gnomeregan grey around the level shown](docs/screenshots/live-position.png) | ![Shadowfang Keep, Dining Hall, on the game's minimap pictures: the rest of the keep grey and faint around the level shown, your position on the route](docs/screenshots/other-levels.png) |
 | **Browsing Blackrock Depths: level and entrance** | **Editing a copy of a standard route** |
 | ![Blackrock Depths, first map level, with the stop list and the entrance in Searing Gorge](docs/screenshots/browse.png) | ![Stratholme in the route editor](docs/screenshots/editor.png) |
@@ -31,31 +44,31 @@ WoW: Forever's raids, replays of the fastest raids on Warcraft Logs, and a plan 
 | **Scholomance: blue squares lead to the other map levels** | **German game client** |
 | ![Scholomance, The Upper Study](docs/screenshots/scholomance.png) | ![The Deadmines with German texts (Todesminen)](docs/screenshots/german.png) |
 | **The `?` on the map explains the signs; the route line in a colour of your choice** | **Your group on the map** |
-| ![Razorfen Downs with the route line in magenta (gear button, Route line) and the key to the signs open at the ? in the lower right corner](docs/screenshots/signs.png) | ![The Deadmines in a group: Aldric's number in the Goblin Foundry, his room glowing blue, the legend with Aldric and Bruni in the lower left, the small display above the window](docs/screenshots/group.png) |
+| ![Razorfen Downs with the route line in magenta (gear button, Route line) and the key to the signs open at the ? below the map](docs/screenshots/signs.png) | ![The Deadmines in a group: Aldric's number in the Goblin Foundry, his room glowing blue, the legend with Aldric and Bruni in the upper left, the small display above the window](docs/screenshots/group.png) |
 | **New in WoW: Forever: Ruins of Lordaeron, map by Santiago Reyes, route from guides and addons** | **The Hall of Thanes: the way leads through the Dark Iron cave** |
 | ![Ruins of Lordaeron on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides), King's Alley lit up](docs/screenshots/new-lordaeron.png) | ![The Hall of Thanes on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route, Infurnus on the way through the Dark Iron cave](docs/screenshots/new-thanes.png) |
-| **City of Dalaran: the rough route over two levels, three bosses down** | **The small map when you enter a dungeon** |
-| ![City of Dalaran on the map by Santiago Reyes with the rough route, Atrexis, Arcane Anomaly and Mana Devourer ticked off, Lyn the Ignored as an optional stop](docs/screenshots/new-dalaran.png) | ![The small map in the Deadmines, slightly transparent at the edge of the screen, with + and X](docs/screenshots/small-map.png) |
-| **The Drowned City: map by Santiago Reyes, route from guides and videos** | **Alcaz Prison: map by Santiago Reyes, the upper of two levels** |
-| ![The Drowned City on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides), the blue square where you dive down to Ataal'Byzal](docs/screenshots/new-drownedcity.png) | ![Alcaz Prison on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides), the upper level](docs/screenshots/new-alcazprison.png) |
-| **The dungeon list, coloured by your level** | **The Drowned City: Ataal'Byzal, the sunken temple below** |
-| ![The dungeon list of a level 38 character in The Drowned City, sorted by level, the names coloured like quests; shown here as the list of controller mode, with the mouse the game's own menu has the same entries](docs/screenshots/dungeon-list.png) | ![The Drowned City, the second map level Ataal'Byzal on the map by Santiago Reyes, Ataal'Byzal lit up, the side path to the Primeval Elemental on its round platform](docs/screenshots/new-atalbyzal.png) |
+| **City of Dalaran: the rough route over two levels, three bosses down** | **The Drowned City: map by Santiago Reyes, route from guides and videos** |
+| ![City of Dalaran on the map by Santiago Reyes with the rough route, Atrexis, Arcane Anomaly and Mana Devourer ticked off, Lyn the Ignored as an optional stop](docs/screenshots/new-dalaran.png) | ![The Drowned City on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides), the blue square where you dive down to Ataal'Byzal](docs/screenshots/new-drownedcity.png) |
+| **The Drowned City: Ataal'Byzal, the sunken temple below** | **Alcaz Prison: map by Santiago Reyes, the upper of two levels** |
+| ![The Drowned City, the second map level Ataal'Byzal on the map by Santiago Reyes, Ataal'Byzal lit up, the side path to the Primeval Elemental on its round platform](docs/screenshots/new-atalbyzal.png) | ![Alcaz Prison on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides), the upper level](docs/screenshots/new-alcazprison.png) |
 | **The Shaper's Terrace: optional bosses as a plus, King Op as a rare** | **Krol'dok Stronghold: map by Santiago Reyes, rough route** |
 | ![The Shaper's Terrace on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the route Approximate (from guides), the console bosses as optional stops](docs/screenshots/new-shapersterrace.png) | ![Krol'dok Stronghold on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides)](docs/screenshots/new-kroldok.png) |
 | **Blackmaw Hold: Santiago Reyes' map, the level outside** | **Six levels: down in the Depths of the Burrow** |
 | ![Blackmaw Hold on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the route, the Festering Grotto and the gate below ground](docs/screenshots/new-blackmawhold.png) | ![Blackmaw Hold, the level Depths of the Burrow by Santiago Reyes with the Blackmaw Behemoth and the way down to Varrox](docs/screenshots/new-blackmawhold-depths.png) |
 | **Or from the game's own minimap pictures (gear button)** | **The Hall of Thanes from the minimap pictures** |
 | ![Ruins of Lordaeron from the game's minimap pictures, King's Alley lit up](docs/screenshots/new-lordaeron-minimap.png) | ![The Hall of Thanes from the game's minimap pictures, Anvilmar's Rest lit up](docs/screenshots/new-thanes-minimap.png) |
-| **The other window styles (gear button): Dark** | **Parchment** |
+| **The older window styles are still there (gear button): Dark** | **Parchment** |
 | ![The Deadmines in the window style Dark, the small display above the window](docs/screenshots/style-dark.png) | ![The Deadmines in the window style Parchment, light like the map art](docs/screenshots/style-parchment.png) |
 | **The new raid The Barrow Deeps, map by Santiago Reyes** | **The new raid Hyjal Summit, map by Santiago Reyes** |
 | ![The Barrow Deeps on the map by Santiago Reyes (Atlas de Azeroth: Forever), map level 1 of 3, with the standard route to the five bosses in the caves, the stairs down to Vor'danaar Prison and notes at the three ways in](docs/screenshots/raid-barrowdeeps.png) | ![Hyjal Summit on the map by Santiago Reyes (Atlas de Azeroth: Forever), map level 1 of 4, with the way from the entrance to Bandalar and on into the three wings](docs/screenshots/raid-hyjalsummit.png) |
 | **Raids with paths: Molten Core** | **Zul'Gurub, the route "Full clear"** |
 | ![Molten Core with the standard route from the entrance to Ragnaros](docs/screenshots/raid-moltencore.png) | ![Zul'Gurub with the route Full clear, optional bosses marked](docs/screenshots/raid-zulgurub.png) |
 | **Onyxia's Lair, a raid of WoW: Forever** | **Naxxramas: one map level per quarter** |
-| ![Onyxia's Lair with the standard route from the entrance to Onyxia; the mouse on her stop in the list: every raid member needs the Drakefire Amulet to enter](docs/screenshots/raid-onyxia.png) | ![Naxxramas, map level 2 of 6, the Arachnid Quarter, with the route to Maexxna](docs/screenshots/raid-naxxramas.png) |
+| ![Onyxia's Lair with the standard route from the entrance to Onyxia; the card of the next boss says that every raid member needs the Drakefire Amulet to enter](docs/screenshots/raid-onyxia.png) | ![Naxxramas, map level 2 of 6, the Arachnid Quarter, with the route to Maexxna](docs/screenshots/raid-naxxramas.png) |
 | **The minimap pictures for every dungeon: the Deadmines** | **Blackrock Depths, The Grim Guzzler lit up** |
 | ![The Deadmines from the game's minimap pictures, with the standard route](docs/screenshots/minimap-deadmines.png) | ![Blackrock Depths from the game's minimap pictures, The Grim Guzzler lit up](docs/screenshots/minimap-blackrockdepths.png) |
+
+Where nothing else is said, the window is in the design Gilded. The two pictures of your position show the window as it looked up to 1.8.3.
 
 These are preview images, not in-game screenshots: the addon's own code runs against a replica of
 the game's interface functions, and every frame, line and texture it creates is drawn with the map
@@ -110,8 +123,8 @@ replace them.
   open in WoW: Forever; the maps of the other six come from the map files in the game client. In the
   dungeon list all raids sit in the submenu "Raids", the three open ones first: The Barrow Deeps, Hyjal
   Summit and Onyxia's Lair.
-- First the game's own minimap pictures (since 1.3.7; the switch "Minimap | Map" in the upper left corner
-  of the map, or "Map from the game's minimap" behind the gear button): every dungeon and raid put together
+- First the game's own minimap pictures (since 1.3.7; the switch "Minimap | Map" at the map, or
+  "Map from the game's minimap" behind the gear button): every dungeon and raid put together
   from the pictures the minimap shows there, one map per level, with the same routes, rooms and notes, north
   at the top like the minimap. Where the minimap shows too little of the way (Ironclad Cove, the Wall Walk of
   Shadowfang Keep, the Temple Gates of Ahn'Qiraj, levels 2 to 4 of Hyjal Summit) the drawn map stays. Since
@@ -140,7 +153,7 @@ replace them.
 - Where you are: WoW normally gives addons no position inside dungeons (since patch 7.1). Since 1.4.0 the addon can work
   out your own position (next point), and since 1.6.4 consenting group members can share theirs. The game names the room you are in
   (the text above the minimap). The addon knows where these rooms lie: the name of your room stands
-  below the map ("You are in: ...") while the map shows no arrow of yours (gear button, "Always show the name of your
+  at the map ("You are in: ...") while the map shows no arrow of yours (gear button, "Always show the name of your
   room": always), and the map follows you to the level of your room. Where the game
   gives a room the same name on two levels (Uldaman's Hall of the Crafters on the way down to Archaedas),
   the map shows the level of the next open boss. If you like,
@@ -165,7 +178,7 @@ replace them.
   implementation; only "Try it" switches it on. `/fdr trace` shows the latest decisions and `/fdr report` includes
   them for a bug report; they are only kept in memory. Since 1.8.2 the map keeps the arrow in its middle as you walk.
 - Your group on the map: the others in your group who also use the addon show as a small blue number
-  in the room the game names for them, with a legend in the lower left corner (number, name, room;
+  in the room the game names for them, with a small legend on the map (number, name, room;
   grey when they are on another level or the game names no room), so nothing else covers the map. Off
   at first (gear button, "Show your group on the map (players with this addon)"); with "Rooms glow on
   the map" their rooms glow blue as well. Since 1.6.4 they can also appear as class-colored live points with name,
@@ -185,8 +198,8 @@ replace them.
 - Run time from entering the dungeon to the last boss, your best time and your last runs per
   dungeon.
 - Small map when you enter a dungeon: slightly transparent at the edge of the screen (since 1.7.3 always fully
-  visible if you like: gear button, Opacity), it follows your run like the big map. Drag it by its title bar, resize it at its lower right corner; "+"
-  makes it the full route map, X closes it, and it closes when you leave. Since 1.3.13, closing the big
+  visible if you like: gear button, Opacity), it follows your run like the big map. Drag it by its title bar, resize it at its lower right corner; the
+  sign beside the X ("+" in the older styles) makes it the full route map, X closes it, and it closes when you leave. Since 1.3.13, closing the big
   map in a dungeon (Escape, X, `/fdr` or the key) brings the small map back, if it was open before. The
   gear button chooses
   what shows on entering a dungeon: the small map, the route map or nothing. Since 1.3.9 "Small
@@ -202,7 +215,7 @@ replace them.
 - Quest goals on the map (since 1.6.0): for the quests in your quest log, dots mark where in the dungeon to
   find what they need, and a stop whose boss a quest needs gets a dot at its corner, on the map and in the stop
   list. Since 1.8.1 each quest has its own color, the first one yellow; a dot for two quests is split and shows
-  both. Hover for the quest and your progress. The "!" left of the padlock stands in every
+  both. Hover for the quest and your progress. The "!" among the buttons of the map stands in every
   dungeon with quest goals: it lists the quests of your log that still need something there and shows or hides
   the goals, as does a Shift-click on the minimap button. The places come from the CMaNGOS world database for
   classic WoW, so in WoW: Forever some may differ or be missing. The quests of the nine new dungeons, and seven new
@@ -220,9 +233,12 @@ replace them.
 - Route list: players put their routes up for everyone, a click takes a route over, and good routes
   get recommended. The list comes from your guild, your parties and, if you turn it on, the server
   channel FDRoutes.
-- Four window styles: gilded (the default: a beveled gold frame on a dark ground, with a title plate,
-  the map levels as tabs, gold-framed buttons and a footer), dark, parchment (light like the map art)
-  and classic (the game's gold frame).
+- Three designs since 1.9.0, each with a layout of its own: Tactics (the map fills the window, the next boss stands large
+  beside it, all bosses run along the lower edge as a row of portraits), Journal (an open book: the bosses on the left page,
+  the map glued onto the right one, bookmarks at the edge) and Gilded (the golden look drawn anew, the default: a slim frame,
+  the map levels as tabs, a stone for every boss that lights up once it is down). The addon shows them once after the login with
+  a picture of each. The older window styles are still there: Gilded (old), Dark, Parchment (light like the map art) and Classic
+  (the game's gold frame).
 - Button at the minimap (right-click for a few switches, Shift-click for the quest goals), an entry in broker
   bars (Titan Panel, ChocolateBar, ElvUI datatexts and the like), slash command and key bindings (one for the map, since
   1.7.4 one for the small map). Since 1.5.0 the button keeps to the edge of a square minimap, and where another addon
@@ -255,7 +271,8 @@ By hand:
   also shows up in its bar: a click, a Shift-click and a right-click work there as on the minimap button. The
   display brings LibDataBroker along; the addon does not ship it.
 - Choose the dungeon and the map level in the header. Inside a dungeon the window opens on the
-  level of the room you are in, else of the next open boss.
+  level of the room you are in, else of the next open boss. In the designs of 1.9.0 a click on the name of the dungeon
+  opens a page with all dungeons and raids: their pictures, how far you are and your best time.
 - Mouse wheel zooms, dragging moves the map, right-click zooms out. After you choose a level by
   hand, or show a stop on another level from the list, the map stays there (a boss fight that starts
   more than half a minute later shows the level of that boss); the crosshair button shows where you are (your arrow, your room, else the next open boss) and
@@ -280,7 +297,7 @@ By hand:
 - The padlock beside the `?` locks the window and the small map: they stay where they are, keep their
   size, and Escape no longer closes the window (the X, `/fdr` and the key still do). Click it again to
   unlock.
-- The switch "Minimap | Map" in the upper left corner of the map, in the window and on the small map, changes
+- The switch "Minimap | Map" at the map, in the window and on the small map, changes
   between the game's minimap pictures (shown first since 1.3.7) and the drawn map (the same as "Map from the
   game's minimap" behind the gear button). The minimap pictures look like the minimap in your game, which makes
   it easier to see where you are on the route. Both views show north at the top, as the minimap does: on the
@@ -324,9 +341,9 @@ By hand:
   addons send no hidden messages to a chat channel, so the request there is a short visible line
   ("FDR:Q") that the addon hides, and the answers come by whisper. The route itself comes by whisper
   from its author or from a player who took it over.
-- Above the stop list: the level of the dungeon in the colour of your level, the bosses down (the
+- Around the stop list: the level of the dungeon in the colour of your level, the bosses down (the
   same count as in the small display; the mouse on it shows the optional and rare stops you ticked
-  off besides; in the style gilded it stands on the head line of the stops), the run time and your
+  off besides; in the style Gilded (old) it stands on the head line of the stops), the run time and your
   best time (the mouse on them shows your last ten runs), and outside the dungeon its entrance. A
   click on the entrance sets the map pin.
 - The gear button holds the settings: stop list, rooms glow on the map, your group on the map,
@@ -335,9 +352,11 @@ By hand:
   nothing), button at the minimap, small display in dungeons, weekly quest on the screen, route list over the server
   channel,
   route line (width, colour, arrows, since 1.3.12 fading up to the last stop ticked off), text size of
-  the stop list, window style (gilded, dark, parchment, classic), opacity of the window and, since 1.3.9,
+  the stop list (in the older styles), window style (since 1.9.0 Tactics, Journal and Gilded, each with a layout of its own; Gilded
+  (old), Dark, Parchment, Classic), "Compare the new designs" with a picture of each, opacity of the window and, since 1.3.9,
   the background of the small map on its own (the map pictures and the ground behind them; route, stops
-  and signs stay; since 1.3.10 for the small map only). Since 1.7.3 the menu stays open while you choose, and the same
+  and signs stay; since 1.3.10 for the small map only). In the designs of 1.9.0 the settings are a page with a switch for each,
+  in the older styles a menu that stays open while you choose (since 1.7.3). The same
   settings are in the game's options as well (Options, AddOns), except the switch for your position in dungeons and,
   since 1.8.2, the one that keeps your arrow in the middle of the map.
 - With a controller (the game's controller mode) the menus of the addon show as a list of its own: the game steers
@@ -480,6 +499,12 @@ through its texture coordinates (the space around it in `maps/*.blp` is clear si
 markers turned the same way when drawn, while everything saved keeps the coordinates of the drawn map. Where the
 rectangle cuts off Santiago's watermark, that piece of his picture stands upright in the lower left corner (since 1.7.4).
 
+The three designs of 1.9.0 are layouts of their own (`Looks.lua`, `LookPages.lua` and one file per design; `LookChoice.lua` is the
+window with their pictures): they use the same map, routes and settings and only arrange them anew. If one of them stops with an
+error, the game reports it as always and the window goes on in the style Gilded (old) until the next start. Lines, corners, paper,
+leather and signs in `media/look/` are drawn by the addon's own tool; the pictures of the dungeons are the loading screens of the
+game, shown by file ID.
+
 The boss guides (since 1.8.0) are data, not films: `Data/Guides.lua` says what happens when and where, in seconds and yards,
 `GuideStage.lua` draws it from the game's own textures and frames, and the texts are in `Data/GuideTexts*.lua`, one file per
 language; the client keeps only its own. The arenas (`arenas/*.blp`) are the real places of the fights seen straight from above,
@@ -528,8 +553,8 @@ bosses of Hyjal Summit wait for all three wings, comes from the raid guides of
 [wowforever.be](https://wowforever.be/guides/raids/barrow-deeps/); no map or route from them.
 
 The replays of the fastest raids and the numbers behind the boss guides (which ability comes when, how far it reaches, where raids
-stand) come from public logs on [Warcraft Logs](https://forever.warcraftlogs.com/), through its interface for developers. Data ©
-Warcraft Logs, used with permission. The guides also follow the game's own spell data and the written guides and boss pages of
+stand) come from public logs on [Warcraft Logs](https://forever.warcraftlogs.com/), through its interface for developers. © Warcraft
+Logs. The guides also follow the game's own spell data and the written guides and boss pages of
 Wowhead, method.gg, Icy Veins, Warcraft Tavern, Mobalytics, wowfguides.com, ConquestCapped, classicwowforever.com, forg.gg,
 umbralmarket.com, timesaver.gg, talentsforever.com, WarcraftDB and foreverchanges.pro: only facts were taken, such as what an ability
 does and what raids do about it. All texts, films, drawings, signs and the code are this addon's own.
@@ -573,3 +598,7 @@ tiles in `ForeverDungeonRoutes/tiles/`, Blizzard Entertainment's art from the ga
 drawn from Blizzard's art, see [arenas/CREDITS.txt](ForeverDungeonRoutes/arenas/CREDITS.txt). The fight data in
 `ForeverDungeonRoutes/Data/Replays.lua` is © Warcraft Logs, see
 [Data/warcraftlogs/README.txt](ForeverDungeonRoutes/Data/warcraftlogs/README.txt).
+
+The fonts in `ForeverDungeonRoutes/fonts/` (since 1.9.0) are Roboto (Copyright 2011 The Roboto Project Authors) and Noto Serif
+(Copyright 2012 Google Inc.), cut down to the letters the addon needs, under the SIL Open Font License 1.1, see
+[fonts/OFL.txt](ForeverDungeonRoutes/fonts/OFL.txt).
