@@ -305,16 +305,21 @@ function Pages.Options(look, parent)
 		end
 		local all = max(y[1], y[2]) - spec.groupGap
 		-- the lines about the addon: at the foot of the page, in a narrow window at the end of the list
-		local foot = look.Foot
+		local foot, at = look.Foot, 0
 		for _, size in ipairs({ 0, 1, 2, 3 }) do -- both buttons fit in every language
 			for _, b in ipairs({ foot.Report, foot.Reset }) do
 				kit:SetFont(b.Label, b.opts.role or "strong", b.opts.size - size)
 				b:Fit()
 			end
-			if foot.Report.need + 8 + foot.Reset.need <= foot:GetWidth() then break end
+			at = foot.Report.need + 8
+			-- in the open book the second one begins on the right page where the left one is too narrow for both
+			if spec.fold and columns > 1 and at + foot.Reset.need > wide then at = wide + spec.gap + spec.fold + 2 end
+			if at + foot.Reset.need <= foot:GetWidth() then break end
 		end
+		foot.Reset:ClearAllPoints()
+		foot.Reset:SetPoint("LEFT", at, 0)
 		local lines = max(foot.One:GetStringWidth(), foot.Two:GetStringWidth())
-		local narrow = foot.Report.need + 8 + foot.Reset.need + 24 + lines > foot:GetWidth()
+		local narrow = at + foot.Reset.need + 24 + lines > foot:GetWidth()
 		foot.One:SetShown(not narrow)
 		foot.Two:SetShown(not narrow)
 		self.One:SetShown(narrow)

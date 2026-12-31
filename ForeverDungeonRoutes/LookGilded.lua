@@ -57,13 +57,12 @@ local function ringed(parent, size)
 	local p = kit:Portrait(parent, size)
 	p.Ring = kit:Image(p, "gold-ring", "OVERLAY", 1)
 	p.Ring:SetAllPoints()
-	function p:SetKind(kind, k)
-		k = k or 1
+	function p:SetKind(kind)
 		self.Ring:SetDesaturated(kind ~= "boss")
 		if kind == "optional" then
-			self.Ring:SetVertexColor(0.66 * k, 0.84 * k, k, 1)
+			self.Ring:SetVertexColor(0.66, 0.84, 1, 1)
 		else
-			self.Ring:SetVertexColor(k, k, k, 1)
+			self.Ring:SetVertexColor(1, 1, 1, 1)
 		end
 	end
 	return p
@@ -275,11 +274,11 @@ local function buildSide(root)
 	local line = kit:Fill(side, "trim", "BORDER", 1)
 	line:SetPoint("TOPLEFT")
 	line:SetPoint("BOTTOMLEFT")
-	line:SetWidth(1)
+	kit.Thin(line, true)
 	local dark = kit:Fill(side, { 0, 0, 0, 0.8 }, "BORDER", 1)
 	dark:SetPoint("TOPRIGHT", side, "TOPLEFT")
 	dark:SetPoint("BOTTOMRIGHT", side, "BOTTOMLEFT")
-	dark:SetWidth(1)
+	kit.Thin(dark, true)
 	-- the gold bar below the painting, on it the stones
 	side.Bar = CreateFrame("Frame", nil, side)
 	side.Bar:SetHeight(5)
@@ -394,7 +393,7 @@ local function makeRow(i)
 		self.Over:SetShown(over)
 		self.Face.Face:SetDesaturated(s.done and not over)
 		self.Face:SetAlpha(s.done and not over and 0.5 or 1)
-		self.Face:SetKind(s.kind, over and 1.12 or 1)
+		self.Face:SetKind(s.kind)
 		kit:TextColor(self.Name, over and "bright" or s.done and "faint" or s.here and "text" or "second")
 		kit:TextColor(self.Number, s.done and not over and "faint" or "gold")
 		kit:Tint(self.Sign, s.kind == "optional" and "optional" or "rare", s.done and 0.5 or 1)
@@ -415,11 +414,11 @@ local function buildMap(root)
 		if at == "TOP" or at == "BOTTOM" then
 			t:SetPoint(at == "TOP" and "BOTTOMLEFT" or "TOPLEFT", rim, at .. "LEFT", -1, 0)
 			t:SetPoint(at == "TOP" and "BOTTOMRIGHT" or "TOPRIGHT", rim, at .. "RIGHT", 1, 0)
-			t:SetHeight(1)
+			kit.Thin(t)
 		else
 			t:SetPoint(at == "LEFT" and "TOPRIGHT" or "TOPLEFT", rim, "TOP" .. at)
 			t:SetPoint(at == "LEFT" and "BOTTOMRIGHT" or "BOTTOMLEFT", rim, "BOTTOM" .. at)
-			t:SetWidth(1)
+			kit.Thin(t, true)
 		end
 		rim.Out[i] = t
 	end
@@ -774,10 +773,10 @@ function look:ArrangeSide(s)
 
 	local say = not s.route and L["No route for this dungeon yet. Create one or import a route text."] or #s.stops == 0 and not s.editing and L["This route has no stops yet."] or nil
 	local listed = say == nil and not s.editing
-	local foot = listed and not s.finished and (s.done > 0 or s.time ~= nil or s.best ~= nil)
+	local foot = listed and not s.finished and (s.begun or s.best ~= nil)
 	side.Foot:SetShown(foot)
 	local again = side.Foot.Again
-	again:SetShown(s.done > 0 or s.time ~= nil)
+	again:SetShown(s.begun)
 	side.Foot.Best:ClearAllPoints()
 	side.Foot.Best:SetPoint("LEFT", again:IsShown() and again.need + 12 or 1, 0)
 	local list = side.List
@@ -1271,7 +1270,7 @@ look.option = {
 		local line = kit:Image(head_, MEDIA .. "fade-left", "ARTWORK", 1, "trim")
 		line:SetPoint("BOTTOMLEFT", 0, 2)
 		line:SetPoint("BOTTOMRIGHT", 0, 2)
-		line:SetHeight(1)
+		kit.Thin(line)
 	end,
 	Build = function(row)
 		row.Over = kit:Image(row, MEDIA .. "fade-left", "BACKGROUND", 1, { 1, 0.82, 0.4, 0.14 })
@@ -1424,12 +1423,7 @@ function look:FitMini()
 	m.Title:SetWidth(0)
 	if m.Title:GetStringWidth() > wide then m.Title:SetWidth(max(1, wide)) end
 	local level = #s.floors > 1 and s.floorIndex .. "/" .. #s.floors .. "  " .. s.floors[s.floorIndex].name or ""
-	local rest = wide - m.Title:GetStringWidth() - 10
-	m.Level:SetText(level)
-	if m.Level:GetStringWidth() * 0.75 > rest then m.Level:SetText(level:match("^%d+/%d+") or "") end
-	m.Level:SetWidth(0)
-	m.Level:SetShown(rest > m.Level:GetStringWidth() * 0.75)
-	if m.Level:GetStringWidth() > rest then m.Level:SetWidth(max(1, rest)) end
+	self:FitLevel(m.Level, level, wide - m.Title:GetStringWidth() - 10)
 	m.Level:ClearAllPoints()
 	m.Level:SetPoint("LEFT", m.Title, "RIGHT", 8, -1)
 	local foot = m.Foot

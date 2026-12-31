@@ -167,7 +167,7 @@ local function page(root, onLeft)
 	p.Below = {}
 	for i = 1, 3 do
 		local line = kit:Fill(p, { 0.44, 0.31, 0.17, 0.55 - i * 0.12 }, "BACKGROUND", -2)
-		line:SetWidth(1)
+		kit.Thin(line, true)
 		line:SetPoint("TOP" .. outer, onLeft and i * 2 - 1 or -(i * 2 - 1), 0)
 		line:SetPoint("BOTTOM" .. outer, onLeft and i * 2 - 1 or -(i * 2 - 1), 0)
 		p.Below[i] = line
@@ -374,11 +374,11 @@ local function buildRight(root)
 		if i <= 2 then
 			line:SetPoint(side .. "LEFT", far, i == 1 and -far or far)
 			line:SetPoint(side .. "RIGHT", -far, i == 1 and -far or far)
-			line:SetHeight(1)
+			kit.Thin(line)
 		else
 			line:SetPoint("TOP" .. side, i == 3 and far or -far, -far)
 			line:SetPoint("BOTTOM" .. side, i == 3 and far or -far, far)
-			line:SetWidth(1)
+			kit.Thin(line, true)
 		end
 	end
 	look.Sheet(plate, 6)
@@ -434,7 +434,9 @@ end
 local MARKS = {
 	{ key = "map", art = "i-map", text = "Map", color = { 0.62, 0.17, 0.12 }, click = function() acts().map() end },
 	{ key = "dungeons", art = "i-dungeons", text = "Choose a dungeon", color = { 0.17, 0.33, 0.44 }, click = function(b) acts().dungeons(b) end },
-	{ key = "guide", art = "i-guide", text = "Boss guide", color = { 0.25, 0.38, 0.20 }, click = function() acts().guide(look.guideAt) end },
+	{ key = "guide", art = "i-guide", text = "Boss guide", color = { 0.25, 0.38, 0.20 }, click = function()
+		if look.place == "guide" then acts().map() else acts().guide(look.guideAt) end -- like the others: the open one closes
+	end },
 	{ key = "options", art = "i-options", text = "Settings", color = { 0.45, 0.32, 0.15 }, click = function(b) acts().options(b) end },
 }
 
@@ -736,7 +738,7 @@ function look:ArrangeLeft(s)
 	end
 	local counted = s.total > 0 and not s.editing
 	p.Number:SetText(counted and "\194\183  " .. s.done .. " / " .. s.total .. "  \194\183" or "")
-	p.Again:SetShown(s.route ~= nil and not s.editing and (s.done > 0 or s.time ~= nil))
+	p.Again:SetShown(s.begun and not s.editing)
 	p.Again:SetLabel(L["New run"])
 	-- in the middle, or between the time and the button; that one is only its sign where a language needs more room
 	local number, from = p.Number:GetStringWidth(), 24 + 50
@@ -1274,12 +1276,7 @@ function look:FitMini()
 	m.Title:SetWidth(0)
 	if m.Title:GetStringWidth() > wide then m.Title:SetWidth(max(1, wide)) end
 	local level = #s.floors > 1 and s.floorIndex .. "/" .. #s.floors .. "  " .. s.floors[s.floorIndex].name or ""
-	local rest = wide - m.Title:GetStringWidth() - 10
-	m.Level:SetText(level)
-	if m.Level:GetStringWidth() * 0.75 > rest then m.Level:SetText(level:match("^%d+/%d+") or "") end
-	m.Level:SetWidth(0)
-	m.Level:SetShown(rest > m.Level:GetStringWidth() * 0.75)
-	if m.Level:GetStringWidth() > rest then m.Level:SetWidth(max(1, rest)) end
+	self:FitLevel(m.Level, level, wide - m.Title:GetStringWidth() - 10)
 	m.Level:ClearAllPoints()
 	m.Level:SetPoint("LEFT", m.Title, "RIGHT", 8, -1)
 	local foot = m.Foot

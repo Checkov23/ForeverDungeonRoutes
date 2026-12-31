@@ -672,6 +672,7 @@ function DR:ReportText()
 		DR.QuestGoals and onOff(DR.db.showQuests ~= false) or "not loaded (restart needed)")
 	if DR.lookError then lines[#lines + 1] = "Window style off after an error: " .. DR.lookError end -- since 1.9.0
 	if not DR.LookChoice then lines[#lines + 1] = "New window styles: not loaded (restart needed)" end
+	for file in pairs(DR.fontsMissing or {}) do lines[#lines + 1] = "Font not read by the game: " .. file:match("[^\\]+$") end
 	lines[#lines + 1] = "Boss guides: " .. (DR.guideError and "off after an error: " .. DR.guideError
 		or DR.GuidePage and "loaded" or "not loaded (restart needed)") -- since 1.8.0
 	lines[#lines + 1] = ("Map follows: arrow in the middle %s, room or boss %s, zoom %.2f, kept %.2f"):format( -- since 1.8.2
@@ -928,7 +929,9 @@ Window.Actions = {
 	options = function(owner)
 		if DR.ControllerUI() then openSettingsMenu(owner) else Window:ShowPage("options") end
 	end,
-	map = function() Window:ShowPage(nil) end,
+	map = function() -- from a page or a boss guide
+		if guideOpen then DR.GuidePage:Close() else Window:ShowPage(nil) end
+	end,
 	choose = function(key) -- a dungeon of the page
 		page = nil
 		following = key == DR.currentKey
@@ -1553,6 +1556,7 @@ local function refreshOrnate(dungeon, index)
 			tab = tab or makeTab(i)
 			tab.floor = floors[i]
 			tab.selected = i == index
+			tab:SetWidth(252) -- its text stands between its edges: measured with room for the widest
 			tab.Text:SetText(i .. ". " .. DR:GetFloorName(floors[i]))
 			local w = math.min(tab.Text:GetStringWidth() + 22, 230)
 			tab:SetWidth(w)

@@ -500,7 +500,7 @@ function look:ArrangeHero(s)
 	local below = 12 + 28 + 16 + 30 + 64 + 10 + noteLines * 17.5 + 12 + 28 + 14 + 44
 	local art = floor(DR.Clamp(h - below, 92, max(236, w * 0.85)))
 	-- the times: as soon as there is a run, in the dungeon, or once one is on record
-	local times = s.route ~= nil and not s.editing and not s.finished and (s.inside or s.done > 0 or s.time ~= nil or s.best ~= nil)
+	local times = s.route ~= nil and not s.editing and not s.finished and (s.inside or s.begun or s.best ~= nil)
 	local foot = times and 44 or 0
 	hero.Art:SetSize(w, art)
 	hero.Shade:SetHeight(floor(art * 0.86))
@@ -640,6 +640,7 @@ function look:ArrangeHero(s)
 	t:SetPoint("BOTTOMLEFT")
 	t:SetPoint("BOTTOMRIGHT", -1, 0)
 	t:SetShown(times)
+	t.Again:SetShown(s.begun)
 end
 
 function look:ArrangeEnd(s, x, y, w, room)
@@ -685,9 +686,14 @@ function look:ArrangeEnd(s, x, y, w, room)
 end
 
 function look:SlideStrip(to)
-	strip.offset = DR.Clamp(to, 0, max(0, (strip.long or 0) - strip.View:GetWidth()))
+	local room = strip.View:GetWidth()
+	strip.offset = DR.Clamp(to, 0, max(0, (strip.long or 0) - room))
 	strip.Rail:ClearAllPoints()
 	strip.Rail:SetPoint("TOPLEFT", strip.lead - strip.offset, 0)
+	for i = 1, strip.count or 0 do -- out of view they hide: what is only cut off may still take a click
+		local x = strip.lead - strip.offset + (i - 1) * strip.slot
+		stops[i]:SetShown(x + strip.slot > 0 and x < room)
+	end
 end
 
 function look:ArrangeStrip(s)
@@ -717,6 +723,7 @@ function look:ArrangeStrip(s)
 		two = two or names and not small and b.Name:GetStringWidth() > slot - 8
 	end
 	local middle = names and (small and 23 or two and 27 or 32) or (small and 26 or 34)
+	strip.count, strip.slot = n, slot
 	strip.long, strip.lead = slot * n, max(0, floor((room - slot * n) / 2))
 	strip.Rail:SetSize(max(1, slot * n), self.chain)
 	for i, stop in ipairs(s.stops) do
@@ -768,6 +775,7 @@ function look:ArrangeStrip(s)
 	self:SlideStrip(strip.long > room and (at - 0.5) * slot - room / 2 or 0)
 	if side then
 		local x = strip.Side
+		x.Again:SetShown(s.begun)
 		x.Count:SetText(s.done .. "/" .. s.total)
 		x.Count:ClearAllPoints()
 		local timed = (s.time or s.best) ~= nil
@@ -785,6 +793,7 @@ function look:ArrangeTop(s)
 	if bare then
 		top.Title:ClearAllPoints()
 		top.Title:SetPoint("TOPLEFT", x, -TOP + 1)
+		top.Title.Label:SetWidth(0) -- measured without the width it had before
 		top.Title:SetLabel(s.name)
 		top.Title.Label:ClearAllPoints()
 		top.Title.Label:SetPoint("LEFT", 11, 0)
@@ -1175,7 +1184,8 @@ function look:BuildMini(mini)
 	m.Larger = small("i-fit", L["Larger map"], function() acts().larger() end)
 	m.Larger:SetPoint("RIGHT", m.Close, "LEFT", -1, 0)
 	m.Rule = kit:Fill(head, "edge", "ARTWORK", 1)
-	m.Rule:SetSize(1, 12)
+	m.Rule:SetHeight(12)
+	kit.Thin(m.Rule, true)
 	m.Rule:SetPoint("RIGHT", m.Larger, "LEFT", -2, 0)
 	m.tools, m.switch = 0, 0
 	-- the next boss at the foot
@@ -1222,15 +1232,9 @@ function look:FitMiniTitle()
 		m.Title:SetWidth(max(1, wide))
 		level = ""
 	end
-	m.Level:SetText(level)
 	m.Level:ClearAllPoints()
 	m.Level:SetPoint("LEFT", m.Title, "RIGHT", 9, 0)
-	m.Level:SetWidth(0)
-	-- its name only where most of it can be read
-	local rest = wide - m.Title:GetStringWidth() - 14
-	if m.Level:GetStringWidth() * 0.75 > rest then m.Level:SetText(level:match("^%d+/%d+") or "") end
-	m.Level:SetShown(rest > m.Level:GetStringWidth() * 0.75)
-	if m.Level:GetStringWidth() > rest then m.Level:SetWidth(max(1, rest)) end
+	self:FitLevel(m.Level, level, wide - m.Title:GetStringWidth() - 14)
 end
 
 -- Its foot: the next boss, the count, the switch between the maps where it is shown.

@@ -49,6 +49,40 @@ end
 -- Korean and Chinese letters are not in the fonts the addon brings along: there the game's own font of the client.
 local GAME_LETTERS = ({ koKR = true, zhCN = true, zhTW = true })[GetLocale()]
 
+-- The game reads the fonts of an addon in the background and refuses one it does not have yet (SetFont returns false): a text
+-- would stay in the game's font for good. So they are asked for here, while the game still loads, and until it has them all a
+-- style with a look shows as "Gilded (old)" (DR.Theme), for a moment at most. For one that has not come after half a minute the
+-- game's font stands in (Kit:SetFont).
+local probes, missing, fontsOk, asked, tries = {}, {}, GAME_LETTERS or false, nil, 0
+DR.fontsMissing = missing -- for /fdr report
+local function has(file)
+	local fs = probes[file] or UIParent:CreateFontString(nil, "BACKGROUND")
+	probes[file] = fs
+	if fs:SetFont(file, 12, "") == false then return false end
+	fs:SetText("Ag")
+	return fs:GetStringWidth() > 0 or tries > 3 -- should it say yes too early: without letters there is no width
+end
+
+function DR.FontsReady()
+	if not fontsOk and asked ~= GetTime() then
+		asked = GetTime()
+		for _, file in pairs(DR.LookFonts) do
+			local ok, yes = pcall(has, file)
+			missing[file] = not (ok and yes) or nil
+		end
+		fontsOk = next(missing) == nil
+	end
+	return fontsOk
+end
+
+local function await()
+	tries = tries + 1
+	fontsOk = fontsOk or tries > 60
+	if not DR.FontsReady() then return C_Timer.After(0.5, await) end
+	if DR.db and DR.Look() then DR:SetTheme(DR.db.theme) end
+end
+if not DR.FontsReady() then C_Timer.After(0.5, await) end
+
 local Kit = {}
 Kit.__index = Kit
 function DR.NewKit(look)
@@ -65,7 +99,7 @@ end
 function Kit:SetFont(fs, role, size)
 	local file = self.look.fonts[role] or self.look.fonts.text
 	if type(file) == "function" then file = file() end
-	if GAME_LETTERS or not file then file = STANDARD_TEXT_FONT end
+	if GAME_LETTERS or not file or missing[file] then file = STANDARD_TEXT_FONT end
 	if fs:SetFont(file, size, "") == false then fs:SetFont(STANDARD_TEXT_FONT, size, "") end
 end
 
@@ -198,6 +232,21 @@ function Kit:Shadow(parent, size, alpha, sub, layer)
 	return s
 end
 
+-- One unit thick, but never less than a point of the screen: with the interface drawn small, the game leaves out thinner lines.
+-- Measured again when the player changes the scale of the interface or the size of the screen.
+local thin = {} -- [line] = upright
+function Kit.Thin(t, upright)
+	thin[t] = upright or false
+	local one = PixelUtil.GetNearestPixelSize(1, t:GetParent():GetEffectiveScale(), 1)
+	if upright then t:SetWidth(one) else t:SetHeight(one) end
+end
+local scaled = CreateFrame("Frame")
+scaled:RegisterEvent("UI_SCALE_CHANGED")
+scaled:RegisterEvent("DISPLAY_SIZE_CHANGED")
+scaled:SetScript("OnEvent", function()
+	for t, upright in pairs(thin) do Kit.Thin(t, upright) end
+end)
+
 -- A line along one side of a frame.
 function Kit:Line(parent, side, color, layer, inset, sub)
 	local t = self:Fill(parent, color, layer or "BORDER", sub)
@@ -205,11 +254,11 @@ function Kit:Line(parent, side, color, layer, inset, sub)
 	if side == "TOP" or side == "BOTTOM" then
 		t:SetPoint(side .. "LEFT", inset, 0)
 		t:SetPoint(side .. "RIGHT", -inset, 0)
-		t:SetHeight(1)
+		self.Thin(t)
 	else
 		t:SetPoint("TOP" .. side, 0, -inset)
 		t:SetPoint("BOTTOM" .. side, 0, inset)
-		t:SetWidth(1)
+		self.Thin(t, true)
 	end
 	return t
 end
@@ -257,12 +306,16 @@ function Kit:Button(parent, opts)
 			if opts.onHover then opts.onHover(x, value) end
 		end
 	end
+	local leave = set("over", false)
 	b:SetScript("OnEnter", set("over", true))
-	b:SetScript("OnLeave", set("over", false))
+	b:SetScript("OnLeave", leave)
 	b:SetScript("OnMouseDown", set("down", true))
 	b:SetScript("OnMouseUp", set("down", false))
 	b:SetScript("OnEnable", b.Paint)
-	b:SetScript("OnDisable", b.Paint)
+	b:SetScript("OnDisable", function(x) -- off under the mouse: from here on the game does not say that it leaves
+		x.down = false
+		if x.over then leave(x) else x:Paint() end
+	end)
 	b:SetScript("OnClick", function(x, mouse)
 		if opts.onClick then opts.onClick(x, mouse) end
 		if x:IsVisible() then x:Paint() end
@@ -324,8 +377,7 @@ function Kit:Portrait(parent, size)
 	end
 	local kit = self
 	function p:Set(stop, plainSigns)
-		local shown = stop.face and type(SetPortraitTextureFromCreatureDisplayID) == "function"
-			and pcall(SetPortraitTextureFromCreatureDisplayID, self.Face, stop.face) or false
+		local shown = DR.SetFace(self.Face, stop.face) -- set once more when the game has loaded it (MapView.lua)
 		self.Face:SetShown(shown)
 		local sign = not shown and stop.kind ~= "boss" and (stop.kind == "rare" and "i-star" or "i-plus") or nil
 		if sign then self.Sign:SetTexture(LOOK .. sign, "CLAMP", "CLAMP", "TRILINEAR") end
@@ -431,7 +483,9 @@ function DR.RunState(key, floorID)
 		s.nextStop = s.nextIndex and s.stops[s.nextIndex] or nil
 	end
 	s.finished = s.total > 0 and s.nextStop == nil
-	return DR.RunTimes(s)
+	DR.RunTimes(s)
+	s.begun = route ~= nil and (s.time ~= nil or s.done + s.optional + s.rare > 0) -- there is something a new run clears
+	return s
 end
 
 -- Its times: started and how long, finished, best.
@@ -784,6 +838,17 @@ function Base:PaintTools(view)
 		kit:TextColor(s.Text, s.On:IsShown() and "switchOn" or s.over and "toolOver" or "tool")
 		kit:Recolor(s.On, "switchGround")
 	end
+end
+
+-- The level beside the dungeon's name in the head of the small map: its name only where most of it can be read, else its number
+-- alone, and nothing where that has no room either.
+function Base:FitLevel(fs, level, room)
+	fs:SetWidth(0) -- measured without the width it had before
+	fs:SetText(level)
+	if fs:GetStringWidth() * 0.75 > room then fs:SetText(level:match("^%d+/%d+") or "") end
+	local wide = fs:GetStringWidth()
+	fs:SetShown(room > wide * 0.75)
+	if wide > room then fs:SetWidth(max(1, room)) end
 end
 
 -- The widths of the switch between the two maps for the look's font; height as given.

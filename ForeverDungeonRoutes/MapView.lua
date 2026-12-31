@@ -296,14 +296,33 @@ local function bossDisplay(instanceID, stop)
 end
 DR.BossDisplay = bossDisplay -- for the checks in tools/szenario.lua
 
--- Set at every drawing of the stops (not only when the boss changes): a model the game had not loaded yet the first
--- time shows on the next one.
+-- The game draws a creature's face from its model. It may have to load that first and says when it has (PORTRAITS_UPDATED):
+-- then every face is set once more. False where the client has no such model. (Here since 1.9.0, before in GuideStage.lua.)
+do
+	local faces, soon = {}, false -- [texture] = display
+	function DR.SetFace(texture, display)
+		local ok = display and display > 0 and type(SetPortraitTextureFromCreatureDisplayID) == "function"
+			and pcall(SetPortraitTextureFromCreatureDisplayID, texture, display) or false
+		faces[texture] = ok and display or nil
+		return ok
+	end
+	local loaded = CreateFrame("Frame")
+	loaded:RegisterEvent("PORTRAITS_UPDATED")
+	loaded:SetScript("OnEvent", function() -- they come one after the other: one round for all of a moment
+		if soon then return end
+		soon = true
+		C_Timer.After(0.1, function()
+			soon = false
+			for texture, display in pairs(faces) do pcall(SetPortraitTextureFromCreatureDisplayID, texture, display) end
+		end)
+	end)
+end
+
+-- Set at every drawing of the stops, not only when the boss changes.
 local function showBossPicture(pin, display)
-	pin.display = nil
-	if not display or type(SetPortraitTextureFromCreatureDisplayID) ~= "function" then return false end
-	if not pcall(SetPortraitTextureFromCreatureDisplayID, pin.Portrait, display) then return false end
-	pin.display = display
-	return true
+	local shown = DR.SetFace(pin.Portrait, display)
+	pin.display = shown and display or nil
+	return shown
 end
 
 -- The mark of quest goals, a dot on the map or the small one at a stop, in the color of its quest (since 1.8.1,

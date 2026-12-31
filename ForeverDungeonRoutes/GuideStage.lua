@@ -70,23 +70,6 @@ local function gliding(texture)
 	return texture
 end
 
--- The game draws a creature's face from its model. It may have to load that first and says when it has (PORTRAITS_UPDATED):
--- then every face is set once more. False where the client has no such model.
-local faces = {} -- [texture] = display
-
-function DR.SetFace(texture, display)
-	local ok = display and display > 0 and type(SetPortraitTextureFromCreatureDisplayID) == "function"
-		and pcall(SetPortraitTextureFromCreatureDisplayID, texture, display) or false
-	faces[texture] = ok and display or nil
-	return ok
-end
-
-local loaded = CreateFrame("Frame")
-loaded:RegisterEvent("PORTRAITS_UPDATED")
-loaded:SetScript("OnEvent", function()
-	for texture, display in pairs(faces) do pcall(SetPortraitTextureFromCreatureDisplayID, texture, display) end
-end)
-
 -- A set of pools: everything taken since the last Settle stays on the stage, the rest hides. The film has one, what is drawn
 -- on it (BoardTools.lua) another.
 function Stage.Pools()

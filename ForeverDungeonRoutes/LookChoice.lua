@@ -49,25 +49,32 @@ local function outline(card, out, thick)
 	return lines
 end
 
+local function bar(plate, kit, color)
+	local t = kit:Fill(plate, color, "ARTWORK")
+	t:SetPoint("TOPLEFT")
+	t:SetPoint("TOPRIGHT")
+	t:SetHeight(2)
+end
+
 -- The plate below the picture in the material of its style: dark glass, paper, the ground of the gold frame.
 local PLATES = {
 	tactics = function(plate, kit)
 		kit:Fill(plate, { 0.066, 0.082, 0.106 }, "BACKGROUND"):SetAllPoints()
-		kit:Line(plate, "TOP", "accent", "ARTWORK"):SetHeight(2)
+		bar(plate, kit, "accent")
 	end,
 	journal = function(plate, kit)
 		local paper = plate:CreateTexture(nil, "BACKGROUND")
 		paper:SetTexture(LOOK .. "paper", "CLAMP", "CLAMP", "TRILINEAR")
 		paper:SetTexCoord(0.1, 0.85, 0.3, 0.5)
 		paper:SetAllPoints()
-		kit:Line(plate, "TOP", "red", "ARTWORK"):SetHeight(2)
+		bar(plate, kit, "red")
 	end,
 	gildednew = function(plate, kit)
 		local ground = plate:CreateTexture(nil, "BACKGROUND")
 		ground:SetTexture(MEDIA .. "panel", "REPEAT", "REPEAT")
 		ground:SetTexCoord(0, CARD / 128, 0, PLATE / 128)
 		ground:SetAllPoints()
-		kit:Line(plate, "TOP", "gold", "ARTWORK"):SetHeight(2)
+		bar(plate, kit, "gold")
 	end,
 }
 
@@ -235,7 +242,7 @@ local function offer()
 		-- in a dungeon or a fight not at all, the next loading screen or the end of the fight asks again; the pictures of an
 		-- update without a new start of the game are missing until then
 		if DR.db.lookAsked == ASKED or Choice:IsShown() or DR.CurrentInstance() ~= false or inFight() or not DR.LooksReady() then return end
-		if DR.Dialog.IsShown() or not UIParent:IsVisible() then return offer() end
+		if DR.Dialog.IsShown() or not UIParent:IsVisible() or not DR.FontsReady() then return offer() end
 		Choice:Open(true)
 	end)
 end

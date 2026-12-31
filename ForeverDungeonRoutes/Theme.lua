@@ -222,6 +222,7 @@ function DR.Theme()
 	if look and look.failed then theme = byKey.gilded end
 	local ready = not theme.needsMedia
 	if theme.look then ready = look ~= nil and DR.LooksReady() elseif not ready then ready = DR.MediaReady() end
+	if ready and theme.look and not DR.FontsReady() then return byKey.gilded end -- the game still reads its fonts (Looks.lua)
 	if ready then return theme end
 	local instead = theme.look and DR.MediaReady() and byKey.gilded or byKey.dark
 	if not hinted and DR.db then

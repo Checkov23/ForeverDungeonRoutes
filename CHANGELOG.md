@@ -16,18 +16,22 @@ previews when you log in.
 - **You choose:** the choice opens once after you log in, with a picture of each design, never in a dungeon or in a fight. A click
   shows a design at once, with your own route. "Keep my current design" changes nothing. The choice comes back with "Compare the new
   designs" in the settings. New installs start with the new Gilded.
-- The design you had stays in the list of window styles as "Gilded (old)", next to Dark, Parchment and Classic.
+- The designs from before stay in the list of window styles: "Gilded (old)", Dark, Parchment and Classic.
 - **All dungeons and raids on one page** in the new designs, with their pictures, your progress and your best time: click the name of
   the dungeon.
 - **The settings as a page** in the new designs: everything in one place, with a switch for each, instead of a long menu. With a
   controller the lists stay as they are.
 - The next boss comes with picture, room and note, and with a button that shows it on the map.
+- The pictures of the bosses on the map come as soon as the game has loaded them. Before, one that came late stayed empty until the
+  map was drawn again.
 - **Fresh replays:** 58 of the 69 fights are new, from the Warcraft Logs rankings of December 31. © Warcraft Logs.
 - Should a new design stop with an error, the window goes on in the style Gilded (old) and says so. `/fdr report` then names the
   error, please send it to us.
 - New fonts for the designs Tactics and Journal: Roboto and Noto Serif, under the SIL Open Font License 1.1.
 - **Quit the game completely and start it again after this update:** it brings new pictures and fonts, and `/reload` does not load
   them. Until then you see your old design.
+- Known issue: since 1.8.3 the arrow for your position is missing for some players, and this version does not change that yet. Without
+  the arrow the map names the room you are in, and "Rooms glow on the map" in the settings lights it up.
 - Checked in the simulator of the game's interface in all ten languages. Not tried in the running game yet.
 
 ## 1.8.3
