@@ -5,6 +5,8 @@ DR.Projection = Projection
 
 local Solver = DR.SightSolver
 
+local rawMarkers = false
+
 local function call(fn, ...)
 	if type(fn) ~= "function" then return nil end
 	local values = { pcall(fn, ...) }
@@ -82,14 +84,15 @@ local function convert(samples, geometry, previous)
 			screenX = sample.x * scale, screenY = sample.y * scale,
 			right = (sample.x * scale - geometry.cx) / geometry.focal,
 			up = (sample.y * scale - geometry.cy) / geometry.focal,
-			zoom = sample.zoom or geometry.zoom or 0, clamped = sample.kind ~= "free" }
+			zoom = sample.zoom or geometry.zoom or 0, clamped = sample.kind ~= "free",
+			linear = geometry.linear or sample.kind == "free" }
 	end
 	local vx, vy = previous and previous.vx or 0, previous and previous.vy or 0
 	local current
 	if previous and previous.pitch and newest - oldest > 1e-6 then
 		local at = previous.at or newest
 		local pitch = previous.pitch
-		if previous.moving then
+		if previous.moving and not geometry.raysOnly then
 			local targetYaw = previous[4] + (previous.rate or 0) * (newest - at)
 			current = { x = previous[1] + vx * (newest - at), y = previous[2] + vy * (newest - at),
 				z = previous[3], yaw = targetYaw, pitch = pitch, vx = vx, vy = vy, at = newest, moving = true }
@@ -137,13 +140,31 @@ end
 function Projection.Start(samples, geometry, hint, previous)
 	if not geometry or not hint then return nil end
 	geometry.zoom = samples[1] and samples[1].zoom or geometry.zoom or 0
+	local clampedMarkers = false
+	if geometry.mark and geometry.w and geometry.h then
+		local half = geometry.mark / 2
+		local edge = half - 0.01
+		for i = 1, #samples do
+			local sample = samples[i]
+			if sample.x < edge or sample.x > geometry.w - edge or sample.y < edge or sample.y > geometry.h - edge then
+				rawMarkers = true
+			end
+			if sample.kind ~= "free" and (math.abs(sample.x - half) < 0.01 or math.abs(sample.x - geometry.w + half) < 0.01
+				or math.abs(sample.y - half) < 0.01 or math.abs(sample.y - geometry.h + half) < 0.01) then
+				clampedMarkers = true
+			end
+		end
+	end
+	local clamped = clampedMarkers and not rawMarkers
+	geometry.linear = not clamped or nil
+	geometry.raysOnly = not geometry.mark or not clamped or nil
 	local old = previous and { previous[1], previous[2], previous[3], previous[4], previous[5],
 		x = previous[1], y = previous[2], z = previous[3], yaw = previous[4], pitch = previous[5],
 		vx = previous.vx, vy = previous.vy, at = previous.at, rate = previous.rate, moving = previous.moving } or nil
 	local converted, current = convert(samples, geometry, old)
 	local inner = Solver.Start(converted, geometry, hint, current or old)
 	if not inner then return nil end
-	return { inner = inner, count = #samples, pulses = 0 }
+	return { inner = inner, count = #samples, pulses = 0, raysOnly = geometry.raysOnly }
 end
 
 function Projection.Step(search, budget)

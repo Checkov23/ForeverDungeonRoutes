@@ -34,12 +34,18 @@ function Model.Project(pose, sample, g)
 	local px, py, pz = pose.x or pose[1], pose.y or pose[2], pose.z or pose[3]
 	if type(px) ~= "number" or type(py) ~= "number" or type(pz) ~= "number" then return nil end
 	local wx, wy, wz = sample.xw or sample.x, sample.yw or sample.y, sample.zw or sample.z
+	local eye = sample.linear and 1.6 or EYE
 	local dx = wx - (px - cp * cy * zoom)
 	local dy = wy - (py - cp * sy * zoom)
-	local dz = wz - (pz + EYE + sp * zoom)
+	local dz = wz - (pz + eye + sp * zoom)
 	local forward = cy * dx + sy * dy
 	local lateral = sy * dx - cy * dy
 	local ahead = cp * forward - sp * dz
+	if sample.linear then
+		if math.abs(ahead) < 1e-8 then return nil end
+		return g.cx + lateral * g.focal / ahead,
+			g.cy + (sp * forward + cp * dz) * g.focal / ahead
+	end
 	local depth = math.max(math.abs(ahead), 1e-6)
 	local half = g.mark / 2
 	local x = g.cx + lateral * g.focal / depth

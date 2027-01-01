@@ -30,6 +30,10 @@ local function valid(sample)
 		and sample.zoom >= 0
 end
 
+local function clampedSample(context, sample)
+	return not context.raysOnly and sample.clamped and not sample.linear
+end
+
 local function intersection(a, b, c, d, e, f, r, s, t)
 	local trace = a + d + f
 	local determinant = a * (d * f - e * e) - b * (b * f - c * e) + c * (b * e - c * d)
@@ -49,13 +53,14 @@ local function evaluate(context, yaw, pitch)
 	local a, b, c, d, e, f, r, s, t = 0, 0, 0, 0, 0, 0, 0, 0, 0
 	local samples = context.samples
 	local free = 0
-	for i = 1, #samples do if not samples[i].clamped then free = free + 1 end end
+	for i = 1, #samples do if not clampedSample(context, samples[i]) then free = free + 1 end end
 	for i = 1, #samples do
 		local sample = samples[i]
-		if free < 2 or not sample.clamped then
+		local clamped = clampedSample(context, sample)
+		if free < 2 or not clamped then
 			local right, up = sample.right, sample.up
-			local ray = sample.clamped and DR.ClampedModel.Ray(context, sample, pitch) or nil
-			if not sample.clamped or ray then
+			local ray = clamped and DR.ClampedModel.Ray(context, sample, pitch) or nil
+			if not clamped or ray then
 				local dx = ray and fx * ray.ahead + sy * ray.right + ux * ray.up or fx + right * sy + up * ux
 				local dy = ray and fy * ray.ahead - right * cy + uy * ray.up or fy - right * cy + up * uy
 				local dz = ray and fz * ray.ahead + uz * ray.up or fz + up * uz
@@ -70,7 +75,7 @@ local function evaluate(context, yaw, pitch)
 			end
 		end
 	end
-	if free >= 2 then
+	if free >= 2 and not context.raysOnly then
 		local targetZ = context.previous and context.previous.z or context.bounds and context.bounds.z or context.oz
 		f = f + 1
 		t = t + targetZ - context.oz
@@ -103,12 +108,13 @@ local function evaluate(context, yaw, pitch)
 		local total = 0
 		for i = 1, #samples do
 			local sample = samples[i]
-			if not sample.clamped then
+			if context.raysOnly or not clampedSample(context, sample) then
 				local vx, vy, vz = sample.x - x, sample.y - y, sample.z - z
 				local right, up = sample.right, sample.up
 				local dx, dy, dz = fx + right * sy + up * ux, fy - right * cy + up * uy, fz + up * uz
 				local length = math.sqrt(dx * dx + dy * dy + dz * dz)
 				local along = (vx * dx + vy * dy + vz * dz) / length
+				if context.raysOnly and sample.clamped then along = math.abs(along) end
 				local squared = math.max(0, vx * vx + vy * vy + vz * vz - along * along)
 				local error = math.abs(math.atan2(math.sqrt(squared), along)) * context.focal
 				total = total + math.min(error * error, 6400)
@@ -192,7 +198,7 @@ function Solver.YawAt(sample, x, y, z, pitch, nearYaw)
 end
 
 local function search(context)
-	if context.previous and context.previous.moving then
+	if not context.raysOnly and context.previous and context.previous.moving then
 		local previous = context.previous
 		local warm = {}
 		for _, offset in ipairs({ 0, -15, 15, -30, 30 }) do
@@ -216,7 +222,7 @@ local function search(context)
 			local refined = DR.ClampedModel.Refine(context, warm[i], 1)
 			if refined then return refined, "ok", 0 end
 		end
-	elseif context.previous then
+	elseif not context.raysOnly and context.previous then
 		local previous = context.previous
 		local refined = DR.ClampedModel.Refine(context, { x = previous.x, y = previous.y, z = previous.z,
 			yaw = previous.yaw or 0, pitch = previous.pitch or 0, zoom = context.zoom }, 1)
@@ -224,7 +230,7 @@ local function search(context)
 	end
 	local ranked = {}
 	local evaluations = 0
-	local limit = context.previous and 120 or MAX_EVALUATIONS
+	local limit = context.raysOnly and (context.previous and 500 or 1000) or (context.previous and 120 or MAX_EVALUATIONS)
 	local function consider(yaw, pitch, step)
 		if evaluations >= limit then return nil end
 		yaw, pitch = angle(yaw), clamp(pitch, math.rad(-80), math.rad(80))
@@ -260,7 +266,7 @@ local function search(context)
 	end
 	local best
 	local seeds = {}
-	local wanted = context.previous and 2 or 6
+	local wanted = context.raysOnly and (#context.samples <= 6 and 1 or 6) or (context.previous and 2 or 6)
 	for i = 1, #ranked do
 		local candidate, distinct = ranked[i], true
 		for j = 1, #seeds do
@@ -297,6 +303,11 @@ local function search(context)
 			if current.score < 1e-6 then break end
 		end
 		if best and best.score < 1e-6 then break end
+	end
+	if context.raysOnly then
+		if not best then return nil, "no geometric solution", evaluations end
+		best.evaluations = evaluations
+		return measured(context, best), best and "ok" or "inconsistent observations", evaluations
 	end
 	if not best and not context.hint then return nil, "no geometric solution", evaluations end
 	best = best or { x = context.hint.x, y = context.hint.y, z = context.hint.z or 0, yaw = 0, pitch = 0,
@@ -360,7 +371,8 @@ end
 
 function Solver.Start(samples, geometry, hint, previous)
 	local context = { samples = {}, focal = geometry.focal, zoom = geometry.zoom or 0,
-		hint = hint, previous = previous, bounds = hint, geometry = geometry }
+		hint = hint, previous = previous, bounds = hint, geometry = geometry,
+		raysOnly = geometry.raysOnly or (samples[1] and samples[1].screenX == nil) or false }
 	if not finite(context.focal) or context.focal < 20 or #samples < MIN_OBSERVATIONS then return nil end
 	local zoomCount = 0
 	for i = 1, #samples do

@@ -1014,8 +1014,9 @@ local function projectionStep(r, t)
 		end
 	end
 	table.sort(list, function(a, b) return a.id < b.id end)
-	local stale = not moving and r.search and r.estimate and newest - (r.search.newest or 0) >= 2
-	if #list >= 6 and (not r.search or stale or #list >= r.search.count + 6) and t - r.solveAt >= 0.1 then
+	local stale = not moving and r.search and r.estimate and not r.search.raysOnly and newest - (r.search.newest or 0) >= 2
+	if #list >= 6 and (not r.search or stale or (not r.search.raysOnly and #list >= r.search.count + 6))
+		and t - r.solveAt >= 0.1 then
 		if r.estimate and motion then r.estimate.vx, r.estimate.vy, r.estimate.at = motion:Velocity() end
 		if r.estimate then r.estimate.rate, r.estimate.moving = view.sampleRate, moving end
 		r.search = DR.Projection.Start(list, g, r.home, r.estimate)
