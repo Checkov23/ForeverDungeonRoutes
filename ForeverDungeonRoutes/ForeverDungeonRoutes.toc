@@ -56,7 +56,6 @@ Data\Replays.lua
 Routes.lua
 Serialize.lua
 Position.lua
-SightSolver.lua
 PositionFilter.lua
 Projection.lua
 Motion.lua

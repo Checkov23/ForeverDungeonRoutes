@@ -2,8 +2,8 @@ local _, DR = ...
 
 -- Where the player stands inside a dungeon. Since 1.6.1 the locator uses the two-dimensional screen
 -- position of the navigation marker instead of C_Navigation.GetDistance. It tracks known flight masters in turn,
--- reads the raw position of Blizzard's navigation frame and triangulates their world rays in SightSolver.lua.
--- Marker positions outside the visible screen remain useful; the separate PositionFilter.lua confirms large changes.
+-- reads each marker after the game has drawn the change, and Projection.lua fits player position, camera yaw and
+-- pitch to those observations. Clamped markers contribute too; PositionFilter.lua confirms large changes.
 -- Secret marker data stops locating for this game session without errors.
 --
 -- The old distance solver remains only for clients without C_Navigation.GetFrame.
@@ -999,7 +999,7 @@ local function projectionStep(r, t)
 			r.zoom = rawZoom
 			r.samples[current.id] = { id = current.id, x = x, y = y, xw = n[3], yw = n[4], zw = n[5],
 				zoom = motion and motion:Camera(rawZoom, t) or rawZoom,
-				kind = DR.Safe(call(C_Navigation.WasClampedToScreen)) == true and "side" or "free", t = t }
+				kind = DR.Projection.Kind({ x = x, y = y }, g), t = t }
 			silent = 0
 		end
 	end
@@ -1010,7 +1010,7 @@ local function projectionStep(r, t)
 	table.sort(list, function(a, b) return a.id < b.id end)
 	if #list >= 6 and not r.search and t - r.solveAt >= 0.1 then
 		if r.estimate and motion then r.estimate.vx, r.estimate.vy, r.estimate.at = motion:Velocity() end
-		if r.estimate then r.estimate.rate = view.sampleRate end
+		if r.estimate then r.estimate.rate, r.estimate.moving = view.sampleRate, moving end
 		r.search = DR.Projection.Start(list, g, r.home, r.estimate)
 		if r.search then
 			r.search.zoom = list[1].zoom
