@@ -32,9 +32,10 @@ previews when you log in.
 - New fonts for the designs Tactics and Journal: Roboto and Noto Serif, under the SIL Open Font License 1.1.
 - **Quit the game completely and start it again after this update:** it brings new pictures and fonts, and `/reload` does not load
   them. Until then you see your old design.
-- Known issue: since 1.8.3 the arrow for your position is missing for some players, and this version does not change that yet. Until
-  it does, "Show the name of your room" and "Rooms glow on the map" in the settings tell where you are.
-- Checked in the simulator of the game's interface in all ten languages. Not tried in the running game yet.
+- The arrow for your position in dungeons, missing for some players since 1.8.3, has been repaired. It shows with "My position in
+  dungeons (experimental)" in the settings, which is off at first. Should it still be missing for you, please send us `/fdr report`.
+- The new designs were checked in the simulator of the game's interface in all ten languages. Nothing of this version has been tried
+  in the running game yet.
 
 ## 1.8.3
 
