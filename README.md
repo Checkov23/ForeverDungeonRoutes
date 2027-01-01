@@ -207,8 +207,8 @@ replace them.
   the route over your own minimap; the minimap stays centred on you, and since 1.8.2 so does the map while
   your position in dungeons is switched on (see "Use"). Without it, drag the map along. The big
   map does not follow this setting (since 1.3.10).
-- Small display in dungeons (optional): dungeon, bosses down, run time, the next boss with its room
-  and your room in a small box, for when the map stays closed.
+- Small display in dungeons (optional): dungeon, bosses down, run time and the next boss with its room
+  in a small box, for when the map stays closed (in the older designs also your room, with "Show the name of your room").
 - The weekly quest of Booty Bay on the screen (since 1.3.14, level 60): a very small display of which quest Pix
   Xizzix has this week, whether you have accepted it and which of its three dungeons are done. Drag it where you
   like; the X hides it until next week, a right-click on the X switches it off.

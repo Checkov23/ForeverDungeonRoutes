@@ -126,9 +126,9 @@ function Tracker:Update()
 	if not frame then build() end
 	local look = DR.Look()
 	local part = dress(look)
+	local room = DR.db.showRoomName and DR.Room:Get() or nil -- since 1.9.0 only with the setting, as on the map
 	if look then
 		frame:SetBackdrop(nil)
-		local room = DR.Room:Get()
 		DR.TryLook(look, "RefreshTracker", DR.RunState(key, DR:GetDungeon(key).floors[1]), part, room and DR.LocText(room, "name") or nil)
 		frame:Show()
 		return
@@ -145,7 +145,6 @@ function Tracker:Update()
 		frame.Next:SetText(nextStop and L["Next: %s"]:format(DR:GetStopName(nextStop))
 			or done < total and L["Last boss down"] or L["All bosses down"])
 	end
-	local room = DR.Room:Get()
 	frame.Room:SetText(room and L["Room: %s"]:format(DR.LocText(room, "name")) or "")
 	frame.Room:SetShown(room ~= nil)
 	frame:SetHeight(16 + (room and 3 or 2) * LINE)

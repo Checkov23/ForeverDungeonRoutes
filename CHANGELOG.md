@@ -22,8 +22,8 @@ previews when you log in.
 - **The settings as a page** in the new designs: everything in one place, with a switch for each, instead of a long menu. With a
   controller the lists stay as they are.
 - The next boss comes with picture, room and note, and with a button that shows it on the map.
-- **A calmer map:** the name of your room ("You are in: ...") no longer stands on it by itself. "Show the name of your room" in the
-  settings brings it back. The map still changes to the level of your room.
+- **A calmer map:** the name of your room ("You are in: ...") no longer stands on it by itself, nor in the small display. "Show the
+  name of your room" in the settings brings it back. The map still changes to the level of your room.
 - The pictures of the bosses on the map come as soon as the game has loaded them. Before, one that came late stayed empty until the
   map was drawn again.
 - **Fresh replays:** 58 of the 69 fights are new, from the Warcraft Logs rankings of December 31. © Warcraft Logs.

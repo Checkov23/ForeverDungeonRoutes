@@ -26,6 +26,7 @@ local look = DR.NewLook("journal", {
 		tool = { 0.47, 0.365, 0.24 }, toolOn = { 0.18, 0.125, 0.078 }, toolOver = { 0.575, 0.155, 0.10 }, toolGround = { 0.45, 0.30, 0.12, 0.13 },
 		switchOn = { 0.575, 0.155, 0.10 }, switchGround = { 0, 0, 0, 0 },
 	},
+	elsewhere = "ff664d30", -- c.second: who of the group is elsewhere, in the map's list (MapView:UpdateLegend); its grey is for a dark ground
 	switchFont = 12, toolIcon = 16,
 	without = { listScale = true },
 })

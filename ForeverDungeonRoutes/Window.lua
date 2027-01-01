@@ -157,6 +157,7 @@ local function switchLook()
 		frame.RouteButton:SetShown(look == nil)
 		if look then DR.TryLook(look, "Enter", frame, view) end
 		DR.DressTools(view, look)
+		view:UpdateMembers() -- the group's list has its colours in the text
 		if not look then view.helpBeside = nil view:PlaceHelp() view:FitStatus() view:PlaceLegend() end
 	end
 	if look then frame:SetBackdrop(nil) end -- a change of style gives every box its ground, this one draws its own

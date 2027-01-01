@@ -2200,7 +2200,8 @@ function View:UpdateLegend(list)
 		self.legendBack:Hide()
 		return
 	end
-	local lines = {}
+	local lines, look = {}, DR.Look()
+	local elsewhere = look and look.elsewhere or LEGEND_ELSEWHERE
 	for i, m in ipairs(list) do
 		if i > LEGEND_LINES then
 			lines[#lines + 1] = "+" .. (#list - LEGEND_LINES)
@@ -2208,7 +2209,7 @@ function View:UpdateLegend(list)
 		end
 		local line = L["%d %s: %s"]:format(i, m.name, m.room and DR.LocText(m.room, "name") or L["room unknown"])
 		if not (m.room and self.floor and DR.Room:OnFloor(m.room, self.floor)) then
-			line = "|c" .. LEGEND_ELSEWHERE .. line .. "|r"
+			line = "|c" .. elsewhere .. line .. "|r"
 		end
 		lines[#lines + 1] = line
 	end
