@@ -453,10 +453,10 @@ local function settingsList()
 	end
 	return {
 		{ "showStops", L["Stop list beside the map"] },
-		-- since 1.3.0 the setting only lets the rooms glow; since 1.5.3 the name of the room stands only while the map shows
-		-- no arrow of the player, unless this setting shows it always
+		-- since 1.3.0 the first only lets the rooms glow; the name of the room has its own since 1.5.3, and since 1.9.0 it stands on
+		-- the map only with it
 		{ "showRoom", L["Rooms glow on the map (yours and your group's)"] },
-		{ "showRoomName", L["Always show the name of your room"] },
+		{ "showRoomName", L["Show the name of your room"] },
 		{ "centerMap", L["Center map on your room or next boss"] },
 		{ "showGroup", L["Show your group on the map (players with this addon)"] },
 		{ "locate", L["My position in dungeons (experimental)"], absent = not DR.Locator, gear = true },

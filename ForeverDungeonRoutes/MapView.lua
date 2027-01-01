@@ -1649,11 +1649,10 @@ function View:OnUpdate(elapsed)
 end
 
 -- The room the player is in --------------------------------------------------------------------
--- The game names the room (Room.lua): its name stands in the lower left corner of the map while the map shows no arrow
--- of the player (since 1.5.3, where the arrow shows the place the name is not needed; the setting showRoomName shows it
--- always; from 1.3.0 always, before only with the glow), and where the player wants it (setting showRoom, off at
--- first) its parts glow softly on the map. The map follows the rooms either way. Since 1.5.5 the same line, where it
--- would be empty, tells during a fight that the own position is paused while the arrow waits (FightPause).
+-- The game names the room (Room.lua). Where the player wants it, its name stands in the lower left corner of the map (setting
+-- showRoomName, since 1.9.0 off at first whatever the map shows) and its parts glow softly on the map (setting showRoom, off at
+-- first). The map follows the rooms either way. Since 1.5.5 the same line, where it would be empty, tells during a fight that
+-- the own position is paused while the arrow waits (FightPause).
 
 -- A soft glow over one part of a room: a soft rectangle (full inside, rounded corners, fading edge) stretched
 -- along a line through the middle of the part (width along the line, height as thickness), a little larger so
@@ -1741,7 +1740,7 @@ function View:UpdateRoom()
 	self.roomNameArrow = self.player:IsShown() -- the arrow as the name was decided (SyncRoomName)
 	self.roomNameFight = self:FightPause()     -- and the fight (since 1.5.5)
 	local text
-	if room and (DR.db.showRoomName or not self.roomNameArrow) then
+	if room and DR.db.showRoomName then
 		text = L["You are in: %s"]:format(DR.LocText(room, "name"))
 	end
 	if self.roomNameFight and self.roomNameArrow and not text then

@@ -754,6 +754,7 @@ function DR.DressTools(view, look)
 		fs:SetFontObject(GameFontHighlightSmall)
 		fs:SetShadowColor(0, 0, 0, 1)
 		fs:ClearAllPoints()
+		fs:SetWidth(0)
 		view[name .. "Back"]:SetColorTexture(0.05, 0.05, 0.06, 0.85)
 	end
 	view.status:SetTextColor(1, 0.86, 0.5)
@@ -816,6 +817,25 @@ function Base:EachTool(view, place, parent)
 		end
 	end
 	return n
+end
+
+-- The words on the small map: the room's name at its lower edge, whose map it is at the upper one, below the switch of the maps (switch:
+-- its width) where that stands on the map and leaves no room beside it. x, y: their distance from the edges. Returns how much is taken
+-- at the upper edge.
+function Base:MiniWords(view, x, y, switch)
+	local map, status, credit = view.frame, view.status, view.credit
+	local room = max(1, (map:GetWidth() or 0) - 2 * x)
+	for _, fs in ipairs({ status, credit }) do
+		fs:ClearAllPoints()
+		fs:SetWidth(0)
+		if fs:GetStringWidth() > room then fs:SetWidth(room) end
+	end
+	status:SetPoint("BOTTOMLEFT", map, "BOTTOMLEFT", x, y)
+	local taken = switch and 24 or 0
+	if not credit:IsShown() then return taken end
+	if switch and switch + 20 + credit:GetStringWidth() <= room then taken = 0 end
+	credit:SetPoint("TOPRIGHT", map, "TOPRIGHT", -x, -y - taken)
+	return taken + 24
 end
 
 -- The colours of the map's buttons: on, off and under the mouse.

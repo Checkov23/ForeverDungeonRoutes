@@ -929,21 +929,17 @@ function look:PlaceTools(view)
 	status:ClearAllPoints()
 	status:SetWidth(0)
 	if mini then
-		if credit:IsShown() then
-			credit:SetPoint("TOPRIGHT", view.frame, "TOPRIGHT", -13, -11)
-			if x + creditWide > w - 6 then credit:SetPoint("TOPRIGHT", view.frame, "TOPRIGHT", -13, below - 5) end
-		end
-		status:SetPoint("BOTTOMLEFT", view.frame, "BOTTOMLEFT", 13, 12)
-		local free = w - 13 - 14
-		if free > 20 and status:GetStringWidth() > free then status:SetWidth(free) end
+		self:MiniWords(view, 13, 12, x > 6 and wide or nil)
 	else
 		local free = right - x
 		local statusWide = status:IsShown() and status:GetStringWidth() + 18 or 0
 		if credit:IsShown() then
 			if x + statusWide + 6 + creditWide <= right then
 				credit:SetPoint("RIGHT", view.frame, "TOPLEFT", right - 9, y - high / 2)
-			else
-				credit:SetPoint("TOPRIGHT", view.frame, "TOPRIGHT", -19, -TOP - HEAD - 11)
+			else -- in a row of its own, in a low window beside the buttons
+				local low = pill:IsShown() and high - below > (view.frame:GetHeight() or 0) - 10 - pill:GetHeight()
+				credit:SetPoint("TOPRIGHT", view.frame, "TOPRIGHT", low and -60 or -19, below - 6)
+				below = below - high - 4
 			end
 		end
 		if statusWide > free and free < 90 then

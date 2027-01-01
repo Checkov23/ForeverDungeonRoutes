@@ -14,14 +14,16 @@ previews when you log in.
 - The boss guides, the replays, the small map, the small display, the route editor and the questions of the addon follow the design
   you choose.
 - **You choose:** the choice opens once after you log in, with a picture of each design, never in a dungeon or in a fight. A click
-  shows a design at once, with your own route. "Keep my current design" changes nothing. The choice comes back with "Compare the new
-  designs" in the settings. New installs start with the new Gilded.
+  picks one, and "Open the route map" shows it with your own route. "Keep my current design" changes nothing. The choice comes back
+  with "Compare the new designs" in the settings. New installs start with the new Gilded.
 - The designs from before stay in the list of window styles: "Gilded (old)", Dark, Parchment and Classic.
 - **All dungeons and raids on one page** in the new designs, with their pictures, your progress and your best time: click the name of
   the dungeon.
 - **The settings as a page** in the new designs: everything in one place, with a switch for each, instead of a long menu. With a
   controller the lists stay as they are.
 - The next boss comes with picture, room and note, and with a button that shows it on the map.
+- **A calmer map:** the name of your room ("You are in: ...") no longer stands on it by itself. "Show the name of your room" in the
+  settings brings it back. The map still changes to the level of your room.
 - The pictures of the bosses on the map come as soon as the game has loaded them. Before, one that came late stayed empty until the
   map was drawn again.
 - **Fresh replays:** 58 of the 69 fights are new, from the Warcraft Logs rankings of December 31. © Warcraft Logs.
@@ -30,8 +32,8 @@ previews when you log in.
 - New fonts for the designs Tactics and Journal: Roboto and Noto Serif, under the SIL Open Font License 1.1.
 - **Quit the game completely and start it again after this update:** it brings new pictures and fonts, and `/reload` does not load
   them. Until then you see your old design.
-- Known issue: since 1.8.3 the arrow for your position is missing for some players, and this version does not change that yet. Without
-  the arrow the map names the room you are in, and "Rooms glow on the map" in the settings lights it up.
+- Known issue: since 1.8.3 the arrow for your position is missing for some players, and this version does not change that yet. Until
+  it does, "Show the name of your room" and "Rooms glow on the map" in the settings tell where you are.
 - Checked in the simulator of the game's interface in all ten languages. Not tried in the running game yet.
 
 ## 1.8.3

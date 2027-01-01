@@ -39,24 +39,24 @@ The small map when you enter a dungeon and the small display below it, in each d
 | ![Gnomeregan, Launch Bay, on the game's minimap pictures: your position as the arrow of the minimap on the route, the other levels of Gnomeregan grey around the level shown](docs/screenshots/live-position.png) | ![Shadowfang Keep, Dining Hall, on the game's minimap pictures: the rest of the keep grey and faint around the level shown, your position on the route](docs/screenshots/other-levels.png) |
 | **Browsing Blackrock Depths: level and entrance** | **Editing a copy of a standard route** |
 | ![Blackrock Depths, first map level, with the stop list and the entrance in Searing Gorge](docs/screenshots/browse.png) | ![Stratholme in the route editor](docs/screenshots/editor.png) |
-| **Inside Blackrock Depths: the room lights up, above the small display** | **A group member sends a route** |
+| **Inside Blackrock Depths: your room lights up if you want it, above the small display** | **A group member sends a route** |
 | ![Blackrock Depths, Shadowforge City, The Grim Guzzler lit up, the small display above the window](docs/screenshots/room.png) | ![Scholomance with the question whether to take over a route](docs/screenshots/share.png) |
 | **Scholomance: blue squares lead to the other map levels** | **German game client** |
 | ![Scholomance, The Upper Study](docs/screenshots/scholomance.png) | ![The Deadmines with German texts (Todesminen)](docs/screenshots/german.png) |
 | **The `?` on the map explains the signs; the route line in a colour of your choice** | **Your group on the map** |
 | ![Razorfen Downs with the route line in magenta (gear button, Route line) and the key to the signs open at the ? below the map](docs/screenshots/signs.png) | ![The Deadmines in a group: Aldric's number in the Goblin Foundry, his room glowing blue, the legend with Aldric and Bruni in the upper left, the small display above the window](docs/screenshots/group.png) |
 | **New in WoW: Forever: Ruins of Lordaeron, map by Santiago Reyes, route from guides and addons** | **The Hall of Thanes: the way leads through the Dark Iron cave** |
-| ![Ruins of Lordaeron on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides), King's Alley lit up](docs/screenshots/new-lordaeron.png) | ![The Hall of Thanes on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route, Infurnus on the way through the Dark Iron cave](docs/screenshots/new-thanes.png) |
+| ![Ruins of Lordaeron on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides)](docs/screenshots/new-lordaeron.png) | ![The Hall of Thanes on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route, Infurnus on the way through the Dark Iron cave](docs/screenshots/new-thanes.png) |
 | **City of Dalaran: the rough route over two levels, three bosses down** | **The Drowned City: map by Santiago Reyes, route from guides and videos** |
 | ![City of Dalaran on the map by Santiago Reyes with the rough route, Atrexis, Arcane Anomaly and Mana Devourer ticked off, Lyn the Ignored as an optional stop](docs/screenshots/new-dalaran.png) | ![The Drowned City on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides), the blue square where you dive down to Ataal'Byzal](docs/screenshots/new-drownedcity.png) |
 | **The Drowned City: Ataal'Byzal, the sunken temple below** | **Alcaz Prison: map by Santiago Reyes, the upper of two levels** |
-| ![The Drowned City, the second map level Ataal'Byzal on the map by Santiago Reyes, Ataal'Byzal lit up, the side path to the Primeval Elemental on its round platform](docs/screenshots/new-atalbyzal.png) | ![Alcaz Prison on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides), the upper level](docs/screenshots/new-alcazprison.png) |
+| ![The Drowned City, the second map level Ataal'Byzal on the map by Santiago Reyes, the side path to the Primeval Elemental on its round platform](docs/screenshots/new-atalbyzal.png) | ![Alcaz Prison on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides), the upper level](docs/screenshots/new-alcazprison.png) |
 | **The Shaper's Terrace: optional bosses as a plus, King Op as a rare** | **Krol'dok Stronghold: map by Santiago Reyes, rough route** |
 | ![The Shaper's Terrace on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the route Approximate (from guides), the console bosses as optional stops](docs/screenshots/new-shapersterrace.png) | ![Krol'dok Stronghold on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the rough route Approximate (from guides)](docs/screenshots/new-kroldok.png) |
 | **Blackmaw Hold: Santiago Reyes' map, the level outside** | **Six levels: down in the Depths of the Burrow** |
 | ![Blackmaw Hold on the map by Santiago Reyes (Atlas de Azeroth: Forever) with the route, the Festering Grotto and the gate below ground](docs/screenshots/new-blackmawhold.png) | ![Blackmaw Hold, the level Depths of the Burrow by Santiago Reyes with the Blackmaw Behemoth and the way down to Varrox](docs/screenshots/new-blackmawhold-depths.png) |
 | **Or from the game's own minimap pictures (gear button)** | **The Hall of Thanes from the minimap pictures** |
-| ![Ruins of Lordaeron from the game's minimap pictures, King's Alley lit up](docs/screenshots/new-lordaeron-minimap.png) | ![The Hall of Thanes from the game's minimap pictures, Anvilmar's Rest lit up](docs/screenshots/new-thanes-minimap.png) |
+| ![Ruins of Lordaeron from the game's minimap pictures](docs/screenshots/new-lordaeron-minimap.png) | ![The Hall of Thanes from the game's minimap pictures](docs/screenshots/new-thanes-minimap.png) |
 | **The older window styles are still there (gear button): Dark** | **Parchment** |
 | ![The Deadmines in the window style Dark, the small display above the window](docs/screenshots/style-dark.png) | ![The Deadmines in the window style Parchment, light like the map art](docs/screenshots/style-parchment.png) |
 | **The new raid The Barrow Deeps, map by Santiago Reyes** | **The new raid Hyjal Summit, map by Santiago Reyes** |
@@ -66,7 +66,7 @@ The small map when you enter a dungeon and the small display below it, in each d
 | **Onyxia's Lair, a raid of WoW: Forever** | **Naxxramas: one map level per quarter** |
 | ![Onyxia's Lair with the standard route from the entrance to Onyxia; the card of the next boss says that every raid member needs the Drakefire Amulet to enter](docs/screenshots/raid-onyxia.png) | ![Naxxramas, map level 2 of 6, the Arachnid Quarter, with the route to Maexxna](docs/screenshots/raid-naxxramas.png) |
 | **The minimap pictures for every dungeon: the Deadmines** | **Blackrock Depths, The Grim Guzzler lit up** |
-| ![The Deadmines from the game's minimap pictures, with the standard route](docs/screenshots/minimap-deadmines.png) | ![Blackrock Depths from the game's minimap pictures, The Grim Guzzler lit up](docs/screenshots/minimap-blackrockdepths.png) |
+| ![The Deadmines from the game's minimap pictures, with the standard route](docs/screenshots/minimap-deadmines.png) | ![Blackrock Depths from the game's minimap pictures](docs/screenshots/minimap-blackrockdepths.png) |
 
 Where nothing else is said, the window is in the design Gilded. The two pictures of your position show the window as it looked up to 1.8.3.
 
@@ -152,9 +152,9 @@ replace them.
   note says so.
 - Where you are: WoW normally gives addons no position inside dungeons (since patch 7.1). Since 1.4.0 the addon can work
   out your own position (next point), and since 1.6.4 consenting group members can share theirs. The game names the room you are in
-  (the text above the minimap). The addon knows where these rooms lie: the name of your room stands
-  at the map ("You are in: ...") while the map shows no arrow of yours (gear button, "Always show the name of your
-  room": always), and the map follows you to the level of your room. Where the game
+  (the text above the minimap). The addon knows where these rooms lie, and the map follows you to the level of your room.
+  Its name stands at the map ("You are in: ...") if you want it there (gear button, "Show the name of your room", off at
+  first since 1.9.0). Where the game
   gives a room the same name on two levels (Uldaman's Hall of the Crafters on the way down to Archaedas),
   the map shows the level of the next open boss. If you like,
   the room also glows softly on the map (gear button, "Rooms glow on the map (yours and your

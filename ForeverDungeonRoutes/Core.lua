@@ -15,9 +15,8 @@ local DB_DEFAULTS = {
 	showStops = true,   -- stop list beside the map
 	showRoom = false,   -- rooms glow on the map: the player's own (gold) and, with showGroup, the group's (blue);
 	                    -- since 1.0.13 off at first, since 1.0.14 for the group too; the map follows the rooms either way
-	showRoomName = false, -- the name of the player's room in the lower left of the map ("You are in: ...") always: from
-	                    -- 1.3.0 always, since 1.5.3 at first only while the map shows no arrow of the player (the arrow
-	                    -- shows where one is, and the map is less full); this setting shows it always
+	showRoomName = false, -- the name of the player's room in the lower left of the map ("You are in: ..."): since 1.9.0 only
+	                    -- with this setting, from 1.5.3 also without it while the map showed no arrow of the player
 	showGroup = false,  -- the others in the group with this addon (since 1.2.4): a small number in their room and a
 	                    -- legend in the corner of the map with name and room; since 1.6.4 also their shared position;
 	                    -- off at first, a group display chosen in the settings stays as it is

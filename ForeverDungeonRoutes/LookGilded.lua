@@ -1068,7 +1068,7 @@ function look:PlaceTools(view)
 	if mini then view.credit:SetAlpha(1) end
 	local x, y = 9, -9
 	if mini then
-		self:PlaceMini(view)
+		y = y - (self:PlaceMini(view) or 0)
 	elseif self.wide > 0 then
 		-- on the plate: the two maps, a stone, the tools
 		local at = 26
@@ -1119,7 +1119,10 @@ function look:PlaceTools(view)
 		credit:SetPoint("TOPRIGHT", map, "TOPRIGHT", -18, -15)
 		local told = self:Tell()
 		credit:SetAlpha(told and 0 or 1)
-		if credit:IsShown() and not told then around(signs.credit, credit, 8, 5) end
+		if credit:IsShown() and not told then
+			around(signs.credit, credit, 8, 5)
+			y = min(y, -35)
+		end
 	end
 	for _, name in ipairs({ "legend", "newMap" }) do
 		local fs = view[name]
@@ -1402,17 +1405,12 @@ function look:PlaceMini(view)
 		end
 	end
 	m.switch = foot:IsShown() and wide or 0
-	for name, at in pairs({ status = "BOTTOMLEFT", credit = "TOPRIGHT" }) do
-		local fs = view[name]
-		fs:ClearAllPoints()
-		fs:SetWidth(0)
-		fs:SetPoint(at, map, at, at == "BOTTOMLEFT" and 13 or -13, at == "BOTTOMLEFT" and 10 or -10)
-		if fs:IsShown() then
-			if fs:GetStringWidth() > map:GetWidth() - 26 then fs:SetWidth(max(1, map:GetWidth() - 26)) end
-			around(self.Signs[name], fs, 7, 4)
-		end
+	local taken = self:MiniWords(view, 13, 10, switch:IsShown() and not foot:IsShown() and wide or nil)
+	for _, name in ipairs({ "status", "credit" }) do
+		if view[name]:IsShown() then around(self.Signs[name], view[name], 7, 4) end
 	end
 	self:FitMini()
+	return taken
 end
 
 function look:FitMini()

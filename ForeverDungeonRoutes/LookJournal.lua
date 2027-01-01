@@ -421,8 +421,9 @@ local function buildRight(root)
 		kit:TextColor(self.Name, self.over and "red" or "ink")
 		kit:Tint(self.Tick.Icon, "red", self.Tick.over and 1 or 0.45)
 	end
+	look.Words = below
 	look.Signs = {}
-	for _, name in ipairs({ "legend", "newMap" }) do
+	for _, name in ipairs({ "legend", "newMap", "switch" }) do
 		local s = CreateFrame("Frame", nil, p)
 		kit:Shadow(s, 5, 0.4, -2)
 		kit:Round(s, 3, "note", { 0.45, 0.33, 0.19, 0.6 })
@@ -915,6 +916,15 @@ end
 
 -- The map's own signs and buttons: the words below the plate, the switch in the line of the level, notes for the rest --------------
 
+-- On the map itself, each on a note: the name of the room at its lower edge (status) and whose map it is at the upper one (credit).
+function look:Notes(view, status, credit, switch)
+	for name, shown in pairs({ status = status, credit = credit }) do
+		view[name]:SetAlpha(shown and 1 or 0)
+		view[name .. "Back"]:SetColorTexture(c.note[1], c.note[2], c.note[3], shown and 0.94 or 0)
+	end
+	return self:MiniWords(view, 12, 9, switch)
+end
+
 function look:PlaceTools(view)
 	if not self.w or not below then return end
 	local mini = not self:HasMap()
@@ -937,14 +947,15 @@ function look:PlaceTools(view)
 	local status = view.status:IsShown() and view.status:GetText() or ""
 	local credit = view.credit:IsShown() and view.credit:GetText() or ""
 	local switch = view.artSwitch
+	local x, y = 12, -12
 	if mini then
-		self:PlaceMini(view, status, credit)
+		y = y - (self:PlaceMini(view, status, credit) or 0)
 	else
 		local n = self:EachTool(view, function(b, i)
 			b:SetSize(26, 26)
 			b:SetPoint("RIGHT", below, "RIGHT", -(i - 1) * 28, 0)
 		end, below)
-		-- the way the map names the room, and whose map it is; the map stays free
+		-- the way the map names the room, and beside it whose map it is; where the line is too short for both, that stands on the map
 		local free = below:GetWidth() - n * 28 - 10
 		local from = below.Next:IsShown() and below.Next:GetWidth() + 14 or 2
 		below.Text:SetText(status)
@@ -954,26 +965,19 @@ function look:PlaceTools(view)
 		below.Text:ClearAllPoints()
 		below.Text:SetPoint("LEFT", from, 0)
 		below.Credit:ClearAllPoints()
-		if status ~= "" and credit ~= "" then
-			below.Credit:SetPoint("LEFT", below.Text, "RIGHT", 18, 0)
-		else
-			below.Credit:SetPoint("LEFT", from, 0)
-		end
-		local need = from + below.Text:GetStringWidth() + (status ~= "" and credit ~= "" and 18 or 0) + below.Credit:GetStringWidth()
-		plate.Corners:SetShown(credit == "") -- nothing over Santiago's maps, their watermark stands in a corner
-		-- the credit always stays whole
-		if need > free and credit ~= "" and from > 2 then
-			below.Next:Hide()
-			from, need = 2, need - from + 2
-			below[status ~= "" and "Text" or "Credit"]:SetPoint("LEFT", from, 0)
-		end
-		if need > free and status ~= "" then below.Text:SetWidth(max(1, below.Text:GetStringWidth() - (need - free))) end
+		local room, wide = free - from, status ~= "" and below.Text:GetStringWidth() or 0
+		below.Credit:SetPoint("LEFT", from + (wide > 0 and wide + 18 or 0), 0)
+		local beside = credit == "" or (wide > 0 and wide + 18 or 0) + below.Credit:GetStringWidth() <= room
+		below.Credit:SetShown(beside)
+		if wide > room then below.Text:SetWidth(max(1, room)) end
+		local taken = self:Notes(view, false, not beside)
+		if not beside then y = y - taken end
+		plate.Corners:SetShown(credit == "") -- nothing over the corners of Santiago's maps
 		DR.MoveTool(switch, self.Right, map:GetFrameLevel() + 41)
 		self:PlaceTitle()
 		switch:ClearAllPoints()
 		switch:SetPoint("BOTTOMLEFT", plate, "TOPLEFT", -4, 3)
 	end
-	local x, y = 12, -12
 	for _, name in ipairs({ "legend", "newMap" }) do
 		local fs, s = view[name], signs[name]
 		fs:ClearAllPoints()
@@ -1252,20 +1256,17 @@ function look:PlaceMini(view, status, credit)
 		if foot:IsShown() then
 			switch:SetPoint("RIGHT", foot, "RIGHT", -16, 1)
 		else
-			switch:SetPoint("TOPLEFT", view.frame, "TOPLEFT", 6, -6)
+			local s = self.Signs.switch
+			switch:SetPoint("TOPLEFT", view.frame, "TOPLEFT", 8, -5)
+			s:ClearAllPoints()
+			s:SetPoint("TOPLEFT", switch, "TOPLEFT", -3, 1)
+			s:SetPoint("BOTTOMRIGHT", switch, "BOTTOMRIGHT", 3, -3)
+			s:Show()
 		end
 	end
 	m.switch = foot:IsShown() and wide or 0
-	-- on the small map the name of the room and whose map it is stand on it, at its lower and upper edge
-	view.status:SetAlpha(status ~= "" and 1 or 0)
-	view.credit:SetAlpha(credit ~= "" and 1 or 0)
-	for name, at in pairs({ status = "BOTTOMLEFT", credit = "TOPRIGHT" }) do
-		view[name]:ClearAllPoints()
-		view[name]:SetWidth(0)
-		view[name]:SetPoint(at, view.frame, at, at == "BOTTOMLEFT" and 12 or -12, at == "BOTTOMLEFT" and 9 or -9)
-		view[name .. "Back"]:SetColorTexture(c.note[1], c.note[2], c.note[3], 0.94)
-	end
 	self:FitMini()
+	return self:Notes(view, status ~= "", credit ~= "", switch:IsShown() and not foot:IsShown() and wide or nil)
 end
 
 function look:FitMini()
