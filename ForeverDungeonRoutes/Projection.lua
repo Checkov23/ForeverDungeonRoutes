@@ -137,34 +137,39 @@ local function convert(samples, geometry, previous)
 	return out, current
 end
 
-function Projection.Start(samples, geometry, hint, previous)
+function Projection.Start(samples, geometry, hint, previous, forceClamped)
 	if not geometry or not hint then return nil end
 	geometry.zoom = samples[1] and samples[1].zoom or geometry.zoom or 0
 	local clampedMarkers = false
 	if geometry.mark and geometry.w and geometry.h then
 		local half = geometry.mark / 2
 		local edge = half - 0.01
+		local scale = geometry.markerScale or 1
 		for i = 1, #samples do
 			local sample = samples[i]
-			if sample.x < edge or sample.x > geometry.w - edge or sample.y < edge or sample.y > geometry.h - edge then
+			local x, y = sample.x * scale, sample.y * scale
+			if x < edge or x > geometry.w - edge or y < edge or y > geometry.h - edge then
 				rawMarkers = true
 			end
-			if sample.kind ~= "free" and (math.abs(sample.x - half) < 0.01 or math.abs(sample.x - geometry.w + half) < 0.01
-				or math.abs(sample.y - half) < 0.01 or math.abs(sample.y - geometry.h + half) < 0.01) then
+			if sample.kind ~= "free" and (math.abs(x - half) < 0.01 or math.abs(x - geometry.w + half) < 0.01
+				or math.abs(y - half) < 0.01 or math.abs(y - geometry.h + half) < 0.01) then
 				clampedMarkers = true
 			end
 		end
 	end
-	local clamped = clampedMarkers and not rawMarkers
+	local clamped = forceClamped or (clampedMarkers and not rawMarkers)
 	geometry.linear = not clamped or nil
 	geometry.raysOnly = not geometry.mark or not clamped or nil
 	local old = previous and { previous[1], previous[2], previous[3], previous[4], previous[5],
 		x = previous[1], y = previous[2], z = previous[3], yaw = previous[4], pitch = previous[5],
 		vx = previous.vx, vy = previous.vy, at = previous.at, rate = previous.rate, moving = previous.moving } or nil
 	local converted, current = convert(samples, geometry, old)
+
+
 	local inner = Solver.Start(converted, geometry, hint, current or old)
 	if not inner then return nil end
-	return { inner = inner, count = #samples, pulses = 0, raysOnly = geometry.raysOnly }
+	return { inner = inner, count = #samples, pulses = 0, raysOnly = geometry.raysOnly,
+		samples = samples, geometry = geometry, hint = hint, previous = previous }
 end
 
 function Projection.Step(search, budget)
@@ -174,6 +179,14 @@ function Projection.Step(search, budget)
 	search.pulses = inner.pulses
 	if inner.error then search.done, search.error = true, inner.error return nil end
 	if not inner.done then return nil end
+	if not pose and search.raysOnly and not search.fallback and search.geometry.mark then
+		local fallback = Projection.Start(search.samples, search.geometry, search.hint, search.previous, true)
+		if fallback then
+			search.inner, search.raysOnly, search.fallback = fallback.inner, nil, true
+			search.pulses = fallback.pulses
+			return nil
+		end
+	end
 	search.done = true
 	if not pose then return nil end
 	return pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.error, pose.count
