@@ -222,7 +222,7 @@ local function search(context)
 			local refined = DR.ClampedModel.Refine(context, warm[i], 1)
 			if refined then return refined, "ok", 0 end
 		end
-	elseif not context.raysOnly and context.previous then
+	elseif context.previous and not context.previous.moving and context.samples[1].screenX then
 		local previous = context.previous
 		local refined = DR.ClampedModel.Refine(context, { x = previous.x, y = previous.y, z = previous.z,
 			yaw = previous.yaw or 0, pitch = previous.pitch or 0, zoom = context.zoom }, 1)
